@@ -1,0 +1,16 @@
+{
+    "name": "Listeners",
+    "rootNamespace": "",
+    "references": [
+        "GUID:dfe8cda55447a0745bb1ad2a2a6f0951"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
