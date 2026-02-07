@@ -1,30 +1,115 @@
 using System.Data;
 using System.Diagnostics;
+using System.Linq;
+using Unity.VisualScripting;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.UIElements;
 
 public class Tensor
 {
     #region Variables
-    private float[] matrix;
-    private int height;
-    private int width;
+    private float[] tensor;
+    private int[] dimensions;
+    private int dimensionality;
+
+    private int maxSize =  0;
     #endregion
 
-    void CreateMatrix(int rows, int cols)
+    #region Matrix
+    // Get max tensor size
+    int getMaxSize() { return maxSize; }
+
+    // Set max tensor size
+    void setMaxSize(int max) {  maxSize = max; }
+
+    /// <summary>
+    /// Creates a tensor of arbitrary size and dimensions
+    /// </summary>
+    /// <remarks>
+    /// Holds scalars, vectors, matrices, and tensors
+    /// </remarks>
+    /// <param name="newDimensions">
+    /// An integer array of tensor dimension sizes.
+    /// </param>
+    void CreateTensor(params int[] newDimensions)
     {
-        height = rows;
-        width = cols;
-        matrix = new float[rows * cols];
+        // Record tensor meta data
+        dimensions = newDimensions;
+        dimensionality = newDimensions.Length;
+
+        int size = 1;
+        foreach (int dim in newDimensions)
+        {
+            // Remove invalid dimension from count
+            if (dim <= 0)
+            {
+                UnityEngine.Debug.LogWarning("[WARNING] Tensor dimensions should not <= 0. This dimension is removed and may interfere with expected operation behavior.");
+                dimensionality--;
+            }
+            else
+            {
+                // Caldulate size with valid dimensions 
+                size *= dim;
+            }
+        }
+
+        // Check size constraint
+        if (maxSize > 0)
+        {
+            if (size >= maxSize) { UnityEngine.Debug.LogError("[ERROR] Inidividual tensor size has reached set max size constraint."); }
+            else if (size >= maxSize * 0.75) { UnityEngine.Debug.LogWarning("[WARNING] Individual tensor size near set max size constraint. Contiguous memory may be unavailable."); }
+        }
+
+        // Remove invalid dimensions
+        dimensions = dimensions.Where(n => n <= 0).ToArray();
+
+        // Initiate tensor with appropriate size
+        tensor = new float[size];
     }
 
-    float IndexMatrix(int row, int col)
+
+    /// <summary>
+    /// Retreives the value stored in a tensor at a provided location within it's dimensions.
+    /// </summary>
+    /// <param name="indices"></param>
+    /// <returns></returns>
+    float IndexTensor(params int[] indices)
     {
         // Edge case management
-        if (matrix == null) { UnityEngine.Debug.LogError("[ERROR] Matrix uncreated."); return 0; };
-        if (row < 0 || col < 0) { UnityEngine.Debug.LogError("[ERROR] Row or Col cannot be < 0."); return 0; };
-        if (row >= height || col >= width) { UnityEngine.Debug.LogError("[ERROR] Row or Col cannot exceed matrix height or width respectively."); return 0; };
+        if (tensor == null) { UnityEngine.Debug.LogError("[ERROR] Tensor uncreated."); return 0; };
+        if (indices.Length != dimensionality) { UnityEngine.Debug.LogError("[ERROR] Indice count does not match tensor dimensionality"); return 0; };
+        for (int i=0; i<dimensionality; i++)
+        { // Check index validity
+            if (indices[i] < 0) { UnityEngine.Debug.LogError("[ERROR] Index cannot be < 0."); return 0; };
+            if (indices[i] >= dimensions[i]) { UnityEngine.Debug.LogError("[ERROR] Index cannot exceed respective tensor dimension sizes."; return 0; };
+        }
 
-        return matrix[row * width + col];
+        // Calculate flattened index position
+        int flatIndex = 1;
+        for (int i = 0; i < dimensionality; i++) 
+        {
+            // Add last element
+            if (i == dimensionality - 1) { flatIndex += indices[i]; }
+            // Move along entire dimensions
+            else { flatIndex += (indices[i] * dimensions[i]); }
+        }
+
+        return flatIndex;
     }
+    #endregion
+
+    #region Operations
+    static void add(Tensor t1, Tensor t2)
+    {
+
+    }
+
+    static void multiply(Tensor t1, Tensor t2)
+    {
+
+    }
+
+    #endregion
 
 }

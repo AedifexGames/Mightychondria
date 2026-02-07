@@ -19,9 +19,6 @@ public class MLP : MonoBehaviour
     {
         
     }
-    #region
-
-    #region Architecture 
-    private float[,,,] grid;
     #endregion
+
 }
