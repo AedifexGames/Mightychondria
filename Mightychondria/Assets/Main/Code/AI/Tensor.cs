@@ -29,9 +29,7 @@ public class Tensor
     /// <remarks>
     /// Holds scalars, vectors, matrices, and tensors
     /// </remarks>
-    /// <param name="newDimensions">
-    /// An integer array of tensor dimension sizes.
-    /// </param>
+    /// <param name="newDimensions">Integers of tensor dimension sizes.</param>
     void CreateTensor(params int[] newDimensions)
     {
         // Record tensor meta data
@@ -72,8 +70,8 @@ public class Tensor
     /// <summary>
     /// Retreives the value stored in a tensor at a provided location within it's dimensions.
     /// </summary>
-    /// <param name="indices"></param>
-    /// <returns></returns>
+    /// <param name="indices">Integer dimension positions within tensor.</param>
+    /// <returns>Floating point value from tensor.</returns>
     float IndexTensor(params int[] indices)
     {
         // Edge case management
@@ -82,7 +80,7 @@ public class Tensor
         for (int i=0; i<dimensionality; i++)
         { // Check index validity
             if (indices[i] < 0) { UnityEngine.Debug.LogError("[ERROR] Index cannot be < 0."); return 0; };
-            if (indices[i] >= dimensions[i]) { UnityEngine.Debug.LogError("[ERROR] Index cannot exceed respective tensor dimension sizes."; return 0; };
+            if (indices[i] >= dimensions[i]) { UnityEngine.Debug.LogError("[ERROR] Index cannot exceed respective tensor dimension sizes."); return 0; };
         }
 
         // Calculate flattened index position
@@ -100,14 +98,44 @@ public class Tensor
     #endregion
 
     #region Operations
-    static void add(Tensor t1, Tensor t2)
+    static void Add(Tensor t1, Tensor t2)
     {
 
     }
 
-    static void multiply(Tensor t1, Tensor t2)
+    static void Multiply(Tensor t1, Tensor t2)
     {
 
+    }
+
+    /// <summary>
+    /// Transposes the stored tensor
+    /// </summary>
+    /// <param name="axis">An inte</param>
+    void Transpose(params int[] axis)
+    {
+
+        if (dimensionality < 3) 
+        {
+            if (axis.Length > 0) { UnityEngine.Debug.LogWarning("[WARNING] Axis parameters unneeded for tensors of dimensionality < 3."); }
+
+        }
+        else
+        {
+            if (axis.Length != dimensionality) { UnityEngine.Debug.LogWarning("[ERROR] Axis parameters required for tensors of dimensionality >= 3"); }
+        }
+    }
+
+    /// <summary>
+    /// Indexes the stored untransposed tensor 
+    /// </summary>
+    /// <remark>*as if the stored tensor were in transpose form*</remark>
+    /// <param name="indices">An integer array of dimension positions within transposed tensor.</param>
+    /// <returns></returns>
+    float IndexTranspose(params int[] indices)
+    {
+
+        return 0;
     }
 
     #endregion
