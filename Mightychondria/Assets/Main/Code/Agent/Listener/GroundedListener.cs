@@ -33,7 +33,7 @@ namespace Agents.Listeners
                         //We want to cast from the center of our object
                         objectCollisionBounds.center.x,
                         //We want to cast from the bottom of our object
-                        objectCollisionBounds.center.y - (objectCollisionBounds.size.y / 2f),
+                        objectCollisionBounds.center.y - objectCollisionBounds.extents.y + 0.1f,
                         //We want to cast from the center of our object
                         objectCollisionBounds.center.z),
                     //We want to detect ground below us
@@ -63,7 +63,7 @@ namespace Agents.Listeners
                             //We want to start at the left side of our object and then move right each iteration
                             objectCollisionBounds.min.x + offsetX,
                             //We want to cast from the bottom of our object
-                            objectCollisionBounds.center.y - (objectCollisionBounds.size.y / 2f),
+                            objectCollisionBounds.center.y - objectCollisionBounds.extents.y + 0.1f,
                             //We want to cast from the center of our object
                             objectCollisionBounds.center.z + offsetZ),
                         //We want to detect ground below us
@@ -73,8 +73,8 @@ namespace Agents.Listeners
                         //We want to detect ground only on specified layers
                         _groundMask);
                     //If we hit something then we are grounded, otherwise we are not
-                    return hit.collider != null;
-                }
+                    if (hit.collider != null) return true;
+                    }
             }
             //If no rays hit anything then we are not grounded
             return false;
