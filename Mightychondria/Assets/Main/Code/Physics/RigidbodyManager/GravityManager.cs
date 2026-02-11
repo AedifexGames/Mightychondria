@@ -15,7 +15,7 @@ namespace Physics
         [SerializeField] private float _maxGravity = 1f;
         [SerializeField] private float _gravityAcceleration = .1f;
         private float _currentFreeFallAcceleration;
-        private bool _inFreeFall;
+        [SerializeField] private bool _inFreeFall;
         private float _freeFallTime;
         private void Start()
         {

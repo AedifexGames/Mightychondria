@@ -70,6 +70,7 @@ namespace Physics
                 Mathf.Clamp(_rigidbody.linearVelocity.x, _minVelocity.x, _maxVelocity.x),
                 Mathf.Clamp(_rigidbody.linearVelocity.y, _minVelocity.y, _maxVelocity.y),
                 Mathf.Clamp(_rigidbody.linearVelocity.z, _minVelocity.z, _maxVelocity.z));
+            //Debug.Log("Linear velocity: " + _rigidbody.linearVelocity);
         }
 
         private void UpdateForces()

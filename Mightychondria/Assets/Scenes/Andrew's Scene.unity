@@ -770,8 +770,7 @@ Transform:
   m_LocalPosition: {x: -6.31, y: 1.5, z: 5.23}
   m_LocalScale: {x: 3, y: 2, z: 5}
   m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 1051151533}
+  m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 54.8, z: 0}
 --- !u!1 &626552975
@@ -1214,13 +1213,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1051151529}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0.27594203, w: 0.9611743}
-  m_LocalPosition: {x: 1.1433334, y: -0.53, z: -0.28}
-  m_LocalScale: {x: 2.2070055, y: 0.9555602, z: 0.4}
+  m_LocalRotation: {x: -0.13871773, y: 0.4387952, z: -0.26761365, w: 0.84652185}
+  m_LocalPosition: {x: -5.95, y: 0.19, z: 2.2}
+  m_LocalScale: {x: 4.644662, y: 2.1800003, z: 2}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 553740009}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: -32.036}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 54.8, z: -35.087}
 --- !u!1 &1088691681
 GameObject:
   m_ObjectHideFlags: 0
@@ -1844,6 +1843,14 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 945896144102000311, guid: 4e9af2a3de83cc441b25a18781daa875, type: 3}
+      propertyPath: m_UseGravity
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 945896144102000311, guid: 4e9af2a3de83cc441b25a18781daa875, type: 3}
+      propertyPath: m_Constraints
+      value: 112
+      objectReference: {fileID: 0}
     - target: {fileID: 2342380602489779997, guid: 4e9af2a3de83cc441b25a18781daa875, type: 3}
       propertyPath: respawnPoint
       value: 
@@ -1887,6 +1894,18 @@ PrefabInstance:
     - target: {fileID: 5462698517657249656, guid: 4e9af2a3de83cc441b25a18781daa875, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7136047121545467471, guid: 4e9af2a3de83cc441b25a18781daa875, type: 3}
+      propertyPath: _numberOfRays
+      value: 4
+      objectReference: {fileID: 0}
+    - target: {fileID: 7136047121545467471, guid: 4e9af2a3de83cc441b25a18781daa875, type: 3}
+      propertyPath: _detectionLength
+      value: 0.2
+      objectReference: {fileID: 0}
+    - target: {fileID: 7136047121545467471, guid: 4e9af2a3de83cc441b25a18781daa875, type: 3}
+      propertyPath: _groundMask.m_Bits
+      value: 8
       objectReference: {fileID: 0}
     - target: {fileID: 8806166045712642825, guid: 4e9af2a3de83cc441b25a18781daa875, type: 3}
       propertyPath: m_Enabled
@@ -1972,6 +1991,7 @@ SceneRoots:
   - {fileID: 1088691685}
   - {fileID: 17674219}
   - {fileID: 1911628337}
+  - {fileID: 1051151533}
   - {fileID: 553740009}
   - {fileID: 2014665366}
   - {fileID: 1040203661}
