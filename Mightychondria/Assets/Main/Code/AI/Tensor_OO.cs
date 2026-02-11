@@ -1,10 +1,4 @@
-using System.Data;
-using System.Diagnostics;
 using System.Linq;
-using Unity.VisualScripting;
-using UnityEngine;
-using UnityEngine.Rendering;
-using UnityEngine.UIElements;
 
 public class Tensor
 {
@@ -98,12 +92,12 @@ public class Tensor
     #endregion
 
     #region Operations
-    static void Add(Tensor t1, Tensor t2)
+    static void Add(Tenso t1, Tenso t2)
     {
 
     }
 
-    static void Multiply(Tensor t1, Tensor t2)
+    static void Multiply(Tenso t1, Tenso t2)
     {
 
     }
