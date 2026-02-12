@@ -92,15 +92,15 @@ public class Tensor
     #endregion
 
     #region Operations
-    static void Add(Tenso t1, Tenso t2)
-    {
+    //static void Add(Tenso t1, Tenso t2)
+    //{
 
-    }
+    //}
 
-    static void Multiply(Tenso t1, Tenso t2)
-    {
+    //static void Multiply(Tenso t1, Tenso t2)
+    //{
 
-    }
+    //}
 
     /// <summary>
     /// Transposes the stored tensor

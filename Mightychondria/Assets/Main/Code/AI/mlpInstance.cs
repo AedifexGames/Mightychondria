@@ -9,5 +9,5 @@ using UnityEngine.UIElements;
 public struct mlpInstance
 {
     public float[] weights;
-    public float[]
+    //public float[]
 }

@@ -10,7 +10,7 @@ public class MLP : MonoBehaviour
     private int numNodes;
     private int numOutputs;
 
-    private Tenso[] layers;
+    //private Tenso[] layers;
     #endregion
 
     #region Setters and Getters

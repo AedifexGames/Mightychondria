@@ -3,17 +3,20 @@ using System.Collections;
 using System.Collections.Generic;
 //using Aedifex.Input;
 using UnityEngine;
+using UnityEngine.InputSystem;
 //using Candelum.Input;
 
 namespace Agents.Input
 {
+    [RequireComponent(typeof(PlayerInput))]
     public class PlayerInputProvider : InputProvider
     {
         #region Variables
         /// <summary>
         /// Our player controls input actions object.
         /// </summary>
-        private GameplayInputActions _controls;
+        private InputActionMap _gameplayActionMap;
+        private PlayerInput _playerInput;
         #endregion
 
         #region Functions
@@ -25,50 +28,71 @@ namespace Agents.Input
         }
         private void OnEnable()
         {
-            _controls.Enable();
+            Subscribe();
         }
         private void OnDisable()
         {
-            _controls.Disable();
+            Unsubscribe();
         }
         #endregion
-        
+
         /// <summary>
         /// Initialize our input provider with the player controls.
         /// </summary>
         private void InitializeInput()
         {
-            //Create and enable our controls object
-            _controls = new GameplayInputActions();
-            _controls.Enable();
-            //Add triggers to FeedInput when inputs are sent
-            //Movement (Vector 2) Input
-            _controls.Gameplay.Move.started += _ => FeedInput(
-                new AgentInput("Movement",
-                    InputState.ActiveInitial,
-                    _.ReadValue<Vector2>()));
-            _controls.Gameplay.Move.performed += _ => FeedInput(
-                new AgentInput("Movement",
-                    InputState.Active,
-                    _.ReadValue<Vector2>()));
-            _controls.Gameplay.Move.canceled += _ => FeedInput(
-                new AgentInput("Movement",
-                    InputState.InactiveInitial,
-                    Vector2.zero)); //_.ReadValue<Vector2>()));
+            _playerInput = GetComponent<PlayerInput>();
+            _gameplayActionMap = _playerInput.actions.FindActionMap("Gameplay");
+        }
 
-            //Jump Button Input
-            //_controls.Agent.Jump.started += _ => FeedInput(
-            //    new AgentInput("Jump",
-            //        InputState.ActiveInitial,
-            //        _.ReadValue<float>()));
-            //_controls.Agent.Jump.performed += _ => FeedInput(
-            //    new AgentInput("Jump",
-            //        InputState.Active,
-            //        _.ReadValue<float>()));
-            //_controls.Agent.Jump.canceled += _ => FeedInput(
-            //    new AgentInput("Jump",
-            //        InputState.InactiveInitial,
-            //        _.ReadValue<float>()));
+        private void Subscribe()
+        {
+            if (_gameplayActionMap == null) return;
+
+            //Movement
+            InputAction moveAction = _gameplayActionMap.FindAction("Move");
+            if (moveAction != null)
+            {
+                moveAction.started += OnMoveStarted;
+                moveAction.performed += OnMovePerformed;
+                moveAction.canceled += OnMoveCanceled;
+            }
+        }
+
+        private void Unsubscribe()
+        {
+            if (_gameplayActionMap == null) return;
+
+            var moveAction = _gameplayActionMap.FindAction("Move");
+            if (moveAction != null)
+            {
+                moveAction.started -= OnMoveStarted;
+                moveAction.performed -= OnMovePerformed;
+                moveAction.canceled -= OnMoveCanceled;
+            }
+        }
+        #endregion
+
+        #region Input Callbacks
+        private void OnMoveStarted(InputAction.CallbackContext context)
+        {
+            FeedInput(new AgentInput("Movement",
+                InputState.ActiveInitial,
+                context.ReadValue<Vector2>()));
+        }
+
+        private void OnMovePerformed(InputAction.CallbackContext context)
+        {
+            FeedInput(new AgentInput("Movement",
+                InputState.Active,
+                context.ReadValue<Vector2>()));
+        }
+
+        private void OnMoveCanceled(InputAction.CallbackContext context)
+        {
+            FeedInput(new AgentInput("Movement",
+                InputState.InactiveInitial,
+                Vector2.zero));
         }
         #endregion
     }
