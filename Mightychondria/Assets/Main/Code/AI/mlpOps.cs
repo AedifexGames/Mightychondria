@@ -33,6 +33,33 @@ public static class mlpOps
             C[i] = A[i] + B[i];
         }
     }
+
+    /// <summary>
+    /// Job struct for adding a vector to a matrix
+    /// </summary>
+    /// <instruction>
+    /// var job = new MatVecAddJob { A = A, B = B, C = C }
+    /// JobHandle handle = job.Schedule(iterationCount, batchSize);
+    /// handle.Complete();
+    /// Where iterationCount = batch * vecSize & batchSize = # of i's per worker chunk
+    /// </instruction>
+    // Allow reordering of operations and flexible float precision
+    [BurstCompile(FloatMode = FloatMode.Fast, FloatPrecision = FloatPrecision.Low)]
+    public struct MatVecAddJob : IJobParallelFor
+    {
+        // Temp arrays
+        [ReadOnly] public NativeArray<float> A; // Matrix
+        [ReadOnly] public NativeArray<float> B; // Vector
+        [WriteOnly] public NativeArray<float> C; // Final Matrix
+
+        public int vecSize;
+        public void Execute(int i) 
+            // i = index in X & Y
+        {
+            int j = i % vecSize; // Moving down column (j) [repeating] while moving across matrix rows [continuous]
+            C[i] = A[i] + B[j]; 
+        }
+    }
     #endregion
 
     #region Multiplication
@@ -74,6 +101,44 @@ public static class mlpOps
                 // Burst auto-vectorizes:
                 for (int k = 0; k < colsA; k++)
                 {
+                    // Move along rows of A while moving down columns of B, taking their product & adding for each row-column pair
+                    sum += A[Arow + k] * BT[BTrow + k]; // Dot product
+                }
+
+                C[Crow + j] = sum; // Fill product matrix
+            }
+        }
+    }
+    #endregion
+
+    #region AddMulCombos
+    // FloatMode.Fast allows operation reording, fused multipl-add (FMA), and disables strict IEEE compliance
+    // FloatPrecision.Low uses lower precision where possible with faster math
+    [BurstCompile(FloatMode = FloatMode.Fast, FloatPrecision = FloatPrecision.Low)]
+    public struct MatMulAddVecJob : IJobParallelFor
+    {
+        // Temp arrays
+        [ReadOnly] public NativeArray<float> A; // MxK
+        [ReadOnly] public NativeArray<float> BT; // KxN Transpose = NxK
+        [ReadOnly] public NativeArray<float> Vec; // N Vector
+        [WriteOnly] public NativeArray<float> C; // MxN
+        public int rowsA, colsA, rowsC;
+        public void Execute(int i)
+        {
+            // Move i rows down
+            int Arow = i * colsA;
+            int Crow = i * rowsC;
+
+            // Iterate columns
+            for (int j = 0; j < rowsC; j++)
+            {
+                int BTrow = j * colsA; // (colsA is rows for transpose)
+                float sum = 0f;
+
+                // Burst auto-vectorizes:
+                for (int k = 0; k < colsA; k++)
+                {
+                    // Move along rows of A while moving down columns of B, taking their product & adding for each row-column pair
                     sum += A[Arow + k] * BT[BTrow + k]; // Dot product
                 }
 
