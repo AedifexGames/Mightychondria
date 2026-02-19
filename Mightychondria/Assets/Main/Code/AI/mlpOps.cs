@@ -147,4 +147,82 @@ public static class mlpOps
         }
     }
     #endregion
+
+    #region Activations
+
+    // FloatMode.Fast allows operation reording, fused multipl-add (FMA), and disables strict IEEE compliance
+    // FloatPrecision.Low uses lower precision where possible with faster math
+    [BurstCompile(FloatMode = FloatMode.Fast, FloatPrecision = FloatPrecision.Low)]
+    public struct ReLU : IJobParallelFor
+    {
+        // Temp arrays
+        [ReadOnly] public NativeArray<float> A; // MxK
+        [ReadOnly] public NativeArray<float> BT; // KxN Transpose = NxK
+        [ReadOnly] public NativeArray<float> Vec; // N Vector
+        [WriteOnly] public NativeArray<float> C; // MxN
+        public int rowsA, colsA, rowsC;
+        public void Execute(int i)
+        {
+            // Move i rows down
+            int Arow = i * colsA;
+            int Crow = i * rowsC;
+
+            // Iterate columns
+            for (int j = 0; j < rowsC; j++)
+            {
+                int BTrow = j * colsA; // (colsA is rows for transpose)
+                float sum = 0f;
+
+                // Burst auto-vectorizes:
+                for (int k = 0; k < colsA; k++)
+                {
+                    // Move along rows of A while moving down columns of B, taking their product & adding for each row-column pair
+                    sum += A[Arow + k] * BT[BTrow + k]; // Dot product
+                }
+
+                C[Crow + j] = sum; // Fill product matrix
+            }
+        }
+    }
+
+    #endregion
+
+    #region Derivatives
+
+    // FloatMode.Fast allows operation reording, fused multipl-add (FMA), and disables strict IEEE compliance
+    // FloatPrecision.Low uses lower precision where possible with faster math
+    [BurstCompile(FloatMode = FloatMode.Fast, FloatPrecision = FloatPrecision.Low)]
+    public struct Backpass : IJobParallelFor
+    {
+        // Temp arrays
+        [ReadOnly] public NativeArray<float> A; // MxK
+        [ReadOnly] public NativeArray<float> BT; // KxN Transpose = NxK
+        [ReadOnly] public NativeArray<float> Vec; // N Vector
+        [WriteOnly] public NativeArray<float> C; // MxN
+        public int rowsA, colsA, rowsC;
+        public void Execute(int i)
+        {
+            // Move i rows down
+            int Arow = i * colsA;
+            int Crow = i * rowsC;
+
+            // Iterate columns
+            for (int j = 0; j < rowsC; j++)
+            {
+                int BTrow = j * colsA; // (colsA is rows for transpose)
+                float sum = 0f;
+
+                // Burst auto-vectorizes:
+                for (int k = 0; k < colsA; k++)
+                {
+                    // Move along rows of A while moving down columns of B, taking their product & adding for each row-column pair
+                    sum += A[Arow + k] * BT[BTrow + k]; // Dot product
+                }
+
+                C[Crow + j] = sum; // Fill product matrix
+            }
+        }
+    }
+
+    #endregion
 }
