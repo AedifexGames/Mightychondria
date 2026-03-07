@@ -1,0 +1,61 @@
+using Agents.Input;
+using Physics;
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using static Codice.Client.Commands.WkTree.WorkspaceTreeNode;
+
+namespace Agents.Modules
+{
+    [RequireComponent(typeof(RigidbodyManager))]
+    public class DashModule : BaseModule
+    {
+        #region Variables
+        /// <summary>
+        /// Our Rigidbody Manager to use to actually move the agent.
+        /// </summary>
+        protected RigidbodyManager rb;
+        /// <summary>
+        /// The power of the dash.
+        /// </summary>
+        [SerializeField] protected float dashForce = 1f;
+        [SerializeField] protected float dashUpperThreshold = 0.5f;
+        [SerializeField] protected float dashTime = 0.3f;
+        [SerializeField] protected float dashCooldown = 1.5f;
+        [SerializeField] protected bool dashReady = true;
+        #endregion
+
+        #region Functions
+        public override void Execute(AgentInput input)
+        {
+            //If the input is acceptable
+            if (keys.Contains(input.ID))
+            {
+                if (input.State == InputState.InactiveInitial && input.Value.x < dashUpperThreshold && dashReady) 
+                {
+                    //Add our dash force
+                    rb.AddForce("Dash",
+                        Quaternion.Euler(transform.rotation.eulerAngles.x, transform.rotation.eulerAngles.y, 0f) * Vector3.forward * dashForce,
+                        dashTime);
+                    StartCoroutine(DashCooldown());
+                }
+            }
+        }
+        protected override IEnumerator UpdateModule()
+        {
+            yield return null;
+        }
+        protected override void InitializeModule()
+        {
+            rb = GetComponent<RigidbodyManager>();
+        }
+
+        protected IEnumerator DashCooldown()
+        {
+            dashReady = false;
+            yield return new WaitForSeconds(dashCooldown);
+            dashReady = true;
+        }
+        #endregion
+    }
+}

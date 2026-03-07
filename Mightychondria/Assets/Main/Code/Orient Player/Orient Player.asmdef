@@ -1,0 +1,16 @@
+{
+    "name": "OrientPlayer",
+    "rootNamespace": "",
+    "references": [
+        "GUID:4998b7c8ff79dc14aa5eb16c26d91747"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

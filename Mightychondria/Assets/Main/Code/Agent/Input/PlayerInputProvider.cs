@@ -17,6 +17,7 @@ namespace Agents.Input
         /// </summary>
         private InputActionMap _gameplayActionMap;
         private PlayerInput _playerInput;
+        private float _dashTimeCache;
         #endregion
 
         #region Functions
@@ -51,11 +52,15 @@ namespace Agents.Input
 
             //Movement
             InputAction moveAction = _gameplayActionMap.FindAction("Move");
+            InputAction dashAction = _gameplayActionMap.FindAction("Dash");
             if (moveAction != null)
             {
                 moveAction.started += OnMoveStarted;
                 moveAction.performed += OnMovePerformed;
                 moveAction.canceled += OnMoveCanceled;
+                dashAction.started += OnDashStarted;
+                dashAction.performed += OnDashPerformed;
+                dashAction.canceled += OnDashCanceled;
             }
         }
 
@@ -63,12 +68,16 @@ namespace Agents.Input
         {
             if (_gameplayActionMap == null) return;
 
-            var moveAction = _gameplayActionMap.FindAction("Move");
+            InputAction moveAction = _gameplayActionMap.FindAction("Move");
+            InputAction dashAction = _gameplayActionMap.FindAction("Dash");
             if (moveAction != null)
             {
                 moveAction.started -= OnMoveStarted;
                 moveAction.performed -= OnMovePerformed;
                 moveAction.canceled -= OnMoveCanceled;
+                dashAction.started -= OnDashStarted;
+                dashAction.performed -= OnDashPerformed;
+                dashAction.canceled -= OnDashCanceled;
             }
         }
         #endregion
@@ -93,6 +102,28 @@ namespace Agents.Input
             FeedInput(new AgentInput("Movement",
                 InputState.InactiveInitial,
                 Vector2.zero));
+        }
+
+        private void OnDashStarted(InputAction.CallbackContext context)
+        {
+            FeedInput(new AgentInput("Dash",
+                InputState.ActiveInitial,
+                Vector2.zero));
+            _dashTimeCache = Time.time;
+        }
+
+        private void OnDashPerformed(InputAction.CallbackContext context)
+        {
+            FeedInput(new AgentInput("Dash",
+                InputState.Active,
+                Vector2.zero));
+        }
+
+        private void OnDashCanceled(InputAction.CallbackContext context)
+        {
+            FeedInput(new AgentInput("Dash",
+                InputState.InactiveInitial,
+                Vector2.one * (Time.time - _dashTimeCache)));
         }
         #endregion
     }

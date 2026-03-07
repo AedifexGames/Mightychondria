@@ -14,7 +14,6 @@ namespace Physics
         private Vector3 _maxVelocity => _terminalVelocity;
         [SerializeField] private Vector3 _terminalVelocity = new Vector3(10, 10, 10);
         
-        
         public Force GetForce(string id)
         {
             Force f = Forces.Find(x => x.ID == id);
@@ -78,7 +77,8 @@ namespace Physics
             foreach (Force f in Forces)
             {
                 if (f.DecayRate == 0) continue;
-                f.ApplyVelocity -= f.DecayRate * Time.fixedTime * Vector3.one;
+                f.ApplyVelocity = Vector3.MoveTowards(f.ApplyVelocity, Vector3.zero, f.DecayRate);
+                Debug.Log(f.ID + ": " + f.ApplyVelocity);
                 if (f.ApplyVelocity.magnitude < .5f)
                 {
                     RemoveForce(f);

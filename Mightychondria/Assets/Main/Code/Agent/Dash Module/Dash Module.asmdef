@@ -1,0 +1,18 @@
+{
+    "name": "DashModule",
+    "rootNamespace": "",
+    "references": [
+        "GUID:8778079ece152f645b0b4f52b2f5aab8",
+        "GUID:485ec928c15d9be42b6c916446f93b23",
+        "GUID:4998b7c8ff79dc14aa5eb16c26d91747"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
