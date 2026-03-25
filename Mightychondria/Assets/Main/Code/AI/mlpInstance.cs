@@ -43,7 +43,7 @@ public struct mlpInstance : System.IDisposable
         if (numOutputs <= 0) { UnityEngine.Debug.LogError("[ERROR] numOutputs has not been set to a positive value."); }
 
         // Calculate sizes
-        int numWeights = (numNodes * numInputs) + ((numInputs * numInputs) * numLayers) + (numOutputs * numNodes);
+        int numWeights = (numNodes * numInputs) + ((numNodes * numNodes) * numLayers) + (numOutputs * numNodes);
         int numBiases = (numNodes * (numLayers + 1)) + numOutputs;
         int numActivations = (numNodes * numLayers) + numOutputs;
 

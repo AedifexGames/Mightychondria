@@ -3,6 +3,7 @@ using System.Data.Common;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Jobs;
+using Unity.VisualScripting;
 using UnityEngine;
 using ReadOnlyAttribute = Unity.Collections.ReadOnlyAttribute;
 
@@ -82,7 +83,7 @@ public static class mlpOps
         [ReadOnly] public NativeArray<float> A; // MxK
         [ReadOnly] public NativeArray<float> BT; // KxN Transpose = NxK
         [WriteOnly] public NativeArray<float> C; // MxN
-        public int rowsA, colsA, rowsC;
+        public int colsA, colsC; // K (shared inner dimension) and N (columns of output)
 
         public void Execute(int i)
             // Called once per index. Different i (row in C) across threads.
@@ -90,10 +91,10 @@ public static class mlpOps
         {
             // Move i rows down
             int Arow = i * colsA;
-            int Crow = i * rowsC;
+            int Crow = i * colsC;
 
             // Iterate columns
-            for (int j = 0; j < rowsC; j++)
+            for (int j = 0; j < colsC; j++)
             {
                 int BTrow = j * colsA; // (colsA is rows for transpose)
                 float sum = 0f;
@@ -118,19 +119,19 @@ public static class mlpOps
     public struct MatMulAddVecJob : IJobParallelFor
     {
         // Temp arrays
-        [ReadOnly] public NativeArray<float> A; // MxK
-        [ReadOnly] public NativeArray<float> BT; // KxN Transpose = NxK
-        [ReadOnly] public NativeArray<float> Vec; // N Vector
-        [WriteOnly] public NativeArray<float> C; // MxN
-        public int rowsA, colsA, rowsC;
+        [ReadOnly] public NativeArray<float> A; // NxM
+        [ReadOnly] public NativeArray<float> BT; // MxK Transpose = KxM [MAY NEED TO REMOVE TRANSPOSE]
+        [ReadOnly] public NativeArray<float> Vec; // M Vector
+        [WriteOnly] public NativeArray<float> C; // NxK
+        public int colsA, colsC;
         public void Execute(int i)
         {
             // Move i rows down
             int Arow = i * colsA;
-            int Crow = i * rowsC;
+            int Crow = i * colsC;
 
             // Iterate columns
-            for (int j = 0; j < rowsC; j++)
+            for (int j = 0; j < colsC; j++)
             {
                 int BTrow = j * colsA; // (colsA is rows for transpose)
                 float sum = 0f;
@@ -142,8 +143,33 @@ public static class mlpOps
                     sum += A[Arow + k] * BT[BTrow + k]; // Dot product
                 }
 
-                C[Crow + j] = sum; // Fill product matrix
+                C[Crow + j] = sum + Vec[j]; // Fill product matrix (with bias)
             }
+        }
+    }
+
+
+    // FloatMode.Fast allows operation reording, fused multipl-add (FMA), and disables strict IEEE compliance
+    // FloatPrecision.Low uses lower precision where possible with faster math
+    [BurstCompile(FloatMode = FloatMode.Fast, FloatPrecision = FloatPrecision.Low)]
+    public struct MatMulVecAddVecJob : IJobParallelFor
+    {
+        // Temp arrays
+        [ReadOnly] public NativeArray<float> W; // NxM
+        [ReadOnly] public NativeArray<float> A; // Mx1
+        [ReadOnly] public NativeArray<float> B; // Nx1 
+        [WriteOnly] public NativeArray<float> AN; // Nx1
+        public int rowsA, colsA;
+        public void Execute(int i)
+        {
+            // rowsA = N, colsA = M
+            // Move i rows down
+            int Arow = i * colsA;
+
+            // Iterate columns
+            float sum = 0f;
+            for (int j = 0; j < colsA; j++) { sum += W[Arow + j] * A[j]; } // Dot product
+            AN[i] = sum + B[i]; // add bias after multiplication
         }
     }
     #endregion
@@ -156,32 +182,54 @@ public static class mlpOps
     public struct ReLU : IJobParallelFor
     {
         // Temp arrays
-        [ReadOnly] public NativeArray<float> A; // MxK
-        [ReadOnly] public NativeArray<float> BT; // KxN Transpose = NxK
-        [ReadOnly] public NativeArray<float> Vec; // N Vector
-        [WriteOnly] public NativeArray<float> C; // MxN
-        public int rowsA, colsA, rowsC;
+        [ReadOnly] public NativeArray<float> In; // MxK
+        [WriteOnly] public NativeArray<float> Out;
         public void Execute(int i)
         {
-            // Move i rows down
-            int Arow = i * colsA;
-            int Crow = i * rowsC;
+            // Clip negatives at every index
+            Out[i] = (In[i] < 0f) ? 0f : In[i];
+        }
+    }
 
-            // Iterate columns
-            for (int j = 0; j < rowsC; j++)
+
+    /// <summary>
+    ///  Softmax activation function.
+    ///  Exponentiates each value, then divides by the sum of exponentiated values to get a probability distribution across the output layer.
+    ///  
+    /// </summary>
+
+    // FloatMode.Fast allows operation reording, fused multipl-add (FMA), and disables strict IEEE compliance
+    // FloatPrecision.Low uses lower precision where possible with faster math
+    [BurstCompile(FloatMode = FloatMode.Fast, FloatPrecision = FloatPrecision.Low)]
+    public struct Softmax : IJob
+    {
+        // Temp arrays
+        [ReadOnly] public NativeArray<float> In; // MxK
+        [WriteOnly] public NativeArray<float> Out;
+        public void Execute()
+        {
+            int n = In.Length;
+
+            // Subtract max for numerical stability
+            float max = In[0];
+            for (int i = 1; i < n; i++) { if (In[i] > max) { max = In[i]; } }
+
+            // Exponentiate and sum
+            float sum = 0f;
+            NativeArray<float> expValues = new NativeArray<float>(n, Allocator.Temp);
+            for (int i = 0; i < n; i++)
             {
-                int BTrow = j * colsA; // (colsA is rows for transpose)
-                float sum = 0f;
-
-                // Burst auto-vectorizes:
-                for (int k = 0; k < colsA; k++)
-                {
-                    // Move along rows of A while moving down columns of B, taking their product & adding for each row-column pair
-                    sum += A[Arow + k] * BT[BTrow + k]; // Dot product
-                }
-
-                C[Crow + j] = sum; // Fill product matrix
+                expValues[i] = Mathf.Exp(In[i] - max);
+                sum += expValues[i];
             }
+
+            float invSum = 1f / sum; // Invert sum for multiplication
+            // Normalize to get probabilities
+            for (int i = 0; i < n; i++)
+            {
+                Out[i] = expValues[i] * invSum; // Multiply by inverted sum instead of dividing for better performance
+            }
+            expValues.Dispose(); // Free temporary array
         }
     }
 
@@ -189,40 +237,206 @@ public static class mlpOps
 
     #region Derivatives
 
+    /// <summary>
+    /// Propagate gradient to previous layer
+    /// dPrevLayer = W^T * dNextLayer
+    /// W is NxM, dNextLayer is Nx1, so W^T is MxN and dPrevLayer is Mx1
+    /// Schedule(M, 4) one element of dPrevLayer per index, with batch size of 4
+    /// </summary>
+
     // FloatMode.Fast allows operation reording, fused multipl-add (FMA), and disables strict IEEE compliance
     // FloatPrecision.Low uses lower precision where possible with faster math
     [BurstCompile(FloatMode = FloatMode.Fast, FloatPrecision = FloatPrecision.Low)]
-    public struct Backpass : IJobParallelFor
+    public struct LayerGradJob : IJobParallelFor
     {
-        // Temp arrays
-        [ReadOnly] public NativeArray<float> A; // MxK
-        [ReadOnly] public NativeArray<float> BT; // KxN Transpose = NxK
-        [ReadOnly] public NativeArray<float> Vec; // N Vector
-        [WriteOnly] public NativeArray<float> C; // MxN
-        public int rowsA, colsA, rowsC;
+        [ReadOnly] public NativeArray<float> W; // NxM
+        [ReadOnly] public NativeArray<float> dNextLayer; // Nx1
+        [WriteOnly] public NativeArray<float> dPrevLayer; // Mx1
+        public int rowsW, colsW; // N and M
+        public void Execute(int j) // j = index in dPrevLayer (0 to M-1) (column of W)
+        {
+            float sum = 0f;
+            for (int i = 0; i < rowsW; i++) // Iterate over rows of W
+            {
+                sum += W[i * colsW + j] * dNextLayer[i]; // W^T[j,i] = W[i,j]
+            }
+            dPrevLayer[j] = sum; 
+        }
+    }
+
+
+    /// <summary>
+    /// Weight gradient for 1 layer
+    /// dW = dNextLayer * previousActivations^T
+    /// dNextLayer has length N, previousActivations has length M, so dW is NxM (reshaped from length N*M)
+    /// Schedule(N, 1)
+    /// </summary>
+
+    // FloatMode.Fast allows operation reording, fused multipl-add (FMA), and disables strict IEEE compliance
+    // FloatPrecision.Low uses lower precision where possible with faster math
+    [BurstCompile(FloatMode = FloatMode.Fast, FloatPrecision = FloatPrecision.Low)]
+    public struct WeightGradJob : IJobParallelFor
+    {
+        [ReadOnly] public NativeArray<float> dNextLayer; // derivative of the next layer
+        [ReadOnly] public NativeArray<float> preActivationsT; // activations from the previous layer
+        [WriteOnly] public NativeArray<float> dWeights; // output array for weight gradients
+        public int colsW;
         public void Execute(int i)
         {
-            // Move i rows down
-            int Arow = i * colsA;
-            int Crow = i * rowsC;
-
-            // Iterate columns
-            for (int j = 0; j < rowsC; j++)
+            float dh = dNextLayer[i];
+            int row = i * colsW;
+            for (int j = 0; j < colsW; j++)
             {
-                int BTrow = j * colsA; // (colsA is rows for transpose)
-                float sum = 0f;
-
-                // Burst auto-vectorizes:
-                for (int k = 0; k < colsA; k++)
-                {
-                    // Move along rows of A while moving down columns of B, taking their product & adding for each row-column pair
-                    sum += A[Arow + k] * BT[BTrow + k]; // Dot product
-                }
-
-                C[Crow + j] = sum; // Fill product matrix
+                dWeights[row + j] = dh * preActivationsT[j];
             }
         }
     }
 
+
+    /// <summary>
+    /// Bias gradient
+    /// dBias[i] = dNextLayer[i] (sum for batches)
+    /// </summary>
+
+    // FloatMode.Fast allows operation reording, fused multipl-add (FMA), and disables strict IEEE compliance
+    // FloatPrecision.Low uses lower precision where possible with faster math
+    [BurstCompile(FloatMode = FloatMode.Fast, FloatPrecision = FloatPrecision.Low)]
+    public struct BiasGradJob : IJobParallelFor
+    {
+        [ReadOnly] public NativeArray<float> dNextLayer; // derivative of the next layer
+        [WriteOnly] public NativeArray<float> dBias; // output array for bias gradients
+        public void Execute(int i)
+        {
+            dBias[i] = dNextLayer[i];
+        }
+    }
+
+    /// <summary>
+    /// ReLU derivative (element-wise)
+    /// dOut[i] = In[i] * (preActivation[i] > 0) ? 1 : 0
+    /// preActivation being the input to the ReLU function
+    /// Schedule(length, 64)
+    /// </summary>
+
+    // FloatMode.Fast allows operation reording, fused multipl-add (FMA), and disables strict IEEE compliance
+    // FloatPrecision.Low uses lower precision where possible with faster math
+    [BurstCompile(FloatMode = FloatMode.Fast, FloatPrecision = FloatPrecision.Low)]
+    public struct ReLUGradJob : IJobParallelFor
+    {
+        [ReadOnly] public NativeArray<float> dIn; // MxK
+        [ReadOnly] public NativeArray<float> preActivation; // MxK
+        [WriteOnly] public NativeArray<float> dOut;
+        public void Execute(int i)
+        {
+            dOut[i] = (preActivation[i] > 0f) ? dIn[i] : 0f; // Derivative is 1 for positive inputs, 0 for negative inputs
+        }
+    }
+
+    #endregion
+
+    #region Loss Functions
+
+    /// <summary>
+    /// Mean Squared Error (MSE) gradient
+    /// dL/dO[i] = (2/N) * (predicted[i] - actual[i])
+    /// Schedule(length, 64)
+    /// </summary>
+    [BurstCompile(FloatMode = FloatMode.Fast, FloatPrecision = FloatPrecision.Low)]
+
+    public struct MSEGradJob : IJobParallelFor
+    {
+        [ReadOnly] public NativeArray<float> predicted; // Mx1
+        [ReadOnly] public NativeArray<float> actual; // Mx1
+        [WriteOnly] public NativeArray<float> gradients; // Mx1
+        public int length;
+        public void Execute(int i)
+        {
+            float invN = 1f / length; // Precompute 1/N for efficiency
+            gradients[i] = 2f * invN * (predicted[i] - actual[i]); // Compute gradient for each output
+        }
+    }
+
+    /// <summary>
+    /// Cross-entropy gradient with softmax
+    /// dL/dO[i] = softmaxOut[i] - oneHotTarget[i].
+    /// Schedule(length, 64)
+    /// </summary>
+    [BurstCompile(FloatMode = FloatMode.Fast, FloatPrecision = FloatPrecision.Low)]
+
+    public struct CrossEntropyGradJob : IJobParallelFor
+    {
+        [ReadOnly] public NativeArray<float> softmaxOut; // Mx1
+        [ReadOnly] public NativeArray<float> actual; // Mx1
+        [WriteOnly] public NativeArray<float> gradients; // Mx1
+        public void Execute(int i)
+        {
+            gradients[i] = softmaxOut[i] - actual[i]; // Compute gradient for each output
+        }
+    }
+
+    #endregion
+
+    #region Weight Updates
+
+    /// <summary>
+    /// SGD gradient update
+    /// param[i] -= lr * grad[i]
+    /// Schedule(param.Length, 64)
+    /// </summary>
+
+    // FloatMode.Fast allows operation reording, fused multipl-add (FMA), and disables strict IEEE compliance
+    // FloatPrecision.Low uses lower precision where possible with faster math
+    [BurstCompile(FloatMode = FloatMode.Fast, FloatPrecision = FloatPrecision.Low)]
+    public struct SGDUpdateJob : IJobParallelFor
+    {
+        public NativeArray<float> param; 
+        [ReadOnly] public NativeArray<float> grads; // MxK
+        public float lr;
+        public void Execute(int i)
+        {
+            // Remark: Stochasticity is added via calculation of gradients
+            param[i] = param[i] - lr * grads[i];
+        }
+    }
+
+    #endregion
+
+    #region Passes
+
+    /// <summary>
+    /// Forward pass
+    /// Runs a full forward pass through MLP, returning all intermediate values needed for backprop
+    /// 
+    /// weights[l]: NativeArray for layer l's weight matrix
+    /// biases[l]: NativeArray for layer l's bias vector
+    /// layerSizes: array of ints [inputSize, hidden0Size, hidden1Size, ..., outputSize]
+    /// </summary>
+    /// <returns>
+    /// h[l] = pre-activation as layer l, length = layerSizes[l+1]
+    /// a[l] = post-activation as layer l, length = layerSizes[l+1]
+    /// a[0] = first hidden layer output
+    /// </returns>
+    public static void ForwardPass(
+        NativeArray<float>[] weights,
+        NativeArray<float>[] biases,
+        NativeArray<float> input,
+        NativeArray<NativeArray<float>> preActivations,
+        NativeArray<NativeArray<float>> activations,
+        int[] layerSizes)
+    {
+        
+    }
+
+
+    // FloatMode.Fast allows operation reording, fused multipl-add (FMA), and disables strict IEEE compliance
+    // FloatPrecision.Low uses lower precision where possible with faster math
+    [BurstCompile(FloatMode = FloatMode.Fast, FloatPrecision = FloatPrecision.Low)]
+    public struct BackPass : IJobParallelFor
+    {
+        public void Execute(int i)
+        {
+
+        }
+    }
     #endregion
 }
