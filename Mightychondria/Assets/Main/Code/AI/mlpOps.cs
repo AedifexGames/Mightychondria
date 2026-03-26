@@ -155,10 +155,10 @@ public static class mlpOps
     public struct MatMulVecAddVecJob : IJobParallelFor
     {
         // Temp arrays
-        [ReadOnly] public NativeArray<float> W; // NxM
-        [ReadOnly] public NativeArray<float> A; // Mx1
-        [ReadOnly] public NativeArray<float> B; // Nx1 
-        [WriteOnly] public NativeArray<float> AN; // Nx1
+        [ReadOnly] public NativeSlice<float> W; // NxM
+        [ReadOnly] public NativeSlice<float> A; // Mx1
+        [ReadOnly] public NativeSlice<float> B; // Nx1 
+        [WriteOnly] public NativeSlice<float> AN; // Nx1
         public int rowsA, colsA;
         public void Execute(int i)
         {
@@ -179,11 +179,11 @@ public static class mlpOps
     // FloatMode.Fast allows operation reording, fused multipl-add (FMA), and disables strict IEEE compliance
     // FloatPrecision.Low uses lower precision where possible with faster math
     [BurstCompile(FloatMode = FloatMode.Fast, FloatPrecision = FloatPrecision.Low)]
-    public struct ReLU : IJobParallelFor
+    public struct ReLUJob : IJobParallelFor
     {
         // Temp arrays
-        [ReadOnly] public NativeArray<float> In; // MxK
-        [WriteOnly] public NativeArray<float> Out;
+        [ReadOnly] public NativeSlice<float> In; // MxK
+        [WriteOnly] public NativeSlice<float> Out;
         public void Execute(int i)
         {
             // Clip negatives at every index
@@ -249,7 +249,7 @@ public static class mlpOps
     [BurstCompile(FloatMode = FloatMode.Fast, FloatPrecision = FloatPrecision.Low)]
     public struct LayerGradJob : IJobParallelFor
     {
-        [ReadOnly] public NativeArray<float> W; // NxM
+        [ReadOnly] public NativeSlice<float> W; // NxM
         [ReadOnly] public NativeArray<float> dNextLayer; // Nx1
         [WriteOnly] public NativeArray<float> dPrevLayer; // Mx1
         public int rowsW, colsW; // N and M
@@ -416,15 +416,81 @@ public static class mlpOps
     /// a[l] = post-activation as layer l, length = layerSizes[l+1]
     /// a[0] = first hidden layer output
     /// </returns>
+    /// To add batching, change this about the parameters:
+    ///  NativeArray<float>[] inputs, // Length = batch size, each element is input vector for one sample
     public static void ForwardPass(
-        NativeArray<float>[] weights,
-        NativeArray<float>[] biases,
-        NativeArray<float> input,
-        NativeArray<NativeArray<float>> preActivations,
-        NativeArray<NativeArray<float>> activations,
-        int[] layerSizes)
+        ref mlpInstance mlp,
+        NativeArray<float> inputs,
+        int batchSize
+        )
     {
-        
+        // Start with input
+
+        // Make operation job
+        MatMulVecAddVecJob matMulAddJob = new MatMulVecAddVecJob
+        {
+            W = new NativeSlice<float>(mlp.weights, 0, mlp.numNodes * mlp.numInputs),
+            A = inputs, 
+            B = new NativeSlice<float>(mlp.biases, 0, mlp.numNodes),
+            AN = new NativeSlice<float>(mlp.preActivations, 0, mlp.numNodes),
+            colsA = mlp.numInputs                                                                                 
+        };
+
+        JobHandle handle = matMulAddJob.Schedule(batchSize, 64);
+        handle.Complete();
+        Debug.Log("Completed first layer matmul + bias add");
+
+        // Make activation job
+        ReLUJob activationJob = new ReLUJob
+        {
+            In = new NativeSlice<float>(mlp.preActivations, 0, mlp.numNodes),
+            Out = new NativeSlice<float>(mlp.activations, 0, mlp.numNodes)
+        };
+
+        handle = activationJob.Schedule(batchSize, 64);
+        handle.Complete();
+        Debug.Log("Completed first layer activation");
+
+        for (int l = 0; l < mlp.numLayers; l++)
+        {
+            // For each layer, compute pre-activation and post-activation
+            int weightIndex = (mlp.numInputs * mlp.numNodes) + ((l-1) * mlp.numNodes * mlp.numNodes);
+            int weightLength = mlp.numNodes * mlp.numNodes;
+            int prevActIndex = (l - 1) * mlp.numNodes;
+            int prevActLength = mlp.numNodes;
+            int biasIndex = l * mlp.numNodes;
+            int biasLength = mlp.numNodes;
+            int preActIndex = l * mlp.numNodes;
+            int preActLength = mlp.numNodes;
+            int actIndex = l * mlp.numNodes;
+            int actLength = mlp.numNodes;
+            // Make operation job
+            matMulAddJob = new MatMulVecAddVecJob
+            {
+                W = new NativeSlice<float>(mlp.weights, weightIndex, weightLength),
+                A = new NativeSlice<float>(mlp.activations, prevActIndex, prevActLength),
+                B = new NativeSlice<float>(mlp.biases, biasIndex, biasLength),
+                AN = new NativeSlice<float>(mlp.preActivations, preActIndex, preActLength),
+                colsA = mlp.numNodes
+            };
+
+            handle = matMulAddJob.Schedule(batchSize, 64);
+            handle.Complete();
+            Debug.Log("Completed {l} layer matmul + bias add");
+
+            // Make activation job
+            activationJob = new ReLUJob
+            {
+                In = new NativeSlice<float>(mlp.preActivations, preActIndex, preActLength),
+                Out = new NativeSlice<float>(mlp.activations, actIndex, preActLength)
+            };
+
+            handle = activationJob.Schedule(batchSize, 64);
+            handle.Complete();
+            Debug.Log("Completed {l} layer activation");
+        }
+
+        // Output layer
     }
 
 

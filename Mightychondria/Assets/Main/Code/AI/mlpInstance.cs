@@ -17,6 +17,7 @@ public struct mlpInstance : System.IDisposable
     // Unity unmanaged arrays for high-performance & no garbage collection
     public NativeArray<float> weights;
     public NativeArray<float> biases;
+    public NativeArray<float> preActivations;
     public NativeArray<float> activations;
     public NativeArray<float> gradients;
 
@@ -45,11 +46,12 @@ public struct mlpInstance : System.IDisposable
         // Calculate sizes
         int numWeights = (numNodes * numInputs) + ((numNodes * numNodes) * numLayers) + (numOutputs * numNodes);
         int numBiases = (numNodes * (numLayers + 1)) + numOutputs;
-        int numActivations = (numNodes * numLayers) + numOutputs;
+        int numActivations = (numNodes * numLayers + 1) + numOutputs;
 
         // Allocate space
         weights = new NativeArray<float>(numWeights, allocator);
         biases = new NativeArray<float>(numBiases, allocator);
+        preActivations = new NativeArray<float>(numActivations, allocator);
         activations = new NativeArray<float>(numActivations, allocator);
         gradients = new NativeArray<float>(numWeights + numBiases, allocator);
     }
