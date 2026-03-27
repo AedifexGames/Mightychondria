@@ -13,13 +13,18 @@ public struct mlpInstance : System.IDisposable
     public int numOutputs;
     public int numLayers;
     public int numNodes;
+    public int numWeights;
+    public int numBiases;
+    public int numActivations;
 
     // Unity unmanaged arrays for high-performance & no garbage collection
     public NativeArray<float> weights;
     public NativeArray<float> biases;
     public NativeArray<float> preActivations;
     public NativeArray<float> activations;
-    public NativeArray<float> gradients;
+    public NativeArray<float> layerGrads;
+    public NativeArray<float> weightGrads;
+    public NativeArray<float> biasGrads;
 
     /// <summary>
     /// Creates the layers of the network from provided information.
@@ -44,16 +49,18 @@ public struct mlpInstance : System.IDisposable
         if (numOutputs <= 0) { UnityEngine.Debug.LogError("[ERROR] numOutputs has not been set to a positive value."); }
 
         // Calculate sizes
-        int numWeights = (numNodes * numInputs) + ((numNodes * numNodes) * numLayers) + (numOutputs * numNodes);
-        int numBiases = (numNodes * (numLayers + 1)) + numOutputs;
-        int numActivations = (numNodes * numLayers + 1) + numOutputs;
+        numWeights = (numNodes * numInputs) + ((numNodes * numNodes) * numLayers) + (numOutputs * numNodes);
+        numBiases = (numNodes * (numLayers + 1)) + numOutputs;
+        numActivations = (numNodes * numLayers + 1) + numOutputs;
 
         // Allocate space
         weights = new NativeArray<float>(numWeights, allocator);
         biases = new NativeArray<float>(numBiases, allocator);
         preActivations = new NativeArray<float>(numActivations, allocator);
         activations = new NativeArray<float>(numActivations, allocator);
-        gradients = new NativeArray<float>(numWeights + numBiases, allocator);
+        layerGrads = new NativeArray<float>(numLayers, allocator);
+        weightGrads = new NativeArray<float>(numWeights, allocator);
+        biasGrads = new NativeArray<float>(numBiases, allocator);
     }
 
     /// <summary>
@@ -63,7 +70,9 @@ public struct mlpInstance : System.IDisposable
     {
         if (weights.IsCreated) weights.Dispose();
         if (biases.IsCreated) biases.Dispose();
+        if (preActivations.IsCreated) activations.Dispose();
         if (activations.IsCreated) activations.Dispose();
-        if (gradients.IsCreated) gradients.Dispose();
+        if (weightGrads.IsCreated) weightGrads.Dispose();
+        if (biasGrads.IsCreated) biasGrads.Dispose();
     }
 }

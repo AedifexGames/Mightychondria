@@ -204,33 +204,78 @@ public static class mlpOps
     public struct Softmax : IJob
     {
         // Temp arrays
-        [ReadOnly] public NativeArray<float> In; // MxK
-        [WriteOnly] public NativeArray<float> Out;
+        [ReadOnly] public NativeSlice<float> In; // MxK
+        [WriteOnly] public NativeSlice<float> Out;
+        float temperature;
         public void Execute()
         {
             int n = In.Length;
+            if (temperature < 0f || temperature > 1f) { UnityEngine.Debug.LogError("[ERROR] Temperature in Softmax must be in range [0,1]"); }
 
-            // Subtract max for numerical stability
-            float max = In[0];
-            for (int i = 1; i < n; i++) { if (In[i] > max) { max = In[i]; } }
-
-            // Exponentiate and sum
-            float sum = 0f;
-            NativeArray<float> expValues = new NativeArray<float>(n, Allocator.Temp);
-            for (int i = 0; i < n; i++)
+            if (temperature > 0f)
             {
-                expValues[i] = Mathf.Exp(In[i] - max);
-                sum += expValues[i];
-            }
+                // Subtract max for numerical stability
+                float max = In[0];
+                for (int i = 1; i < n; i++) { if (In[i] / temperature > max) { max = In[i] / temperature; } }
 
-            float invSum = 1f / sum; // Invert sum for multiplication
-            // Normalize to get probabilities
-            for (int i = 0; i < n; i++)
-            {
-                Out[i] = expValues[i] * invSum; // Multiply by inverted sum instead of dividing for better performance
+                // Exponentiate and sum
+                float sum = 0f;
+                NativeArray<float> expValues = new NativeArray<float>(n, Allocator.Temp);
+                for (int i = 0; i < n; i++)
+                {
+                    expValues[i] = Mathf.Exp((In[i] / temperature) - max);
+                    sum += expValues[i];
+                }
+
+                float invSum = 1f / sum; // Invert sum for multiplication
+                                         // Normalize to get probabilities
+                for (int i = 0; i < n; i++)
+                {
+                    Out[i] = expValues[i] * invSum; // Multiply by inverted sum instead of dividing for better performance
+                }
+                expValues.Dispose(); // Free temporary array
             }
-            expValues.Dispose(); // Free temporary array
+            else
+            {
+                float max = In[0];
+                for (int i = 1; i < n; i++) { if (In[i] > max) { max = In[i]; } } // Find max
+                for (int i = 0; i < n; i++) { Out[i] = (In[i] == max) ? 1 : 0; } // Set max to 100% probable
+            }
         }
+    }
+
+    #endregion
+
+    #region Output Manipulation
+
+    /// <summary>
+    /// Samples an index from a list of probabilities which add to 1
+    /// </summary>
+    /// <param name="probabilities"></param>
+    /// <param name="numValues"></param>
+    /// <returns></returns>
+    /// 
+    // FloatMode.Fast allows operation reording, fused multipl-add (FMA), and disables strict IEEE compliance
+    // FloatPrecision.Low uses lower precision where possible with faster math
+    [BurstCompile(FloatMode = FloatMode.Fast, FloatPrecision = FloatPrecision.Low)]
+
+    public struct SampleBernoulli: IJob
+    {
+
+        [ReadOnly] NativeSlice<float> probabilities;
+        [WriteOnly] int selectedIndex;
+        int numValues;
+        public void Execute()
+        {
+            selectedIndex = 0;
+            float r = Random.Range(0f, 1f);
+            float rollingSum = 0f;
+            for (int i = 0; i < numValues; i++)
+            {
+                rollingSum += probabilities[i];
+                if (r <= rollingSum) { selectedIndex = i; break; }
+            }
+    }
     }
 
     #endregion
@@ -345,9 +390,9 @@ public static class mlpOps
 
     public struct MSEGradJob : IJobParallelFor
     {
-        [ReadOnly] public NativeArray<float> predicted; // Mx1
+        [ReadOnly] public NativeSlice<float> predicted; // Mx1
         [ReadOnly] public NativeArray<float> actual; // Mx1
-        [WriteOnly] public NativeArray<float> gradients; // Mx1
+        [WriteOnly] public NativeSlice<float> gradients; // Mx1
         public int length;
         public void Execute(int i)
         {
@@ -438,7 +483,7 @@ public static class mlpOps
 
         JobHandle handle = matMulAddJob.Schedule(batchSize, 64);
         handle.Complete();
-        Debug.Log("Completed first layer matmul + bias add");
+        UnityEngine.Debug.Log("Completed first layer matmul + bias add");
 
         // Make activation job
         ReLUJob activationJob = new ReLUJob
@@ -449,7 +494,7 @@ public static class mlpOps
 
         handle = activationJob.Schedule(batchSize, 64);
         handle.Complete();
-        Debug.Log("Completed first layer activation");
+        UnityEngine.Debug.Log("Completed first layer activation");
 
         for (int l = 0; l < mlp.numLayers; l++)
         {
@@ -491,18 +536,64 @@ public static class mlpOps
         }
 
         // Output layer
+        // Make operation job
+        matMulAddJob = new MatMulVecAddVecJob
+        {
+            W = new NativeSlice<float>(mlp.weights, 
+                (mlp.numInputs * mlp.numNodes) + (mlp.numLayers * mlp.numNodes * mlp.numNodes),
+                mlp.numOutputs * mlp.numNodes),
+            A = new NativeSlice<float>(mlp.activations, 
+                mlp.numLayers * mlp.numNodes, 
+                mlp.numNodes),
+            B = new NativeSlice<float>(mlp.biases,
+                (mlp.numLayers + 1) * mlp.numNodes, 
+                mlp.numNodes),
+            AN = new NativeSlice<float>(mlp.preActivations,
+                (mlp.numLayers + 1) * mlp.numNodes, 
+                mlp.numOutputs),
+            colsA = mlp.numNodes
+        };
+
+        handle = matMulAddJob.Schedule(batchSize, 64);
+        handle.Complete();
+        Debug.Log("Completed output layer matmul + bias add");
+
+        // Make activation job
+        Softmax outputJob = new Softmax
+        {
+
+            In = new NativeSlice<float>(mlp.preActivations,
+                (mlp.numLayers + 1) * mlp.numNodes,
+                mlp.numOutputs),
+            Out = new NativeSlice<float>(mlp.activations,
+                (mlp.numLayers + 1) * mlp.numNodes,
+                mlp.numOutputs)
+        };
+
+        handle = activationJob.Schedule(batchSize, 64);
+        handle.Complete();
+        Debug.Log("Completed output layer activation");
     }
 
 
     // FloatMode.Fast allows operation reording, fused multipl-add (FMA), and disables strict IEEE compliance
     // FloatPrecision.Low uses lower precision where possible with faster math
-    [BurstCompile(FloatMode = FloatMode.Fast, FloatPrecision = FloatPrecision.Low)]
-    public struct BackPass : IJobParallelFor
-    {
-        public void Execute(int i)
-        {
-
-        }
-    }
+    //[BurstCompile(FloatMode = FloatMode.Fast, FloatPrecision = FloatPrecision.Low)]
+    //public static void BackPass(
+    //    ref mlpInstance mlp,
+    //    int batchSize,
+    //    NativeArray<float> groundTruth
+    //    )
+    //{
+    //    MSEGradJob job = new MSEGradJob
+    //    {
+    //        predicted = new NativeSlice<float>(mlp.activations,
+    //            mlp.numActivations - mlp.numOutputs - 1,
+    //            mlp.numOutputs),
+    //        actual = groundTruth,
+    //        gradients = new NativeSlice<float>(mlp.),
+    //        length = 
+    //    };
+    //}
     #endregion
 }
