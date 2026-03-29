@@ -73,9 +73,34 @@ public struct mlpInstance : System.IDisposable
         if (weightGrads.IsCreated) weightGrads.Dispose();
         if (biasGrads.IsCreated) biasGrads.Dispose();
     }
-    
+
+    public void GaussianInitialization(ref mlpInstance mlp)
+    {
+        // Could be parallelized
+        for (int i = 0; i < mlp.numWeights; i++)
+        {
+            mlp.weights[i] = RandomGaussian(0f, 1f);
+        }
+    }
+
     public void HeInitialization()
     {
 
     }
+
+    /// <summary>
+    /// Generates a random number following a Gaussian (normal) distribution.
+    /// </summary>
+    /// <param name="mean">The mean of the distribution.</param>
+    /// <param name="stdDev">The standard deviation of the distribution.</param>
+    /// <returns>A random float sampled from the Gaussian distribution.</returns>
+    private static float RandomGaussian(float mean, float stdDev)
+    {
+        // Can us Unity.Mathematics.Random when parallelizing for burst compilation
+        // Use Box-Muller transform to generate a Gaussian distributed random number (can't use PDF)
+        float u1 = Random.value; // Uniform(0,1) random number
+        float u2 = Random.value; // Uniform(0,1) random number
+        float randStdNormal = Mathf.Sqrt(-2.0f * Mathf.Log(u1)) * Mathf.Sin(2.0f * Mathf.PI * u2); // Standard normal (0,1)
+        return mean + stdDev * randStdNormal; // Scale to the desired mean and standard deviation
+    } 
 }

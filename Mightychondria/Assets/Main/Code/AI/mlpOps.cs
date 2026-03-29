@@ -437,8 +437,8 @@ public static class mlpOps
     [BurstCompile(FloatMode = FloatMode.Fast, FloatPrecision = FloatPrecision.Low)]
     public struct SGDUpdateJob : IJobParallelFor
     {
-        public NativeArray<float> param;
-        [ReadOnly] public NativeArray<float> grads; // MxK
+        public NativeSlice<float> param;
+        [ReadOnly] public NativeSlice<float> grads; // MxK
         public float lr;
         public void Execute(int i)
         {
@@ -713,6 +713,89 @@ public static class mlpOps
         };
 
     }
+
+    public static void Update(
+        ref mlpInstance mlp,
+        float lr
+        )
+    {
+        SGDUpdateJob lastBiasesJob = new SGDUpdateJob
+        {
+            param = new NativeSlice<float>(mlp.biases,
+                mlp.numLayers * mlp.numNodes,
+                mlp.numOutputs),
+            grads = new NativeSlice<float>(mlp.biasGrads,
+                mlp.numLayers * mlp.numNodes,
+                mlp.numOutputs),
+            lr = lr
+        };
+
+        JobHandle handle = lastBiasesJob.Schedule(mlp.numOutputs, 64);
+        handle.Complete();
+        Debug.Log("Updated last layer biases");
+
+        SGDUpdateJob lastWeightsJob = new SGDUpdateJob
+        {
+            param = new NativeSlice<float>(mlp.weights,
+                (mlp.numNodes * mlp.numInputs) + ((mlp.numNodes * mlp.numNodes) * (mlp.numLayers - 1)),
+                mlp.numNodes * mlp.numOutputs),
+            grads = new NativeSlice<float>(mlp.weightGrads,
+                (mlp.numNodes * mlp.numInputs) + ((mlp.numNodes * mlp.numNodes) * (mlp.numLayers - 1)),
+                mlp.numNodes * mlp.numOutputs),
+            lr = lr
+        };
+
+        handle = lastWeightsJob.Schedule(mlp.numNodes * mlp.numOutputs, 64);
+        handle.Complete();
+        Debug.Log("Updated last layer weights");
+
+        for (int l = 0; l < mlp.numLayers; l++) // Should handle input layer as well.
+        {
+            NativeSlice<float> feedingWeights = new NativeSlice<float>(mlp.weights,
+                mlp.numWeights - (mlp.numNodes * mlp.numOutputs) - (l + 1 * mlp.numNodes * mlp.numNodes),
+                (l != mlp.numLayers - 1) ? mlp.numNodes * mlp.numNodes : mlp.numNodes * mlp.numInputs); // Weights leading into the nodes of this layer
+            NativeSlice<float> feedingWeightGrads = new NativeSlice<float>(mlp.weightGrads,
+                mlp.numWeights - (mlp.numNodes * mlp.numOutputs) - (l + 1 * mlp.numNodes * mlp.numNodes),
+                (l != mlp.numLayers - 1) ? mlp.numNodes * mlp.numNodes : mlp.numNodes * mlp.numInputs); // Weights leading into the nodes of this layer
+            NativeSlice<float> biases = new NativeSlice<float>(mlp.biasGrads,
+                mlp.totalNodes - mlp.numOutputs - (l + 1 * mlp.numNodes),
+                mlp.numNodes);
+            NativeSlice<float> biasGrads = new NativeSlice<float>(mlp.biasGrads,
+                mlp.totalNodes - mlp.numOutputs - (l + 1 * mlp.numNodes),
+                mlp.numNodes);
+
+            SGDUpdateJob biasJob = new SGDUpdateJob
+            {
+                param = new NativeSlice<float>(mlp.biases,
+                mlp.numLayers * mlp.numNodes,
+                mlp.numOutputs),
+                grads = new NativeSlice<float>(mlp.biasGrads,
+                mlp.numLayers * mlp.numNodes,
+                mlp.numOutputs),
+                lr = lr
+            };
+
+            handle = biasJob.Schedule(mlp.numNodes, 64);
+            handle.Complete();
+            Debug.Log("Updated {l} layer biases");
+
+            SGDUpdateJob weightJob = new SGDUpdateJob
+            {
+                param = new NativeSlice<float>(mlp.weights,
+                    (mlp.numNodes * mlp.numInputs) + ((mlp.numNodes * mlp.numNodes) * (mlp.numLayers - 1)),
+                    mlp.numNodes * mlp.numOutputs),
+                grads = new NativeSlice<float>(mlp.weightGrads,
+                    (mlp.numNodes * mlp.numInputs) + ((mlp.numNodes * mlp.numNodes) * (mlp.numLayers - 1)),
+                    mlp.numNodes * mlp.numOutputs),
+                lr = lr
+            };
+
+            handle = weightJob.Schedule(mlp.numNodes * mlp.numNodes, 64);
+            handle.Complete();
+            Debug.Log("Updated {l} layer weights");
+        }
+        ;
+    }
     #endregion
 
     #region Helpers
@@ -723,8 +806,11 @@ public static class mlpOps
 
 /// TODO
 /// [] add batching
-/// [] add update function
+/// [x] add update function
 /// [] record important stats to be visualized
 ///    - [] loss
 ///    - [] gradient info
+/// [x] Gaussian initialization
 /// [] He initialization
+/// [] UC-Adjoint
+/// [] Ensure proper disposal & scheduling values 
