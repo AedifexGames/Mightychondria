@@ -5,6 +5,8 @@ using Unity.Collections;
 using Unity.Jobs;
 using Unity.VisualScripting;
 using UnityEngine;
+using static UnityEditor.Rendering.CameraUI;
+using static UnityEngine.Rendering.VirtualTexturing.Debugging;
 using ReadOnlyAttribute = Unity.Collections.ReadOnlyAttribute;
 
 public static class mlpOps
@@ -26,8 +28,8 @@ public static class mlpOps
     {
         // Temp arrays
         [ReadOnly] public NativeArray<float> A;
-        [ReadOnly] public NativeArray<float> B; 
-        [WriteOnly] public NativeArray<float> C; 
+        [ReadOnly] public NativeArray<float> B;
+        [WriteOnly] public NativeArray<float> C;
 
         public void Execute(int i)
         {
@@ -54,11 +56,11 @@ public static class mlpOps
         [WriteOnly] public NativeArray<float> C; // Final Matrix
 
         public int vecSize;
-        public void Execute(int i) 
-            // i = index in X & Y
+        public void Execute(int i)
+        // i = index in X & Y
         {
             int j = i % vecSize; // Moving down column (j) [repeating] while moving across matrix rows [continuous]
-            C[i] = A[i] + B[j]; 
+            C[i] = A[i] + B[j];
         }
     }
     #endregion
@@ -77,7 +79,7 @@ public static class mlpOps
     // FloatPrecision.Low uses lower precision where possible with faster math
     [BurstCompile(FloatMode = FloatMode.Fast, FloatPrecision = FloatPrecision.Low)]
     public struct MatMulJob : IJobParallelFor
-        // Runs the job in parallel
+    // Runs the job in parallel
     {
         // Temp arrays
         [ReadOnly] public NativeArray<float> A; // MxK
@@ -86,8 +88,8 @@ public static class mlpOps
         public int colsA, colsC; // K (shared inner dimension) and N (columns of output)
 
         public void Execute(int i)
-            // Called once per index. Different i (row in C) across threads.
-            // i = row index in C & A
+        // Called once per index. Different i (row in C) across threads.
+        // i = row index in C & A
         {
             // Move i rows down
             int Arow = i * colsA;
@@ -206,7 +208,7 @@ public static class mlpOps
         // Temp arrays
         [ReadOnly] public NativeSlice<float> In; // MxK
         [WriteOnly] public NativeSlice<float> Out;
-        float temperature;
+        public float temperature;
         public void Execute()
         {
             int n = In.Length;
@@ -259,23 +261,23 @@ public static class mlpOps
     // FloatPrecision.Low uses lower precision where possible with faster math
     [BurstCompile(FloatMode = FloatMode.Fast, FloatPrecision = FloatPrecision.Low)]
 
-    public struct SampleBernoulli: IJob
+    public struct SampleBernoulli : IJob
     {
 
-        [ReadOnly] NativeSlice<float> probabilities;
-        [WriteOnly] int selectedIndex;
-        int numValues;
+        [ReadOnly] public NativeSlice<float> probabilities;
+        [WriteOnly] public NativeReference<int> selectedIndex;
+        public int numValues;
         public void Execute()
         {
-            selectedIndex = 0;
+            selectedIndex.Value = 0;
             float r = Random.Range(0f, 1f);
             float rollingSum = 0f;
             for (int i = 0; i < numValues; i++)
             {
                 rollingSum += probabilities[i];
-                if (r <= rollingSum) { selectedIndex = i; break; }
+                if (r <= rollingSum) { selectedIndex.Value = i; break; }
             }
-    }
+        }
     }
 
     #endregion
@@ -295,8 +297,8 @@ public static class mlpOps
     public struct LayerGradJob : IJobParallelFor
     {
         [ReadOnly] public NativeSlice<float> W; // NxM
-        [ReadOnly] public NativeArray<float> dNextLayer; // Nx1
-        [WriteOnly] public NativeArray<float> dPrevLayer; // Mx1
+        [ReadOnly] public NativeSlice<float> dNextLayer; // Nx1
+        [WriteOnly] public NativeSlice<float> dPrevLayer; // Mx1
         public int rowsW, colsW; // N and M
         public void Execute(int j) // j = index in dPrevLayer (0 to M-1) (column of W)
         {
@@ -305,7 +307,7 @@ public static class mlpOps
             {
                 sum += W[i * colsW + j] * dNextLayer[i]; // W^T[j,i] = W[i,j]
             }
-            dPrevLayer[j] = sum; 
+            dPrevLayer[j] = sum;
         }
     }
 
@@ -322,9 +324,9 @@ public static class mlpOps
     [BurstCompile(FloatMode = FloatMode.Fast, FloatPrecision = FloatPrecision.Low)]
     public struct WeightGradJob : IJobParallelFor
     {
-        [ReadOnly] public NativeArray<float> dNextLayer; // derivative of the next layer
-        [ReadOnly] public NativeArray<float> preActivationsT; // activations from the previous layer
-        [WriteOnly] public NativeArray<float> dWeights; // output array for weight gradients
+        [ReadOnly] public NativeSlice<float> dNextLayer; // derivative of the next layer
+        [ReadOnly] public NativeSlice<float> preActivationsT; // activations from the previous layer
+        [WriteOnly] public NativeSlice<float> dWeights; // output array for weight gradients
         public int colsW;
         public void Execute(int i)
         {
@@ -348,8 +350,8 @@ public static class mlpOps
     [BurstCompile(FloatMode = FloatMode.Fast, FloatPrecision = FloatPrecision.Low)]
     public struct BiasGradJob : IJobParallelFor
     {
-        [ReadOnly] public NativeArray<float> dNextLayer; // derivative of the next layer
-        [WriteOnly] public NativeArray<float> dBias; // output array for bias gradients
+        [ReadOnly] public NativeSlice<float> dNextLayer; // derivative of the next layer
+        [WriteOnly] public NativeSlice<float> dBias; // output array for bias gradients
         public void Execute(int i)
         {
             dBias[i] = dNextLayer[i];
@@ -368,8 +370,8 @@ public static class mlpOps
     [BurstCompile(FloatMode = FloatMode.Fast, FloatPrecision = FloatPrecision.Low)]
     public struct ReLUGradJob : IJobParallelFor
     {
-        [ReadOnly] public NativeArray<float> dIn; // MxK
-        [ReadOnly] public NativeArray<float> preActivation; // MxK
+        [ReadOnly] public NativeSlice<float> dIn; // MxK
+        [ReadOnly] public NativeSlice<float> preActivation; // MxK
         [WriteOnly] public NativeArray<float> dOut;
         public void Execute(int i)
         {
@@ -390,6 +392,7 @@ public static class mlpOps
 
     public struct MSEGradJob : IJobParallelFor
     {
+        // These can be changed to arrays in order to implement batching
         [ReadOnly] public NativeSlice<float> predicted; // Mx1
         [ReadOnly] public NativeArray<float> actual; // Mx1
         [WriteOnly] public NativeSlice<float> gradients; // Mx1
@@ -434,7 +437,7 @@ public static class mlpOps
     [BurstCompile(FloatMode = FloatMode.Fast, FloatPrecision = FloatPrecision.Low)]
     public struct SGDUpdateJob : IJobParallelFor
     {
-        public NativeArray<float> param; 
+        public NativeArray<float> param;
         [ReadOnly] public NativeArray<float> grads; // MxK
         public float lr;
         public void Execute(int i)
@@ -466,6 +469,7 @@ public static class mlpOps
     public static void ForwardPass(
         ref mlpInstance mlp,
         NativeArray<float> inputs,
+        float temperature,
         int batchSize
         )
     {
@@ -475,10 +479,10 @@ public static class mlpOps
         MatMulVecAddVecJob matMulAddJob = new MatMulVecAddVecJob
         {
             W = new NativeSlice<float>(mlp.weights, 0, mlp.numNodes * mlp.numInputs),
-            A = inputs, 
+            A = inputs,
             B = new NativeSlice<float>(mlp.biases, 0, mlp.numNodes),
             AN = new NativeSlice<float>(mlp.preActivations, 0, mlp.numNodes),
-            colsA = mlp.numInputs                                                                                 
+            colsA = mlp.numInputs
         };
 
         JobHandle handle = matMulAddJob.Schedule(batchSize, 64);
@@ -496,10 +500,10 @@ public static class mlpOps
         handle.Complete();
         UnityEngine.Debug.Log("Completed first layer activation");
 
-        for (int l = 0; l < mlp.numLayers; l++)
+        for (int l = 1; l < mlp.numLayers; l++)
         {
             // For each layer, compute pre-activation and post-activation
-            int weightIndex = (mlp.numInputs * mlp.numNodes) + ((l-1) * mlp.numNodes * mlp.numNodes);
+            int weightIndex = (mlp.numInputs * mlp.numNodes) + ((l - 1) * mlp.numNodes * mlp.numNodes);
             int weightLength = mlp.numNodes * mlp.numNodes;
             int prevActIndex = (l - 1) * mlp.numNodes;
             int prevActLength = mlp.numNodes;
@@ -539,17 +543,17 @@ public static class mlpOps
         // Make operation job
         matMulAddJob = new MatMulVecAddVecJob
         {
-            W = new NativeSlice<float>(mlp.weights, 
-                (mlp.numInputs * mlp.numNodes) + (mlp.numLayers * mlp.numNodes * mlp.numNodes),
+            W = new NativeSlice<float>(mlp.weights,
+                (mlp.numInputs * mlp.numNodes) + ((mlp.numLayers - 1) * mlp.numNodes * mlp.numNodes),
                 mlp.numOutputs * mlp.numNodes),
-            A = new NativeSlice<float>(mlp.activations, 
-                mlp.numLayers * mlp.numNodes, 
+            A = new NativeSlice<float>(mlp.activations,
+                (mlp.numLayers - 1) * mlp.numNodes,
                 mlp.numNodes),
             B = new NativeSlice<float>(mlp.biases,
-                (mlp.numLayers + 1) * mlp.numNodes, 
-                mlp.numNodes),
+                (mlp.numLayers) * mlp.numNodes,
+                mlp.numOutputs),
             AN = new NativeSlice<float>(mlp.preActivations,
-                (mlp.numLayers + 1) * mlp.numNodes, 
+                (mlp.numLayers) * mlp.numNodes,
                 mlp.numOutputs),
             colsA = mlp.numNodes
         };
@@ -563,37 +567,164 @@ public static class mlpOps
         {
 
             In = new NativeSlice<float>(mlp.preActivations,
-                (mlp.numLayers + 1) * mlp.numNodes,
+                (mlp.numLayers) * mlp.numNodes,
                 mlp.numOutputs),
             Out = new NativeSlice<float>(mlp.activations,
-                (mlp.numLayers + 1) * mlp.numNodes,
-                mlp.numOutputs)
+                (mlp.numLayers) * mlp.numNodes,
+                mlp.numOutputs),
+            temperature = temperature
         };
 
-        handle = activationJob.Schedule(batchSize, 64);
+        handle = outputJob.Schedule();
         handle.Complete();
         Debug.Log("Completed output layer activation");
     }
 
+    //NativeReference<int> selectedIndex = new NativeReference<int>();
+    //SampleBernoulli finalJob = new SampleBernoulli
+    //{
+    //    probabilities = outputs,
+    //    selectedIndex = selectedIndex,
+    //    numValues = mlp.numOutputs
+    //};
+
+    //handle = activationJob.Schedule(batchSize, 64);
+    //    handle.Complete();
+    //    Debug.Log("Completed output selection");
+
+    //    return outputs[selectedIndex.Value];
+
 
     // FloatMode.Fast allows operation reording, fused multipl-add (FMA), and disables strict IEEE compliance
     // FloatPrecision.Low uses lower precision where possible with faster math
-    //[BurstCompile(FloatMode = FloatMode.Fast, FloatPrecision = FloatPrecision.Low)]
-    //public static void BackPass(
-    //    ref mlpInstance mlp,
-    //    int batchSize,
-    //    NativeArray<float> groundTruth
-    //    )
-    //{
-    //    MSEGradJob job = new MSEGradJob
-    //    {
-    //        predicted = new NativeSlice<float>(mlp.activations,
-    //            mlp.numActivations - mlp.numOutputs - 1,
-    //            mlp.numOutputs),
-    //        actual = groundTruth,
-    //        gradients = new NativeSlice<float>(mlp.),
-    //        length = 
-    //    };
-    //}
+    [BurstCompile(FloatMode = FloatMode.Fast, FloatPrecision = FloatPrecision.Low)]
+    public static void BackPass(
+        ref mlpInstance mlp,
+        int batchSize,
+        NativeArray<float> groundTruth
+        )
+    {
+        // Partial of output layer with respect to loss
+        MSEGradJob lossJob = new MSEGradJob
+        {
+            predicted = new NativeSlice<float>(mlp.activations,
+                mlp.totalNodes - mlp.numOutputs,
+                mlp.numOutputs),
+            actual = groundTruth,
+            gradients = new NativeSlice<float>(mlp.layerGrads,
+                mlp.totalNodes - mlp.numOutputs,
+                mlp.numOutputs),
+            length = mlp.numOutputs
+        };
+
+        JobHandle handle = lossJob.Schedule(batchSize, 64);
+        handle.Complete();
+        Debug.Log("Completed loss gradient calculation");
+
+        // Partial of biases of output layer with respect to loss
+        BiasGradJob lastBiasesJob = new BiasGradJob
+        {
+            dNextLayer = new NativeSlice<float>(mlp.layerGrads,
+                mlp.numNodes * mlp.numLayers,
+                mlp.numOutputs), // derivative of the next layer
+            dBias = new NativeSlice<float>(mlp.biasGrads,
+                (mlp.numLayers) * mlp.numNodes,
+                mlp.numOutputs) // output array for bias gradients
+        };
+
+        handle = lastBiasesJob.Schedule(batchSize, 64);
+        handle.Complete();
+        Debug.Log("Completed last layer bias gradient calculation");
+
+        // Partial of weights from last layer to output layer with respect to loss
+        WeightGradJob lastWeightsJob = new WeightGradJob
+        {
+            dNextLayer = new NativeSlice<float>(mlp.layerGrads,
+                mlp.totalNodes - mlp.numOutputs,
+                mlp.numOutputs), // derivative of the next layer
+            preActivationsT = new NativeSlice<float>(mlp.preActivations,
+                mlp.totalNodes - mlp.numOutputs,
+                mlp.numOutputs), // activations from the previous layer
+            dWeights = new NativeSlice<float>(mlp.weightGrads,
+                mlp.numWeights - (mlp.numNodes * mlp.numOutputs),
+                mlp.numNodes * mlp.numOutputs), // output array for weight gradients
+            colsW = mlp.numOutputs
+        };
+
+        handle = lastWeightsJob.Schedule(batchSize, 64);
+        handle.Complete();
+        Debug.Log("Completed last layer weight gradient calculation");
+
+        for (int l = 0; l < mlp.numLayers; l++) // Should handle input layer as well.
+        {
+            NativeSlice<float> feedingWeights = new NativeSlice<float>(mlp.weightGrads,
+                mlp.numWeights - (mlp.numNodes * mlp.numOutputs) - (l+1 * mlp.numNodes * mlp.numNodes),
+                (l != mlp.numLayers-1) ? mlp.numNodes * mlp.numNodes : mlp.numNodes * mlp.numInputs); // Weights leading into the nodes of this layer
+            NativeSlice<float> dNextLayer = new NativeSlice<float>(mlp.layerGrads,
+                mlp.totalNodes - mlp.numOutputs - (l * mlp.numNodes),
+                (l > 0) ? mlp.numNodes : mlp.numOutputs);
+            NativeSlice<float> dCurrLayer = new NativeSlice<float>(mlp.layerGrads,
+                mlp.totalNodes - mlp.numOutputs - (l+1 * mlp.numNodes),
+                mlp.numNodes);
+            NativeSlice<float> dBias = new NativeSlice<float>(mlp.biasGrads,
+                mlp.totalNodes - mlp.numOutputs - (l + 1 * mlp.numNodes),
+                mlp.numNodes);
+            NativeSlice<float> preActivationsT = new NativeSlice<float>(mlp.preActivations,
+                    mlp.totalNodes - mlp.numOutputs - (l+1 * mlp.numNodes),
+                    mlp.numNodes);
+
+            // Partial of layer l with respect to loss
+            LayerGradJob layerJob = new LayerGradJob
+            {
+                W = feedingWeights, // NxM
+                dNextLayer = dNextLayer, // Nx1
+                dPrevLayer = dCurrLayer, // Mx1
+                rowsW = mlp.numNodes, // N
+                colsW = mlp.numOutputs // M
+            };
+
+            handle = layerJob.Schedule(batchSize, 64);
+            handle.Complete();
+            Debug.Log("Completed {l} layer bias gradient calculation");
+
+            // Partial of biases of layer l with respect to loss
+            BiasGradJob biasJob = new BiasGradJob
+            {
+                dNextLayer = dNextLayer, // derivative of the next layer
+                dBias = dBias // output array for bias gradients
+            };
+
+            handle = biasJob.Schedule(batchSize, 64);
+            handle.Complete();
+            Debug.Log("Completed {l} layer bias gradient calculation");
+
+            // Partial of weights of layer l-1 (or input) to layer l with respect to loss
+            WeightGradJob weightsJob = new WeightGradJob
+            {
+                dNextLayer = dNextLayer, // derivative of the next layer
+                preActivationsT = preActivationsT, // activations from the previous layer
+                dWeights = feedingWeights, // output array for weight gradients
+                colsW = mlp.numOutputs
+            };
+
+            handle = weightsJob.Schedule(batchSize, 64);
+            handle.Complete();
+            Debug.Log("Completed {l} layer bias gradient calculation");
+        };
+
+    }
+    #endregion
+
+    #region Helpers
+
     #endregion
 }
+
+
+/// TODO
+/// [] add batching
+/// [] add update function
+/// [] record important stats to be visualized
+///    - [] loss
+///    - [] gradient info
+/// [] He initialization

@@ -14,8 +14,7 @@ public struct mlpInstance : System.IDisposable
     public int numLayers;
     public int numNodes;
     public int numWeights;
-    public int numBiases;
-    public int numActivations;
+    public int totalNodes;
 
     // Unity unmanaged arrays for high-performance & no garbage collection
     public NativeArray<float> weights;
@@ -49,18 +48,17 @@ public struct mlpInstance : System.IDisposable
         if (numOutputs <= 0) { UnityEngine.Debug.LogError("[ERROR] numOutputs has not been set to a positive value."); }
 
         // Calculate sizes
-        numWeights = (numNodes * numInputs) + ((numNodes * numNodes) * numLayers) + (numOutputs * numNodes);
-        numBiases = (numNodes * (numLayers + 1)) + numOutputs;
-        numActivations = (numNodes * numLayers + 1) + numOutputs;
+        numWeights = (numNodes * numInputs) + ((numNodes * numNodes) * (numLayers - 1)) + (numOutputs * numNodes);
+        totalNodes = (numNodes * numLayers) + numOutputs;   
 
         // Allocate space
         weights = new NativeArray<float>(numWeights, allocator);
-        biases = new NativeArray<float>(numBiases, allocator);
-        preActivations = new NativeArray<float>(numActivations, allocator);
-        activations = new NativeArray<float>(numActivations, allocator);
-        layerGrads = new NativeArray<float>(numLayers, allocator);
+        biases = new NativeArray<float>(totalNodes, allocator);
+        preActivations = new NativeArray<float>(totalNodes, allocator);
+        activations = new NativeArray<float>(totalNodes, allocator);
+        layerGrads = new NativeArray<float>(totalNodes, allocator);
         weightGrads = new NativeArray<float>(numWeights, allocator);
-        biasGrads = new NativeArray<float>(numBiases, allocator);
+        biasGrads = new NativeArray<float>(totalNodes, allocator);
     }
 
     /// <summary>
@@ -74,5 +72,10 @@ public struct mlpInstance : System.IDisposable
         if (activations.IsCreated) activations.Dispose();
         if (weightGrads.IsCreated) weightGrads.Dispose();
         if (biasGrads.IsCreated) biasGrads.Dispose();
+    }
+    
+    public void HeInitialization()
+    {
+
     }
 }
