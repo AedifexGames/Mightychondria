@@ -3,6 +3,8 @@ using UnityEngine;
 public class MLPManager : MonoBehaviour
 {
     // Start is called once before the first execution of Update after the MonoBehaviour is created
+    private int increment = 0;
+    [SerializeField] private int interval = 10; // Run every 10 frames
     void Start()
     {
         // Check if training or running inference
@@ -12,7 +14,17 @@ public class MLPManager : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
-        
+        // Either ever X frames or every X miliseconds
+        if (increment % interval != 0) { return; } 
+        increment++;
+
+        // GetInput()
+
+        // ForwardPass()
+
+        //
+
+
     }
 
     void SaveWeights()
