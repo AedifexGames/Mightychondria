@@ -200,6 +200,7 @@ GameObject:
   - component: {fileID: 2525614930552953347}
   - component: {fileID: 2812123405306874733}
   - component: {fileID: 8091708332888339870}
+  - component: {fileID: 60933737339613232}
   m_Layer: 6
   m_Name: Player 1
   m_TagString: Untagged
@@ -464,3 +465,23 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 75e6793fe42a0714ebfbc49ae4e58383, type: 3}
   m_Name: 
   m_EditorClassIdentifier: OrientPlayer::OrientPlayer
+--- !u!114 &60933737339613232
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9201465658495670530}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c20e63a68c49e14a9f6ca53e624795a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: DashModule::Agents.Modules.JumpModule
+  keys:
+  - Dash
+  jumpForceMin: 600
+  jumpForceMax: 1000
+  jumpMinCharge: 0.3
+  jumpMaxCharge: 2
+  jumpTimeMin: 80
+  jumpTimeMax: 15
