@@ -562,22 +562,22 @@ public static class mlpOps
         handle.Complete();
         Debug.Log("Completed output layer matmul + bias add");
 
-        // Make activation job
-        Softmax outputJob = new Softmax
-        {
+        //// Make activation job
+        //Softmax outputJob = new Softmax
+        //{
 
-            In = new NativeSlice<float>(mlp.preActivations,
-                (mlp.numLayers) * mlp.numNodes,
-                mlp.numOutputs),
-            Out = new NativeSlice<float>(mlp.activations,
-                (mlp.numLayers) * mlp.numNodes,
-                mlp.numOutputs),
-            temperature = temperature
-        };
+        //    In = new NativeSlice<float>(mlp.preActivations,
+        //        (mlp.numLayers) * mlp.numNodes,
+        //        mlp.numOutputs),
+        //    Out = new NativeSlice<float>(mlp.activations,
+        //        (mlp.numLayers) * mlp.numNodes,
+        //        mlp.numOutputs),
+        //    temperature = temperature
+        //};
 
-        handle = outputJob.Schedule();
-        handle.Complete();
-        Debug.Log("Completed output layer activation");
+        //handle = outputJob.Schedule();
+        //handle.Complete();
+        //Debug.Log("Completed output layer activation");
     }
 
     //NativeReference<int> selectedIndex = new NativeReference<int>();
@@ -601,7 +601,7 @@ public static class mlpOps
     public static void BackPass(
         ref mlpInstance mlp,
         int batchSize,
-        NativeArray<float> groundTruth
+        NativeArray<float> loss
         )
     {
         // Partial of output layer with respect to loss
@@ -610,7 +610,7 @@ public static class mlpOps
             predicted = new NativeSlice<float>(mlp.activations,
                 mlp.totalNodes - mlp.numOutputs,
                 mlp.numOutputs),
-            actual = groundTruth,
+            actual = loss,
             gradients = new NativeSlice<float>(mlp.layerGrads,
                 mlp.totalNodes - mlp.numOutputs,
                 mlp.numOutputs),
@@ -793,8 +793,7 @@ public static class mlpOps
             handle = weightJob.Schedule(mlp.numNodes * mlp.numNodes, 64);
             handle.Complete();
             Debug.Log("Updated {l} layer weights");
-        }
-        ;
+        };
     }
     #endregion
 

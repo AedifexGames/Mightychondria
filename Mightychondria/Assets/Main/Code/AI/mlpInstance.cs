@@ -48,8 +48,8 @@ public struct mlpInstance : System.IDisposable
         if (numOutputs <= 0) { UnityEngine.Debug.LogError("[ERROR] numOutputs has not been set to a positive value."); }
 
         // Calculate sizes
-        numWeights = (numNodes * numInputs) + ((numNodes * numNodes) * (numLayers - 1)) + (numOutputs * numNodes);
-        totalNodes = (numNodes * numLayers) + numOutputs;   
+        numWeights = calcNumWeights(inputCount, outputCount, layerCount, nodeCount);
+        totalNodes = calcTotalNodes(outputCount, layerCount, nodeCount);  
 
         // Allocate space
         weights = new NativeArray<float>(numWeights, allocator);
@@ -74,7 +74,7 @@ public struct mlpInstance : System.IDisposable
         if (biasGrads.IsCreated) biasGrads.Dispose();
     }
 
-    public void GaussianInitialization(ref mlpInstance mlp)
+    public static void GaussianInitialization(ref mlpInstance mlp)
     {
         // Could be parallelized
         for (int i = 0; i < mlp.numWeights; i++)
@@ -102,5 +102,16 @@ public struct mlpInstance : System.IDisposable
         float u2 = Random.value; // Uniform(0,1) random number
         float randStdNormal = Mathf.Sqrt(-2.0f * Mathf.Log(u1)) * Mathf.Sin(2.0f * Mathf.PI * u2); // Standard normal (0,1)
         return mean + stdDev * randStdNormal; // Scale to the desired mean and standard deviation
-    } 
+    }
+
+    public static int calcNumWeights(int inputCount, int outputCount, int layerCount, int nodeCount)
+    {
+        return (nodeCount * inputCount) + ((nodeCount * nodeCount) * (layerCount - 1)) + (outputCount * nodeCount);
+    }
+
+
+    public static int calcTotalNodes(int outputCount, int layerCount, int nodeCount)
+    {
+        return (nodeCount * layerCount) + outputCount;
+    }
 }
