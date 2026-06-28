@@ -27,7 +27,7 @@ public class MLPManager : MonoBehaviour
 
     Vector3 pastDiff;
     Vector3 newDiff;
-    NativeArray<float> lastOutput = new NativeArray<float>(new float[] { 0, 0 }, Allocator.Temp);
+    float[] lastOutput = new float[] { 0, 0 };
 
     private void Awake()
     {
@@ -35,6 +35,7 @@ public class MLPManager : MonoBehaviour
         if (File.Exists(modelPath))
         {
             model = LoadWeights(modelPath);
+            Debug.Log("[INFO] Loaded model from path: " + modelPath);
         }
         else
         {
@@ -45,12 +46,14 @@ public class MLPManager : MonoBehaviour
                 if (!Directory.Exists(folderPath))
                 {
                     Directory.CreateDirectory(folderPath);
+                    Debug.Log("[INFO] Created folder at path: " + folderPath);
                 }
 
                 // Create new location
                 // MAKE THIS AUTO CREATE THE NEXT MODEL VERSION
                 modelPath = Path.Combine(folderPath, "model1.bin");
                 using (FileStream fs = File.Create(modelPath)) { }
+                Debug.Log("[INFO] Created new model file at path: " + modelPath);
             }
             catch (Exception ex)
             {
@@ -58,17 +61,31 @@ public class MLPManager : MonoBehaviour
             }
 
             // Initialize model
-            model.numInputs = mlpDefaultValues[0];
-            model.numOutputs = mlpDefaultValues[1];
-            model.numLayers = mlpDefaultValues[2];
-            model.numNodes = mlpDefaultValues[3];
+            model = new mlpInstance(mlpDefaultValues[0], mlpDefaultValues[1], mlpDefaultValues[2], mlpDefaultValues[3]);
 
             mlpInstance.GaussianInitialization(ref model);
+            Debug.Log("[INFO] Initialized new model with default values. Model path: " + modelPath);
+
+            if (model.weights.IsCreated)
+            {
+                Debug.Log($"[MLP] Weights array is created. Length: {model.weights.Length}");
+                // Optionally print the first few weights to check if filled
+                int printCount = Mathf.Min(5, model.weights.Length);
+                string weightsPreview = "";
+                for (int i = 0; i < printCount; i++)
+                    weightsPreview += model.weights[i] + (i < printCount - 1 ? ", " : "");
+                Debug.Log($"[MLP] First {printCount} weights: {weightsPreview}");
+            }
+            else
+            {
+                Debug.LogWarning("[MLP] Weights array is NOT created!");
+            }
         }
     }
 
     void Start()
     {
+        Debug.Log("[INFO] MLPManager Start() called. Model path: " + modelPath);
         // Check if training or running inference
         // Check if weights can be loaded or new MLP needs to be made
         manager = GetComponent<RigidbodyManager>();
@@ -76,6 +93,7 @@ public class MLPManager : MonoBehaviour
             manager.AddForce("WalkModule", Vector3.zero, 0f);
 
         newDiff = envInterface.DistanceToCoin;
+        Debug.Log("[INFO] MLPManager initialized. Model path: " + modelPath);
     }
 
 
@@ -83,7 +101,8 @@ public class MLPManager : MonoBehaviour
     void Update()
     {
         // Either ever X frames or every X miliseconds
-        if (increment % interval != 0) { return; } 
+        if (increment % interval != 0) { increment++; return; }
+        Debug.Log("[INFO] MLPManager hit update interval");
         increment++;
 
         // GetInput()
@@ -113,14 +132,19 @@ public class MLPManager : MonoBehaviour
                 lastOutput[0],
                 lastOutput[1]
             }, 
-            Allocator.Temp
+            Allocator.Persistent
         );
 
         // ForwardPass()
         mlpOps.ForwardPass(ref model, input, 1, 1);
+        input.Dispose();
 
         // Get output
-        lastOutput = model.activations.GetSubArray(model.totalNodes - model.numOutputs, model.numOutputs);
+        int outputStart = model.totalNodes - model.numOutputs;
+        for (int i=0; i<lastOutput.Length; i++) {
+
+            lastOutput[i] = model.activations[outputStart + i];
+        }
         Vector3 outputVec = new Vector3(lastOutput[0], lastOutput[1], 0);
         Vector3 direction = outputVec.normalized;
 
