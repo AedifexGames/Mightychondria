@@ -74,6 +74,8 @@ namespace Physics
 
         private void UpdateForces()
         {
+            // Note: Could make forces buffer a class-level variable to avoid reallocating memory
+            List<Force> toRemove = new List<Force>(); // Brandon - added force buffer
             foreach (Force f in Forces)
             {
                 if (f.DecayRate == 0) continue;
@@ -81,9 +83,12 @@ namespace Physics
                 Debug.Log(f.ID + ": " + f.ApplyVelocity);
                 if (f.ApplyVelocity.magnitude < .5f)
                 {
-                    RemoveForce(f);
+                    // RemoveForce(f);
+                    toRemove.Add(f); // Brandon - added force buffer
                 }
             }
+
+            foreach (Force f in toRemove) { RemoveForce(f); } // Brandon - added force buffer
         }
 
         public void RemoveForce(Force f)
