@@ -137,7 +137,7 @@ public class MLPManager : MonoBehaviour
 
         // ForwardPass()
         mlpOps.ForwardPass(ref model, input, 1, 1);
-        input.Dispose();
+        
 
         // Get output
         int outputStart = model.totalNodes - model.numOutputs;
@@ -155,10 +155,13 @@ public class MLPManager : MonoBehaviour
         manager.AddForce("WalkModule", initialVelocity, decayRate);
 
         // Backpass()
-        float loss = (float)Math.Pow(newDist - pastDist + speed, 2);
+        //float loss = (float)Math.Pow(newDist - pastDist + speed, 2);
+        float reward = pastDist - newDist;
         // PROTO LOSS
-        NativeArray<float> lossNaArr = new NativeArray<float>(new float[] { loss }, Allocator.TempJob);
-        mlpOps.BackPass(ref model, 1, lossNaArr);
+        NativeArray<float> rewardNaArr = new NativeArray<float>(new float[] { reward }, Allocator.TempJob);
+        mlpOps.BackPass(ref model, 1, rewardNaArr, input);
+        input.Dispose();
+        rewardNaArr.Dispose();
 
         // Update()
         mlpOps.Update(ref model, 0.01f);
@@ -263,7 +266,12 @@ public class MLPManager : MonoBehaviour
     public static (float, float, float) getComponentDists(Vector3 distVec)
     {
         return ( distVec.x, distVec.y, distVec.z );
-    }  
+    }
+
+    private void OnDestroy()
+    {
+        if (model.weights.IsCreated) model.Dispose();
+    }
 
 }
     

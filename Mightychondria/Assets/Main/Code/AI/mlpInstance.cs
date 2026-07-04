@@ -68,8 +68,9 @@ public struct mlpInstance : System.IDisposable
     {
         if (weights.IsCreated) weights.Dispose();
         if (biases.IsCreated) biases.Dispose();
-        if (preActivations.IsCreated) activations.Dispose();
+        if (preActivations.IsCreated) preActivations.Dispose();
         if (activations.IsCreated) activations.Dispose();
+        if (layerGrads.IsCreated) layerGrads.Dispose();
         if (weightGrads.IsCreated) weightGrads.Dispose();
         if (biasGrads.IsCreated) biasGrads.Dispose();
     }
