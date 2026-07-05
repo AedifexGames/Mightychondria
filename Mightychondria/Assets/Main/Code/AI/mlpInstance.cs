@@ -49,7 +49,7 @@ public struct mlpInstance : System.IDisposable
 
         // Calculate sizes
         numWeights = calcNumWeights(inputCount, outputCount, layerCount, nodeCount);
-        totalNodes = calcTotalNodes(outputCount, layerCount, nodeCount);  
+        totalNodes = calcTotalNodes(outputCount, layerCount, nodeCount);
 
         // Allocate space
         weights = new NativeArray<float>(numWeights, allocator);

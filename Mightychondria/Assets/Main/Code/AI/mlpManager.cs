@@ -13,12 +13,14 @@ public class MLPManager : MonoBehaviour
 {
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     private int increment = 0;
+    private int updateIncrement = 0;
     private int[] mlpDefaultValues = { 8, 2, 4, 9 }; // in, out, layers, nodes
     // DOUBLE CHECK THIS WITH ANDREW
     // ALSO MAYBE MAKE SPECIFIC PATH FOR NEW MODELS AND HANDLE THEM METICULOUSLY 
     private string modelPath = Path.Combine(Application.streamingAssetsPath, "modelStore/defaultModel.bin");
-    [SerializeField] private int interval = 10; // Run every 10 frames
-    [SerializeField] private float speed = 5f;
+    [SerializeField] private int interval = 100; // Run every 10 frames
+    [SerializeField] private int updateInterval = 1000;
+    [SerializeField] private float speed = 2.5f;
 
     public mlpEnvInterface envInterface; // Reference to the environment interface
     RigidbodyManager manager;
@@ -102,8 +104,15 @@ public class MLPManager : MonoBehaviour
     {
         // Either ever X frames or every X miliseconds
         if (increment % interval != 0) { increment++; return; }
-        Debug.Log("[INFO] MLPManager hit update interval");
-        increment++;
+        Debug.Log("[INFO] MLPManager hit pass interval");
+        increment = 0;
+
+        bool updateFrame = false;
+        if (updateIncrement % updateInterval != 0) { updateIncrement++; }
+        else { Debug.Log("[INFO] MLPManager hit update interval");
+            updateIncrement = 0;
+            updateFrame = true;
+        }
 
         // GetInput()
         if (envInterface == null)
@@ -145,7 +154,7 @@ public class MLPManager : MonoBehaviour
 
             lastOutput[i] = model.activations[outputStart + i];
         }
-        Vector3 outputVec = new Vector3(lastOutput[0], lastOutput[1], 0);
+        Vector3 outputVec = new Vector3(lastOutput[0], 0, lastOutput[1]);
         Vector3 direction = outputVec.normalized;
 
         // Perform action
@@ -154,17 +163,21 @@ public class MLPManager : MonoBehaviour
         float decayRate = 0.1f;
         manager.AddForce("WalkModule", initialVelocity, decayRate);
 
-        // Backpass()
-        //float loss = (float)Math.Pow(newDist - pastDist + speed, 2);
-        float reward = pastDist - newDist;
-        // PROTO LOSS
-        NativeArray<float> rewardNaArr = new NativeArray<float>(new float[] { reward }, Allocator.TempJob);
-        mlpOps.BackPass(ref model, 1, rewardNaArr, input);
-        input.Dispose();
-        rewardNaArr.Dispose();
+        if (updateFrame)
+        {
+            // Backpass()
+            //float loss = (float)Math.Pow(newDist - pastDist + speed, 2);
+            float reward = pastDist - newDist;
+            // PROTO LOSS
+            NativeArray<float> rewardNaArr = new NativeArray<float>(new float[] { reward }, Allocator.TempJob);
+            mlpOps.BackPass(ref model, 1, rewardNaArr, input);
+            input.Dispose();
+            rewardNaArr.Dispose();
 
-        // Update()
-        mlpOps.Update(ref model, 0.01f);
+            // Update()
+            mlpOps.Update(ref model, 0.01f);
+        }
+        else { input.Dispose(); }
     }
 
 
