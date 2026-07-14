@@ -11,6 +11,8 @@ using static UnityEditor.Rendering.CameraUI;
 using static UnityEngine.Rendering.VirtualTexturing.Debugging;
 using ReadOnlyAttribute = Unity.Collections.ReadOnlyAttribute;
 using Unity.Collections.LowLevel.Unsafe;
+using System.Collections.Generic;
+using NUnit.Framework.Constraints;
 
 public static class mlpOps
 {
@@ -193,6 +195,21 @@ public static class mlpOps
         {
             // Clip negatives at every index
             Out[i] = (In[i] < 0f) ? 0f : In[i];
+        }
+    }
+
+    // FloatMode.Fast allows operation reording, fused multipl-add (FMA), and disables strict IEEE compliance
+    // FloatPrecision.Low uses lower precision where possible with faster math
+    [BurstCompile(FloatMode = FloatMode.Fast, FloatPrecision = FloatPrecision.Low)]
+    public struct tanhJob : IJobParallelFor
+    {
+        // Temp arrays
+        [ReadOnly] public NativeSlice<float> In; // MxK
+        [WriteOnly] public NativeSlice<float> Out;
+        public void Execute(int i)
+        {
+            // Clip negatives at every index
+            Out[i] = (float)Math.Tanh(In[i]);
         }
     }
 
@@ -382,6 +399,24 @@ public static class mlpOps
         }
     }
 
+
+    // FloatMode.Fast allows operation reording, fused multipl-add (FMA), and disables strict IEEE compliance
+    // FloatPrecision.Low uses lower precision where possible with faster math
+    [BurstCompile(FloatMode = FloatMode.Fast, FloatPrecision = FloatPrecision.Low)]
+    public struct tanhGradJob : IJobParallelFor
+    {
+        [ReadOnly] public NativeSlice<float> dIn; // MxK
+        [ReadOnly] public NativeSlice<float> preActivation; // MxK
+        [NativeDisableContainerSafetyRestriction]
+        [WriteOnly] public NativeSlice<float> dOut;
+        public void Execute(int i)
+        {
+            float t = (float)Math.Tanh(preActivation[i]); // Compute tanh of pre-activation
+            dOut[i] = dIn[i] * (1f - t * t); // d/dx[tanh(x)] = 1 - tanh(x)^2
+        }
+    }
+
+
     #endregion
 
     #region Loss Functions
@@ -440,7 +475,9 @@ public static class mlpOps
         [WriteOnly] public NativeSlice<float> gradients; // Mx1
         public void Execute(int i)
         {
-            gradients[i] = -scalarReward[0] * predicted[i]; // Compute gradient for each output
+            float t = predicted[i];
+            gradients[i] = -scalarReward[0] * t * (1f - t * t); // include d(tanh)/dx
+            // gradients[i] = -scalarReward[0] * predicted[i]
         }
     }
 
@@ -462,10 +499,15 @@ public static class mlpOps
         public NativeSlice<float> param;
         [ReadOnly] public NativeSlice<float> grads; // MxK
         public float lr;
+        public float gradmax;
+        public int l;
         public void Execute(int i)
         {
+            float g = grads[i];
+            if (gradmax != 0f) { g = Mathf.Clamp(g, -gradmax, gradmax); } // Clip gradients to prevent exploding gradient
+            UnityEngine.Debug.Log("[INFO] SGDUpdateJob {"+l+": "+i+"} grads: " + g);
             // Remark: Stochasticity is added via calculation of gradients
-            param[i] = param[i] - lr * grads[i];
+            param[i] = param[i] - lr * g;
         }
     }
 
@@ -512,7 +554,7 @@ public static class mlpOps
         UnityEngine.Debug.Log("Completed first layer matmul + bias add");
 
         // Make activation job
-        ReLUJob activationJob = new ReLUJob
+        tanhJob activationJob = new tanhJob
         {
             In = new NativeSlice<float>(mlp.preActivations, 0, mlp.numNodes),
             Out = new NativeSlice<float>(mlp.activations, 0, mlp.numNodes)
@@ -550,7 +592,7 @@ public static class mlpOps
             Debug.Log("Completed {" + l + "} layer matmul + bias add");
 
             // Make activation job
-            activationJob = new ReLUJob
+            activationJob = new tanhJob
             {
                 In = new NativeSlice<float>(mlp.preActivations, preActIndex, preActLength),
                 Out = new NativeSlice<float>(mlp.activations, actIndex, preActLength)
@@ -580,21 +622,26 @@ public static class mlpOps
             colsA = mlp.numNodes
         };
 
-        handle = matMulAddJob.Schedule(mlp.numNodes, 64);
+        handle = matMulAddJob.Schedule(mlp.numOutputs, 64);
         handle.Complete();
         Debug.Log("Completed output layer matmul + bias add");
 
         // Use linear identity activation for output layer 
         // Represents direction vector
         // Copy preActivation straight across into activation
-        NativeSlice<float> outputPre = new NativeSlice<float>(mlp.preActivations,
+        tanhJob outputAct = new tanhJob
+        {
+            In = new NativeSlice<float>(mlp.preActivations,
             mlp.numLayers * mlp.numNodes,
-            mlp.numOutputs);
-        NativeSlice<float> outputAct = new NativeSlice<float>(mlp.activations,
+            mlp.numOutputs), // MxK
+            Out = new NativeSlice<float>(mlp.activations,
             mlp.numLayers * mlp.numNodes,
-            mlp.numOutputs);
-        outputAct.CopyFrom(outputPre);
-        Debug.Log("Completed output layer activation (linear copy)");
+            mlp.numOutputs)
+        };
+
+        handle = outputAct.Schedule(mlp.numOutputs, 64);
+        handle.Complete();
+        Debug.Log("Completed output layer activation (tanh)");
     }
 
     //NativeReference<int> selectedIndex = new NativeReference<int>();
@@ -707,16 +754,16 @@ public static class mlpOps
             Debug.Log("Completed {" + l + "} layer bias gradient calculation");
 
             // Partial derivative of ReLU of layer l with respect to loss
-            ReLUGradJob reluGradJob = new ReLUGradJob
+            tanhGradJob actGradJob = new tanhGradJob
             {
                 dIn = dA_k,
                 preActivation = new NativeSlice<float>(mlp.preActivations, kNode.start, kNode.length),
                 dOut = dA_k
             };
 
-            handle = reluGradJob.Schedule(H, 64);
+            handle = actGradJob.Schedule(H, 64);
             handle.Complete();
-            Debug.Log("Completed {" + l + "} layer ReLU gradient calculation");
+            Debug.Log("Completed {" + l + "} layer activation gradient calculation");
 
             // Partial of biases of layer l with respect to loss
             BiasGradJob biasJob = new BiasGradJob
@@ -738,7 +785,7 @@ public static class mlpOps
                 colsW = beforeLength
             };
 
-            handle = weightsJob.Schedule(mlp.numNodes, 64);
+            handle = weightsJob.Schedule(feedIntok.length, 64);
             handle.Complete();
             Debug.Log("Completed {" + l + "} layer bias gradient calculation");
         }
@@ -748,7 +795,8 @@ public static class mlpOps
 
     public static void Update(
         ref mlpInstance mlp,
-        float lr
+        float lr,
+        float gradmax
         )
     {
         int H = mlp.numNodes;
@@ -764,7 +812,9 @@ public static class mlpOps
             grads = new NativeSlice<float>(mlp.biasGrads,
                 outputNode.start,
                 outputNode.length),
-            lr = lr
+            lr = lr,
+            gradmax = gradmax,
+            l = -1
         };
 
         JobHandle handle = lastBiasesJob.Schedule(O, 64);
@@ -780,7 +830,9 @@ public static class mlpOps
             grads = new NativeSlice<float>(mlp.weightGrads,
                 outputFeed.start,
                 outputFeed.length),
-            lr = lr
+            lr = lr,
+            gradmax = gradmax,
+            l = -1
         };
 
         handle = lastWeightsJob.Schedule(outputFeed.length, 64);
@@ -800,7 +852,9 @@ public static class mlpOps
                 grads = new NativeSlice<float>(mlp.biasGrads,
                 kNode.start,
                 kNode.length),
-                lr = lr
+                lr = lr,
+                gradmax = gradmax,
+                l = k
             };
 
             handle = biasJob.Schedule(H, 64);
@@ -815,7 +869,9 @@ public static class mlpOps
                 grads = new NativeSlice<float>(mlp.weightGrads,
                     feedIntok.start,
                     feedIntok.length),
-                lr = lr
+                lr = lr,
+                gradmax = gradmax,
+                l = k
             };
 
             handle = weightJob.Schedule(feedIntok.length, 64);
@@ -857,6 +913,18 @@ public static class mlpOps
         return (start, length);
     }
 
+    private static string PrintNativeSlice<T>(NativeSlice<T> slice) where T : struct
+    {
+        string output = "[";
+        for (int i = 0; i < slice.Length; i++)
+        {
+            output += slice[i].ToString();
+            if (i < slice.Length - 1) output += ", ";
+        }
+        output += "]";
+        return output;
+    }
+
     #endregion
 }
 
@@ -870,4 +938,5 @@ public static class mlpOps
 /// [x] Gaussian initialization
 /// [] He initialization
 /// [] UC-Adjoint
-/// [] Ensure proper disposal & scheduling values 
+/// [] Ensure proper disposal & scheduling values
+/// 

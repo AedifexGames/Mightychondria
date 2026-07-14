@@ -2,7 +2,7 @@
 - Project name: Mightychondria
 - Unity version: Unity 6000.2.10f1
 - Active game object:
-  - Name: Floor
+  - Name: Player 2
   - Tag: Untagged
-  - Layer: Ground
+  - Layer: Player
 <!-- UNITY CODE ASSIST INSTRUCTIONS END -->

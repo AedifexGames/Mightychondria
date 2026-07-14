@@ -14,21 +14,29 @@ public class MLPManager : MonoBehaviour
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     private int increment = 0;
     private int updateIncrement = 0;
-    private int[] mlpDefaultValues = { 8, 2, 4, 9 }; // in, out, layers, nodes
+    private int[] mlpDefaultValues = { 3, 2, 4, 16 }; // in, out, layers, nodes
     // DOUBLE CHECK THIS WITH ANDREW
     // ALSO MAYBE MAKE SPECIFIC PATH FOR NEW MODELS AND HANDLE THEM METICULOUSLY 
     private string modelPath = Path.Combine(Application.streamingAssetsPath, "modelStore/defaultModel.bin");
     [SerializeField] private int interval = 100; // Run every 10 frames
-    [SerializeField] private int updateInterval = 1000;
-    [SerializeField] private float speed = 2.5f;
+    [SerializeField] private int updateInterval = 100;
+    [SerializeField] private float speed = 0.5f;
 
     public mlpEnvInterface envInterface; // Reference to the environment interface
     RigidbodyManager manager;
 
     mlpInstance model;
 
+    Vector3 pastDiff5;
+    Vector3 pastDiff4;
+    Vector3 pastDiff3;
+    Vector3 pastDiff2;
     Vector3 pastDiff;
     Vector3 newDiff;
+    float[] lastOutput5 = new float[] { 0, 0 };
+    float[] lastOutput4 = new float[] { 0, 0 };
+    float[] lastOutput3 = new float[] { 0, 0 };
+    float[] lastOutput2 = new float[] { 0, 0 };
     float[] lastOutput = new float[] { 0, 0 };
 
     private void Awake()
@@ -122,12 +130,20 @@ public class MLPManager : MonoBehaviour
         }
 
         // Metrics
+        //pastDiff5 = pastDiff4;
+        //pastDiff4 = pastDiff3;
+        //pastDiff3 = pastDiff2;
+        //pastDiff2 = pastDiff;
         pastDiff = newDiff;
         newDiff = envInterface.DistanceToCoin;
         float pastDist = pastDiff.magnitude;
         float newDist = newDiff.magnitude;
         (float xDist, float yDist, float zDist) = getComponentDists(newDiff);
         (float pastXDist, float pastYDist, float pastZDist) = getComponentDists(pastDiff);
+        //(float pastXDist2, float pastYDist2, float pastZDist2) = getComponentDists(pastDiff2);
+        //(float pastXDist3, float pastYDist3, float pastZDist3) = getComponentDists(pastDiff3);
+        //(float pastXDist4, float pastYDist4, float pastZDist4) = getComponentDists(pastDiff4);
+        //(float pastXDist5, float pastYDist5, float pastZDist5) = getComponentDists(pastDiff5);
 
         // Construct input
         NativeArray<float> input = new NativeArray<float>(
@@ -135,11 +151,11 @@ public class MLPManager : MonoBehaviour
                 xDist, 
                 yDist, 
                 zDist, 
-                pastXDist, 
-                pastYDist, 
-                pastZDist,
-                lastOutput[0],
-                lastOutput[1]
+                //pastXDist, 
+                //pastYDist, 
+                //pastZDist,
+                //lastOutput[0],
+                //lastOutput[1]
             }, 
             Allocator.Persistent
         );
@@ -150,12 +166,17 @@ public class MLPManager : MonoBehaviour
 
         // Get output
         int outputStart = model.totalNodes - model.numOutputs;
+        //lastOutput5 = lastOutput4;
+        //lastOutput4 = lastOutput3;
+        //lastOutput3 = lastOutput2;
+        //lastOutput2 = lastOutput;
         for (int i=0; i<lastOutput.Length; i++) {
 
             lastOutput[i] = model.activations[outputStart + i];
         }
         Vector3 outputVec = new Vector3(lastOutput[0], 0, lastOutput[1]);
         Vector3 direction = outputVec.normalized;
+        Debug.Log("[INFO] Output vector: " + outputVec + ", Direction: " + direction + ", Speed: " + speed);
 
         // Perform action
         // PROTO MOVEMENT -- FIX WITH AIInputProvider
@@ -167,15 +188,17 @@ public class MLPManager : MonoBehaviour
         {
             // Backpass()
             //float loss = (float)Math.Pow(newDist - pastDist + speed, 2);
-            float reward = pastDist - newDist;
+            float loss = newDist * (pastDist - newDist);
+            if (loss < 0.001) { loss = newDist; }
+            Debug.Log("[INFO] loss = " + loss);
             // PROTO LOSS
-            NativeArray<float> rewardNaArr = new NativeArray<float>(new float[] { reward }, Allocator.TempJob);
+            NativeArray<float> rewardNaArr = new NativeArray<float>(new float[] { loss }, Allocator.TempJob);
             mlpOps.BackPass(ref model, 1, rewardNaArr, input);
             input.Dispose();
             rewardNaArr.Dispose();
 
             // Update()
-            mlpOps.Update(ref model, 0.01f);
+            mlpOps.Update(ref model, 0.1f, 5.0f);
         }
         else { input.Dispose(); }
     }

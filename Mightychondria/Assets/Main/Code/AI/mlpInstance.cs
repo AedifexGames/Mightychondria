@@ -75,12 +75,12 @@ public struct mlpInstance : System.IDisposable
         if (biasGrads.IsCreated) biasGrads.Dispose();
     }
 
-    public static void GaussianInitialization(ref mlpInstance mlp)
+    public static void GaussianInitialization(ref mlpInstance mlp, float stdDev = 0.1f)
     {
         // Could be parallelized
         for (int i = 0; i < mlp.numWeights; i++)
         {
-            mlp.weights[i] = RandomGaussian(0f, 1f);
+            mlp.weights[i] = RandomGaussian(0f, stdDev);
         }
     }
 
