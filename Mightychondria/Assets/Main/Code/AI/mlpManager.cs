@@ -14,12 +14,12 @@ public class MLPManager : MonoBehaviour
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     private int increment = 0;
     private int updateIncrement = 0;
-    private int[] mlpDefaultValues = { 3, 2, 4, 16 }; // in, out, layers, nodes
+    private int[] mlpDefaultValues = { 8, 3, 4, 16 }; // in, out, layers, nodes
     // DOUBLE CHECK THIS WITH ANDREW
     // ALSO MAYBE MAKE SPECIFIC PATH FOR NEW MODELS AND HANDLE THEM METICULOUSLY 
     private string modelPath = Path.Combine(Application.streamingAssetsPath, "modelStore/defaultModel.bin");
-    [SerializeField] private int interval = 100; // Run every 10 frames
-    [SerializeField] private int updateInterval = 100;
+    [SerializeField] private int interval = 1; // Run every 10 frames
+    [SerializeField] private int updateInterval = 1;
     [SerializeField] private float speed = 0.5f;
 
     public mlpEnvInterface envInterface; // Reference to the environment interface
@@ -37,7 +37,7 @@ public class MLPManager : MonoBehaviour
     float[] lastOutput4 = new float[] { 0, 0 };
     float[] lastOutput3 = new float[] { 0, 0 };
     float[] lastOutput2 = new float[] { 0, 0 };
-    float[] lastOutput = new float[] { 0, 0 };
+    float[] lastOutput = new float[] { 0, 0, 0 };
 
     private void Awake()
     {
@@ -150,19 +150,18 @@ public class MLPManager : MonoBehaviour
             new float[] { 
                 xDist, 
                 yDist, 
-                zDist, 
-                //pastXDist, 
-                //pastYDist, 
-                //pastZDist,
-                //lastOutput[0],
-                //lastOutput[1]
+                zDist,
+                pastXDist,
+                pastYDist,
+                pastZDist,
+                lastOutput[0],
+                lastOutput[1]
             }, 
             Allocator.Persistent
         );
 
         // ForwardPass()
         mlpOps.ForwardPass(ref model, input, 1, 1);
-        
 
         // Get output
         int outputStart = model.totalNodes - model.numOutputs;
@@ -170,30 +169,33 @@ public class MLPManager : MonoBehaviour
         //lastOutput4 = lastOutput3;
         //lastOutput3 = lastOutput2;
         //lastOutput2 = lastOutput;
-        for (int i=0; i<lastOutput.Length; i++) {
+        for (int i=0; i<2; i++) {
 
             lastOutput[i] = model.activations[outputStart + i];
         }
         Vector3 outputVec = new Vector3(lastOutput[0], 0, lastOutput[1]);
-        Vector3 direction = outputVec.normalized;
-        Debug.Log("[INFO] Output vector: " + outputVec + ", Direction: " + direction + ", Speed: " + speed);
+        //Vector3 direction = outputVec.normalized;
+        Debug.Log("[INFO] Output vector: " + outputVec + ", Speed: " + lastOutput[2]+0.5f);
 
         // Perform action
         // PROTO MOVEMENT -- FIX WITH AIInputProvider
-        Vector3 initialVelocity = direction * speed;
-        float decayRate = 0.1f;
+        Vector3 initialVelocity = outputVec * (lastOutput[2] + 0.5f);
+        float decayRate = 0.4f;
         manager.AddForce("WalkModule", initialVelocity, decayRate);
 
         if (updateFrame)
         {
             // Backpass()
-            //float loss = (float)Math.Pow(newDist - pastDist + speed, 2);
-            float loss = newDist * (pastDist - newDist);
-            if (loss < 0.001) { loss = newDist; }
-            Debug.Log("[INFO] loss = " + loss);
+            Vector3 desiredDir = newDiff.magnitude > 0 ? newDiff.normalized : newDiff;
+            int scalar = 100;
+            float converge_direction = cosineSimilarity(outputVec, desiredDir);
+            float maximize_speed = (pastDist - newDist) / (interval * speed); // normalize by max distance coverage
+            //float loss = scalar * (converge_direction + maximize_speed);
+            Debug.Log("[INFO] loss = " + converge_direction + ", " + maximize_speed);
             // PROTO LOSS
-            NativeArray<float> rewardNaArr = new NativeArray<float>(new float[] { loss }, Allocator.TempJob);
-            mlpOps.BackPass(ref model, 1, rewardNaArr, input);
+            NativeArray<float> rewardNaArr = new NativeArray<float>(new float[] { converge_direction, scalar * maximize_speed }, Allocator.TempJob);
+            NativeArray<int> partitions = new NativeArray<int>(new int[] { 2, 1 }, Allocator.TempJob);
+            mlpOps.BackPass(ref model, 1, rewardNaArr, partitions, input);
             input.Dispose();
             rewardNaArr.Dispose();
 
@@ -302,6 +304,21 @@ public class MLPManager : MonoBehaviour
     public static (float, float, float) getComponentDists(Vector3 distVec)
     {
         return ( distVec.x, distVec.y, distVec.z );
+    }
+
+    public static float cosineSimilarity(Vector3 a, Vector3 b)
+    {
+        float dotProduct = Vector3.Dot(a, b);
+        float magnitudeA = a.magnitude;
+        float magnitudeB = b.magnitude;
+        if (magnitudeA == 0 || magnitudeB == 0)
+            return 0; // Handle the case where one of the vectors is zero
+        return dotProduct / (magnitudeA * magnitudeB);
+    }
+
+    public static float gaussianCurve(float height, float width, float x)
+    {
+        return (float)(height * Math.Pow(Math.E, -(Math.Pow(x, 2) / (2 * Math.Pow(width, 2)))));
     }
 
     private void OnDestroy()

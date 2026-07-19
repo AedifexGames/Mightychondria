@@ -666,6 +666,7 @@ public static class mlpOps
         ref mlpInstance mlp,
         int batchSize,
         NativeArray<float> loss,
+        NativeArray<int> lossPartitions, // length of each parition in successive, contiguous memory
         NativeArray<float> inputs // the ForwardPass input
         )
     {
@@ -676,20 +677,30 @@ public static class mlpOps
 
         // Partial of output layer with respect to loss
         var outputNode = NodeBlock(L, mlp);
-        ScaledoutputGradJob lossJob = new ScaledoutputGradJob
-        {
-            predicted = new NativeSlice<float>(mlp.activations,
-                outputNode.start,
-                outputNode.length),
-            scalarReward = loss,
-            gradients = new NativeSlice<float>(mlp.layerGrads,
-                outputNode.start,
-                outputNode.length),
-        };
 
-        JobHandle handle = lossJob.Schedule(O, 64);
-        handle.Complete();
-        Debug.Log("Completed loss gradient calculation");
+        int sum = 0;
+        for (int i = 0; i < lossPartitions.Length; i++) { sum += (int)lossPartitions[i]; }
+        if (sum != O) { Debug.LogError("[ERROR] Loss partitions do not sum to output size"); }
+
+        int skip = 0;
+        for (int i = 0; i < lossPartitions.Length; i++)
+        {
+            skip += (i == 0) ? 0 : lossPartitions[i-1];
+            ScaledoutputGradJob lossJob = new ScaledoutputGradJob
+            {
+                predicted = new NativeSlice<float>(mlp.activations,
+                    outputNode.start + skip,
+                    lossPartitions[i]),
+                scalarReward = new NativeSlice<float>(loss, i, 1),
+                gradients = new NativeSlice<float>(mlp.layerGrads,
+                    outputNode.start + skip,
+                    lossPartitions[i]),
+            };
+
+            JobHandle lossHandle = lossJob.Schedule(lossPartitions[i], 64);
+            lossHandle.Complete();
+            Debug.Log("Completed "+i+"th loss partition gradient calculation");
+        }
 
         // Partial of biases of output layer with respect to loss
         BiasGradJob lastBiasesJob = new BiasGradJob
@@ -702,7 +713,7 @@ public static class mlpOps
                 outputNode.length) // output array for bias gradients
         };
 
-        handle = lastBiasesJob.Schedule(O, 64);
+        JobHandle handle = lastBiasesJob.Schedule(O, 64);
         handle.Complete();
         Debug.Log("Completed last layer bias gradient calculation");
 

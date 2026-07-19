@@ -18,7 +18,7 @@ public class mlpEnvInterface : MonoBehaviour
         else
         {
             // Calculate distance
-            DistanceToCoin = player.position - coin.position;
+            DistanceToCoin = coin.position - player.position;
         }
     }
 }
