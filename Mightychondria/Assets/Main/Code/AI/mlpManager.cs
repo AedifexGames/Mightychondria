@@ -2,7 +2,6 @@ using UnityEngine;
 using System;
 using System.IO;
 using System.Collections.Generic;
-using UnityEngine;
 using Unity.Collections;
 using static UnityEditor.ShaderGraph.Internal.KeywordDependentCollection;
 using System.Linq;

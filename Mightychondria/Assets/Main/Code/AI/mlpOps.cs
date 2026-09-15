@@ -10,7 +10,6 @@ using UnityEngine;
 using static UnityEditor.Rendering.CameraUI;
 using static UnityEngine.Rendering.VirtualTexturing.Debugging;
 using ReadOnlyAttribute = Unity.Collections.ReadOnlyAttribute;
-using Unity.Collections.LowLevel.Unsafe;
 using System.Collections.Generic;
 using NUnit.Framework.Constraints;
 
@@ -504,8 +503,7 @@ public static class mlpOps
         public void Execute(int i)
         {
             float g = grads[i];
-            if (gradmax != 0f) { g = Mathf.Clamp(g, -gradmax, gradmax); } // Clip gradients to prevent exploding gradient
-            UnityEngine.Debug.Log("[INFO] SGDUpdateJob {"+l+": "+i+"} grads: " + g);
+            if (gradmax != 0f) { g = Mathf.Clamp(g, -gradmax, gradmax); } // Clip gradients to prevent exploding gradients
             // Remark: Stochasticity is added via calculation of gradients
             param[i] = param[i] - lr * g;
         }

@@ -1,0 +1,58 @@
+{
+    "Versioning": {
+        "Name": "Version",
+        "Value": "1.0.0",
+        "Experiment Description": "Initial experiment"
+    },
+    "Hyper-Parameters": {
+        "Sub-Model": {
+            "Name": "Actor",
+            "Learning Rate": 0.001,
+            "Loss": "MSE",
+            "Optimizer": "Adam"
+        }
+    },
+    "Architecture": {
+        "Sub-Model": {
+            "Name": "Actor",
+            "Layers": [
+                {
+                    "Type": "Linear",
+                    "Size": 128
+                },
+                {
+                    "Type": "ReLU"
+                },
+                {
+                    "Type": "Softmax"
+                }
+            ],
+            "Whistles": {
+                "Synaptic Intelligence": true,
+                "Dormant Neuron Restoration": true,
+                "Neural ODE": true
+            }
+        }
+    },
+    "Observations": {
+        "Sub-Model": {
+            "Name": "Actor",
+            "Output": {
+                "Source": "Encoder",
+                "Mask": [0, 1]
+            },
+            "Exo": [
+                "Position",
+                "Velocity"
+            ],
+            "Endo": [
+                "Nearby Enemies"
+            ],
+            "Environment": [
+                "Local Terrain"
+            ]
+        }
+    },
+    "Paradigm": "?",
+    "Learning Toggle": "?"
+}
