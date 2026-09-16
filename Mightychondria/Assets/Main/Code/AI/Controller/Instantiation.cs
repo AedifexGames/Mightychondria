@@ -9,6 +9,7 @@ using Unity.Collections;
 
 public struct mlpInstance : System.IDisposable
 {
+    // TODO: Need to overhaul how this function creates the instance based on the customizability JSON
     public int numInputs;
     public int numOutputs;
     public int numLayers;
@@ -66,6 +67,7 @@ public struct mlpInstance : System.IDisposable
     /// </summary>
     public void Dispose()
     {
+        // TODO: add logic to call approprate Saving functions before disposal.
         if (weights.IsCreated) weights.Dispose();
         if (biases.IsCreated) biases.Dispose();
         if (preActivations.IsCreated) preActivations.Dispose();
@@ -75,34 +77,34 @@ public struct mlpInstance : System.IDisposable
         if (biasGrads.IsCreated) biasGrads.Dispose();
     }
 
-    public static void GaussianInitialization(ref mlpInstance mlp, float stdDev = 0.1f)
+    public mlpInstance InitializeModel()
     {
-        // Could be parallelized
-        for (int i = 0; i < mlp.numWeights; i++)
+        // Initialize model
+        model = new mlpInstance(mlpDefaultValues[0], mlpDefaultValues[1], mlpDefaultValues[2], mlpDefaultValues[3]);
+        mlpInstance.GaussianInitialization(ref model);
+
+        //#################
+        Debug.Log("[INFO] Initialized new model with default values. Model path: " + modelPath);
+
+        if (model.weights.IsCreated)
         {
-            mlp.weights[i] = RandomGaussian(0f, stdDev);
+            Debug.Log($"[MLP] Weights array is created. Length: {model.weights.Length}");
+            // Optionally print the first few weights to check if filled
+
+            int printCount = Mathf.Min(5, model.weights.Length);
+            string weightsPreview = "";
+            for (int i = 0; i < printCount; i++)
+                weightsPreview += model.weights[i] + (i < printCount - 1 ? ", " : "");
+
+            Debug.Log($"[MLP] First {printCount} weights: {weightsPreview}");
         }
-    }
+        else
+        {
+            Debug.LogWarning("[MLP] Weights array is NOT created!");
+        }
+        //#################
 
-    public void HeInitialization()
-    {
-
-    }
-
-    /// <summary>
-    /// Generates a random number following a Gaussian (normal) distribution.
-    /// </summary>
-    /// <param name="mean">The mean of the distribution.</param>
-    /// <param name="stdDev">The standard deviation of the distribution.</param>
-    /// <returns>A random float sampled from the Gaussian distribution.</returns>
-    private static float RandomGaussian(float mean, float stdDev)
-    {
-        // Can us Unity.Mathematics.Random when parallelizing for burst compilation
-        // Use Box-Muller transform to generate a Gaussian distributed random number (can't use PDF)
-        float u1 = Random.value; // Uniform(0,1) random number
-        float u2 = Random.value; // Uniform(0,1) random number
-        float randStdNormal = Mathf.Sqrt(-2.0f * Mathf.Log(u1)) * Mathf.Sin(2.0f * Mathf.PI * u2); // Standard normal (0,1)
-        return mean + stdDev * randStdNormal; // Scale to the desired mean and standard deviation
+        return model;
     }
 
     public static int calcNumWeights(int inputCount, int outputCount, int layerCount, int nodeCount)
