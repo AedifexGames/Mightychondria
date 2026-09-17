@@ -1,14 +1,16 @@
 using UnityEngine;
 
-
-public class Directory
+namespace AI.Saving
 {
-    public static void CreateDirectoryIfNotExists(string path)
+    public static class Directory
     {
-        if (!System.IO.Directory.Exists(path))
+        public static void CreateDirectoryIfNotExists(string path)
         {
-            System.IO.Directory.CreateDirectory(path);
-            Debug.Log("[INFO] Created directory at path: " + path);
+            if (!System.IO.Directory.Exists(path))
+            {
+                System.IO.Directory.CreateDirectory(path);
+                Debug.Log("[INFO] Created directory at path: " + path);
+            }
         }
     }
 }

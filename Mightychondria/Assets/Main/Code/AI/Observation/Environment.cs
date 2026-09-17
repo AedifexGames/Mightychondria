@@ -1,41 +1,44 @@
 using UnityEngine;
 
-public class EnvironmentInterface : MonoBehaviour
+namespace AI.Observation
 {
-    public Transform player;
-
-    // Make the transforms being tracked dynamic to change at runtime, allowing for more flexibility in the environment.
-    public Transform coin;
-
-    // Define a struct to customizably store all environmental obervation values.
-    public struct EnvironmentalObservations
+    public static class EnvironmentInterface : MonoBehaviour
     {
-        // Define all env observation values here
-        public Vector3 distanceToCoin;
-    }
+        public Transform player;
 
-    public EnvironmentalObservations environmentalObservations;
+        // Make the transforms being tracked dynamic to change at runtime, allowing for more flexibility in the environment.
+        public Transform coin;
 
-    // Update is called once per frame
-    void Update()
-    {
-        // TODO: Integrate Customizability and Observability features here
-        // Conditionally update observation values in struct
-        environmentalObservations.distanceToCoin = GetDistanceToCoin();
-    }
-
-    Vector3 GetDistanceToCoin()
-    {
-        // Check
-        if (player == null || coin == null)
+        // Define a struct to customizably store all environmental obervation values.
+        public struct EnvironmentalObservations
         {
-            Debug.LogWarning("[WARNING] Player and/or coin reference has not been set. Distance to coin will be set to zero.");
-            return Vector3.zero;
+            // Define all env observation values here
+            public Vector3 distanceToCoin;
         }
-        else
+
+        public EnvironmentalObservations environmentalObservations;
+
+        // Update is called once per frame
+        void Update()
         {
-            // Calculate distance
-            return coin.position - player.position;
+            // TODO: Integrate Customizability and Observability features here
+            // Conditionally update observation values in struct
+            environmentalObservations.distanceToCoin = GetDistanceToCoin();
+        }
+
+        Vector3 GetDistanceToCoin()
+        {
+            // Check
+            if (player == null || coin == null)
+            {
+                Debug.LogWarning("[WARNING] Player and/or coin reference has not been set. Distance to coin will be set to zero.");
+                return Vector3.zero;
+            }
+            else
+            {
+                // Calculate distance
+                return coin.position - player.position;
+            }
         }
     }
 }

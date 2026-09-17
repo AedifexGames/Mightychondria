@@ -1,28 +1,31 @@
 using UnityEngine;
 
-public class ExoInterface : MonoBehaviour
+namespace AI.Observation
 {
-    public Transform player;
-
-    // Define a struct to customizably store all environmental obervation values.
-    public struct ExoObservations
+    public static class ExoInterface : MonoBehaviour
     {
-        // Define all env observation values here
-        public Vector3 distanceToCoin;
-    }
+        public Transform player;
 
-    public ExoObservations exoObservations;
+        // Define a struct to customizably store all environmental obervation values.
+        public struct ExoObservations
+        {
+            // Define all env observation values here
+            public Vector3 distanceToCoin;
+        }
 
-    // Update is called once per frame
-    void Update()
-    {
-        // TODO: Integrate Customizability and Observability features here
-        // Conditionally update observation values in struct
-        exoObservations.distanceToCoin = GetObjectMetric1();
-    }
+        public ExoObservations exoObservations;
 
-    Vector3 GetObjectMetric1()
-    {
-        return Vector3.zero; // Placeholder implementation, replace with actual logic to calculate distance to coin
+        // Update is called once per frame
+        void Update()
+        {
+            // TODO: Integrate Customizability and Observability features here
+            // Conditionally update observation values in struct
+            exoObservations.distanceToCoin = GetObjectMetric1();
+        }
+
+        Vector3 GetObjectMetric1()
+        {
+            return Vector3.zero; // Placeholder implementation, replace with actual logic to calculate distance to coin
+        }
     }
 }
