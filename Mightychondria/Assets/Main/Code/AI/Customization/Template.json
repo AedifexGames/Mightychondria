@@ -4,17 +4,17 @@
         "Value": "1.0.0",
         "Experiment Description": "Initial experiment"
     },
-    "Hyper-Parameters": {
-        "Sub-Model": {
-            "Name": "Actor",
+    "Hyper-Parameters": [
+        {
+            "Sub-Model Name": "Actor",
             "Learning Rate": 0.001,
             "Loss": "MSE",
             "Optimizer": "Adam"
         }
-    },
-    "Architecture": {
-        "Sub-Model": {
-            "Name": "Actor",
+    ],
+    "Architecture": [
+        {
+            "Sub-Model Name": "Actor",
             "Layers": [
                 {
                     "Type": "Linear",
@@ -33,26 +33,28 @@
                 "Neural ODE": true
             }
         }
-    },
-    "Observations": {
-        "Sub-Model": {
-            "Name": "Actor",
-            "Output": {
-                "Source": "Encoder",
-                "Mask": [0, 1]
-            },
-            "Exo": [
+    ],
+    "Observations": [
+        {
+            "Sub-Model Name": "Actor",
+            "Output": [
+                {
+                    "Source": "Encoder",
+                    "Mask": [0, 1]
+                }
+            ],
+            "Exogenous": [
                 "Position",
                 "Velocity"
             ],
-            "Endo": [
+            "Endogenous": [
                 "Nearby Enemies"
             ],
             "Environment": [
                 "Local Terrain"
             ]
         }
-    },
+    ],
     "Paradigm": "?",
     "Learning Toggle": "?"
 }
