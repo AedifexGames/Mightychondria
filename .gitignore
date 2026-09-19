@@ -76,3 +76,10 @@ crashlytics-build.properties
 
 # Added Manually 
 Mightychondria/Packages/com.merry-yellow.code-assist/*
+Mightychondria/Assets/Main/Code/AI/Calculation/Common.cs
+
+# IDE generated files
+*.sln
+*.slnx
+*.csproj
+*.unityproj
