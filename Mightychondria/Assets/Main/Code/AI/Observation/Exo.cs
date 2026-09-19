@@ -1,8 +1,8 @@
 using UnityEngine;
 
-namespace AI.Observation
+namespace Assets.Main.Code.AI.Observation
 {
-    public static class ExoInterface : MonoBehaviour
+    public class ExoInterface : MonoBehaviour
     {
         public Transform player;
 

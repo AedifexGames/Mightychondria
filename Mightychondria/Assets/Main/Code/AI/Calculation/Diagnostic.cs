@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace AI.Calculation
+namespace Assets.Main.Code.AI.Calculation
 {
 
 }

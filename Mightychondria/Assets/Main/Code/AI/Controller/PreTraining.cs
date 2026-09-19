@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace AI.Controller
+namespace Assets.Main.Code.AI.Controller
 {
 
 }

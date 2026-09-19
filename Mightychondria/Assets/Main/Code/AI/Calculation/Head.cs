@@ -1,6 +1,9 @@
+using Unity.Burst;
+using Unity.Collections;
+using Unity.Jobs;
 using UnityEngine;
 
-namespace AI.Calculation
+namespace Assets.Main.Code.AI.Calculation
 {
     public static class Head
     {

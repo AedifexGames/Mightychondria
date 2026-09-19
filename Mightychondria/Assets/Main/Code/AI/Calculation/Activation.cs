@@ -1,6 +1,10 @@
+using System;
+using Unity.Burst;
+using Unity.Collections;
+using Unity.Jobs;
 using UnityEngine;
 
-namespace AI.Calculation
+namespace Assets.Main.Code.AI.Calculation
 {
     public static class Activation
     {
@@ -22,7 +26,7 @@ namespace AI.Calculation
         // FloatMode.Fast allows operation reording, fused multipl-add (FMA), and disables strict IEEE compliance
         // FloatPrecision.Low uses lower precision where possible with faster math
         [BurstCompile(FloatMode = FloatMode.Fast, FloatPrecision = FloatPrecision.Low)]
-        public struct tanhJob : IJobParallelFor
+        public struct TanhJob : IJobParallelFor
         {
             // Temp arrays
             [ReadOnly] public NativeSlice<float> In; // MxK
@@ -63,7 +67,7 @@ namespace AI.Calculation
 
                     // Exponentiate and sum
                     float sum = 0f;
-                    NativeArray<float> expValues = new NativeArray<float>(n, Allocator.Temp);
+                    NativeArray<float> expValues = new(n, Allocator.Temp);
                     for (int i = 0; i < n; i++)
                     {
                         expValues[i] = Mathf.Exp((In[i] / temperature) - max);

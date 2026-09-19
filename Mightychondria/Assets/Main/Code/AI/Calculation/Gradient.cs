@@ -1,6 +1,11 @@
+using System;
+using Unity.Burst;
+using Unity.Collections;
+using Unity.Collections.LowLevel.Unsafe;
+using Unity.Jobs;
 using UnityEngine;
 
-namespace AI.Calculation
+namespace Assets.Main.Code.AI.Calculation
 {
     public static class Gradient
     {
@@ -105,7 +110,7 @@ namespace AI.Calculation
         // FloatMode.Fast allows operation reording, fused multipl-add (FMA), and disables strict IEEE compliance
         // FloatPrecision.Low uses lower precision where possible with faster math
         [BurstCompile(FloatMode = FloatMode.Fast, FloatPrecision = FloatPrecision.Low)]
-        public struct tanhGradJob : IJobParallelFor
+        public struct TanhGradJob : IJobParallelFor
         {
             [ReadOnly] public NativeSlice<float> dIn; // MxK
             [ReadOnly] public NativeSlice<float> preActivation; // MxK

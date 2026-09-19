@@ -1,17 +1,23 @@
+using Assets.Main.Code.AI.Controller;
 using UnityEngine;
 
-namespace AI.Flow
+namespace Assets.Main.Code.AI.Flow
 {
     public static class Diagnostic
     {
-        public static void PrintModelInfo(mlpInstance model)
+        public static void PrintModelInfo(SubModel model)
         {
             Debug.Log($"[INFO] Model Name: {model.name}");
-            Debug.Log($"[INFO] Number of Layers: {model.layers.Length}");
-            for (int i = 0; i < model.layers.Length; i++)
+            Debug.Log($"[INFO] Number of Layers: {model.layerTypes.Count}");
+            for (int i = 0; i < model.layerTypes.Count; i++)
             {
-                var layer = model.layers[i];
-                Debug.Log($"[INFO] Layer {i + 1}: Type={layer.Type}, Size={layer.Size}");
+                string type = model.layerTypes[i];
+                if (type.ToLower() == "linear")
+                {
+                Debug.Log($"[INFO] Layer {i + 1}: Type={type}, Size={model.layerSizes[i]}");
+                } else {
+                    Debug.Log($"[INFO] Layer {i + 1}: Type={type}");
+                }
             }
         }
     }

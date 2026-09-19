@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace AI.Saving
+namespace Assets.Main.Code.AI.Saving
 {
     public static class Directory
     {

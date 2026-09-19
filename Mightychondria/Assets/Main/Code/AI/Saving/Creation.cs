@@ -1,25 +1,32 @@
+using System.IO;
+using Assets.Main.Code.AI.Controller;
 using UnityEngine;
 
-namespace AI.Saving
+namespace Assets.Main.Code.AI.Saving
 {
     public static class Creation
     {
-        public static mlpInstance LoadModel(string modelPath)
+        public static SubModel LoadModel() // string modelPath)
         {
-            model = new mlpInstance();
-            if (File.Exists(modelPath))
-            {
-                model = model.LoadWeights(modelPath);
-                Debug.Log("[INFO] Loaded model from path: " + modelPath);
-            }
-            else
-            {
-                CreateFileIfNotExists(modelPath);
-                model.InitializeModel();
-                Debug.Log("[INFO] Initialized new model with default values. Model path: " + modelPath);
-            }
+            // TODO: Overhaul
+
+            SubModel model = new();
+            // if (File.Exists(modelPath))
+            // {
+            //     model = model.LoadWeights(modelPath);
+            //     Debug.Log("[INFO] Loaded model from path: " + modelPath);
+            // }
+            // else
+            // {
+            //     CreateFileIfNotExists(modelPath);
+            //     model.InitializeModel();
+            //     Debug.Log("[INFO] Initialized new model with default values. Model path: " + modelPath);
+            // }
+            // return model;
             return model;
         }
+
+
         public static void CreateFileIfNotExists(string path)
         {
             if (!System.IO.File.Exists(path))

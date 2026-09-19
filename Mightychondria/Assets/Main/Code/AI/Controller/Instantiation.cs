@@ -3,129 +3,25 @@ using System.Diagnostics;
 using System.Linq;
 using Unity.VisualScripting;
 using UnityEngine;
+using System;
+using System.IO;
+using System.Collections.Generic;
 using UnityEngine.Rendering;
 using UnityEngine.UIElements;
 using Unity.Collections;
-using AI.Customization;
+using Assets.Main.Code.AI.Controller.Customization;
 
-namespace AI.Controller
+namespace Assets.Main.Code.AI.Controller
 {
-    public struct mlpInstance : System.IDisposable
+    public struct SubModel : System.IDisposable
     {
-        // TODO: Need to overhaul how this function creates the instance based on the customizability JSON
-        public int numInputs;
-        public int numOutputs;
-        public int numLayers;
-        public int numNodes;
-        public int numWeights;
-        public int totalNodes;
+        [SerializeField] private readonly ModelSpecAsset modelspec;
 
-        // Unity unmanaged arrays for high-performance & no garbage collection
-        public NativeArray<float> weights;
-        public NativeArray<float> biases;
-        public NativeArray<float> preActivations;
-        public NativeArray<float> activations;
-        public NativeArray<float> layerGrads;
-        public NativeArray<float> weightGrads;
-        public NativeArray<float> biasGrads;
-
-        /// <summary>
-        /// Creates the layers of the network from provided information.
-        /// </summary>
-        /// <param name="inputCount">Number of inputs to MLP.</param>
-        /// <param name="outputCount">Number of hidden layers between MLP input & output.</param>
-        /// <param name="layerCount">Number of nodes composing each hidden layer.</param>
-        /// <param name="nodeCount">Number of outputs from MLP.</param>
-        /// <param name="allocator">Unity class that sets the lifetime of the MLP.</param>
-        public mlpInstance(int inputCount, int outputCount, int layerCount, int nodeCount, Allocator allocator = Allocator.Persistent)
-        {
-            // Set parameters
-            numInputs = inputCount;
-            numOutputs = outputCount;
-            numLayers = layerCount;
-            numNodes = nodeCount;
-
-            // Check arguments
-            if (numInputs <= 0) { UnityEngine.Debug.LogError("[ERROR] numInputs has not been set to a positive value."); }
-            if (numLayers <= 0) { UnityEngine.Debug.LogError("[ERROR] numLayers has not been set to a positive value."); }
-            if (numNodes <= 0) { UnityEngine.Debug.LogError("[ERROR] numNodes has not been set to a positive value."); }
-            if (numOutputs <= 0) { UnityEngine.Debug.LogError("[ERROR] numOutputs has not been set to a positive value."); }
-
-            // Calculate sizes
-            numWeights = calcNumWeights(inputCount, outputCount, layerCount, nodeCount);
-            totalNodes = calcTotalNodes(outputCount, layerCount, nodeCount);
-
-            // Allocate space
-            weights = new NativeArray<float>(numWeights, allocator);
-            biases = new NativeArray<float>(totalNodes, allocator);
-            preActivations = new NativeArray<float>(totalNodes, allocator);
-            activations = new NativeArray<float>(totalNodes, allocator);
-            layerGrads = new NativeArray<float>(totalNodes, allocator);
-            weightGrads = new NativeArray<float>(numWeights, allocator);
-            biasGrads = new NativeArray<float>(totalNodes, allocator);
-        }
-
-        /// <summary>
-        /// Manual freeing of unmanaged memory.
-        /// </summary>
-        public void Dispose()
-        {
-            // TODO: add logic to call approprate Saving functions before disposal.
-            if (weights.IsCreated) weights.Dispose();
-            if (biases.IsCreated) biases.Dispose();
-            if (preActivations.IsCreated) preActivations.Dispose();
-            if (activations.IsCreated) activations.Dispose();
-            if (layerGrads.IsCreated) layerGrads.Dispose();
-            if (weightGrads.IsCreated) weightGrads.Dispose();
-            if (biasGrads.IsCreated) biasGrads.Dispose();
-        }
-
-        public mlpInstance InitializeModel()
-        {
-            // Initialize model
-            model = new mlpInstance(mlpDefaultValues[0], mlpDefaultValues[1], mlpDefaultValues[2], mlpDefaultValues[3]);
-            mlpInstance.GaussianInitialization(ref model);
-
-            //#################
-            Debug.Log("[INFO] Initialized new model with default values. Model path: " + modelPath);
-
-            if (model.weights.IsCreated)
-            {
-                Debug.Log($"[MLP] Weights array is created. Length: {model.weights.Length}");
-                // Optionally print the first few weights to check if filled
-
-                int printCount = Mathf.Min(5, model.weights.Length);
-                string weightsPreview = "";
-                for (int i = 0; i < printCount; i++)
-                    weightsPreview += model.weights[i] + (i < printCount - 1 ? ", " : "");
-
-                Debug.Log($"[MLP] First {printCount} weights: {weightsPreview}");
-            }
-            else
-            {
-                Debug.LogWarning("[MLP] Weights array is NOT created!");
-            }
-            //#################
-
-            return model;
-        }
-
-        public static int calcNumWeights(int inputCount, int outputCount, int layerCount, int nodeCount)
-        {
-            return (nodeCount * inputCount) + ((nodeCount * nodeCount) * (layerCount - 1)) + (outputCount * nodeCount);
-        }
-
-
-        public static int calcTotalNodes(int outputCount, int layerCount, int nodeCount)
-        {
-            return (nodeCount * layerCount) + outputCount;
-        }
-    }
-
-    public struct submodel : System.IDisposable
-    {
         public string name;
         public List<int> layerSizes;
+        public List<int> layerStartIndices;
+        public List<int> weightSizes;
+        public List<int> weightStartIndices;
         public List<string> layerTypes;
 
         // Unity unmanaged arrays for high-performance & no garbage collection
@@ -137,31 +33,93 @@ namespace AI.Controller
         public NativeArray<float> weightGrads;
         public NativeArray<float> biasGrads;
 
-        public mlpInstance(string name, SpecificationStruct spec, Allocator allocator = Allocator.Persistent)
+        public SubModel(ModelSpecAsset spec, Allocator allocator = Allocator.Persistent)
         {
-            this.name = name;
-            GetArchitecture(spec);
+            modelspec = spec;
+            name = modelspec.name;
+            layerSizes 
+                = layerStartIndices 
+                = weightSizes 
+                = weightStartIndices 
+                = new();
+            layerTypes = new();
+            weights 
+                = biases 
+                = preActivations 
+                = activations 
+                = layerGrads 
+                = weightGrads 
+                = biasGrads 
+                = new();
+            GetArchitecture();
+            GetWeightSizes();
+            GetLayerStartIndices();
+            GetWeightStartIndices();
+            AllocateMemory(allocator);
         }
 
-        public void GetArchitecture(SpecificationStruct spec)
+        public readonly void GetArchitecture()
         {
-            List<ArchitectureStruct> architectures = spec.architectures;
+            List<ArchitectureStruct> architectures = modelspec.Architecture;
             foreach (ArchitectureStruct architecture in architectures)
             {
-                if (architecture.name == this.name)
+                if (architecture.SubModelName == name)
                 {
                     List<LayerStruct> Layers = architecture.Layers;
                     foreach (LayerStruct layer in Layers)
                     {
-                        this.layerSizes.Add(layer.size);
-                        this.layerTypes.Add(layer.type);
+                        layerSizes.Add(layer.Size);
+                        layerTypes.Add(layer.Type);
                     }
                     break;
                 }
             }
         }
 
-        public
+        public void AllocateMemory(Allocator allocator = Allocator.Persistent)
+        {
+            int totalNodes = layerSizes.Sum();
+            int numWeights = weightSizes.Sum();
+
+            weights = new NativeArray<float>(numWeights, allocator);
+            biases = new NativeArray<float>(totalNodes, allocator);
+            preActivations = new NativeArray<float>(totalNodes, allocator);
+            activations = new NativeArray<float>(totalNodes, allocator);
+            layerGrads = new NativeArray<float>(totalNodes, allocator);
+            weightGrads = new NativeArray<float>(numWeights, allocator);
+            biasGrads = new NativeArray<float>(totalNodes, allocator);
+        }
+
+        public void GetLayerStartIndices()
+        {
+            layerStartIndices = new List<int>();
+            int startIndex = 0;
+            foreach (int size in layerSizes)
+            {
+                layerStartIndices.Add(startIndex);
+                startIndex += size;
+            }
+        }
+
+        public void GetWeightStartIndices()
+        {
+            weightStartIndices = new List<int>();
+            int startIndex = 0;
+            foreach (int size in weightSizes)
+            {
+                weightStartIndices.Add(startIndex);
+                startIndex += size;
+            }
+        }
+
+        public void GetWeightSizes()
+        {
+            weightSizes = new List<int>();
+            for (int i = 0; i < layerSizes.Count - 1; i++)
+            {
+                weightSizes.Add(layerSizes[i] * layerSizes[i + 1]);
+            }
+        }
 
         public void Dispose()
         {

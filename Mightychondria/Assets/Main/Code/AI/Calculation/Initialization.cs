@@ -6,33 +6,35 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.UIElements;
 using Unity.Collections;
+using Assets.Main.Code.AI.Controller;
 
-namespace AI.Calculation
+namespace Assets.Main.Code.AI.Calculation
 {
     public static class Initialization
     {
-        public static void InitializeMLP(ref mlpInstance mlp, float stdDev = 0.1f)
+        public static void InitializeMLP() // ref SubModel mlp, float stdDev = 0.1f)
         {
-            GaussianInitialization(ref mlp, stdDev);
+            // GaussianInitialization(ref mlp, stdDev);
         }
 
-        public static void XavierInitialization(ref mlpInstance mlp)
+        public static void XavierInitialization() // ref SubModel mlp)
         {
-            // Implementation for Xavier initialization
+            // TODO: Implementation for Xavier initialization
         }
 
-        public static void GaussianInitialization(ref mlpInstance mlp, float stdDev = 0.1f)
+        public static void GaussianInitialization() //ref SubModel mlp, float stdDev = 0.1f)
         {
-            // Could be parallelized
-            for (int i = 0; i < mlp.numWeights; i++)
-            {
-                mlp.weights[i] = RandomGaussian(0f, stdDev);
-            }
+            // TODO:
+            // // Could be parallelized
+            // for (int i = 0; i < mlp.numWeights; i++)
+            // {
+            //     mlp.weights[i] = RandomGaussian(0f, stdDev);
+            // }
         }
 
-        public static void HeInitialization(ref mlpInstance mlp)
+        public static void HeInitialization() // ref SubModel mlp)
         {
-            // Implementation for He initialization
+            // TODO: Implementation for He initialization
         }
 
         /// <summary>

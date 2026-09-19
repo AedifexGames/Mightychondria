@@ -12,8 +12,9 @@ using static UnityEngine.Rendering.VirtualTexturing.Debugging;
 using ReadOnlyAttribute = Unity.Collections.ReadOnlyAttribute;
 using System.Collections.Generic;
 using NUnit.Framework.Constraints;
+using Assets.Main.Code.AI.Controller;
 
-namespace AI.Calculation
+namespace Assets.Main.Code.AI.Calculation
 {
     public static class Common
     {
@@ -175,50 +176,5 @@ namespace AI.Calculation
                 AN[i] = sum + B[i]; // add bias after multiplication
             }
         }
-
-        #region Helpers
-
-        private static (int start, int length) NodeBlock(int i, mlpInstance mlp)
-        {
-            if (i < 0 || i > mlp.numLayers)
-            {
-                Debug.LogError("[ERROR] NodeBlock index out of range.");
-                return (-1, -1);
-            }
-            if (i == mlp.numLayers) return (mlp.numLayers * mlp.numNodes, mlp.numOutputs);
-            return (i * mlp.numNodes, mlp.numNodes);
-        }
-
-        private static (int start, int length) FeedIntoBlock(int i, mlpInstance mlp)
-        {
-            if (i < 0 || i > mlp.numLayers - 1)
-            {
-                Debug.LogError("[ERROR] FeedIntoBlock index out of range. If you meant the output weights, use OutputBlock().");
-                return (-1, -1);
-            }
-            if (i == 0) return (0, mlp.numInputs * mlp.numNodes);
-            return (mlp.numInputs * mlp.numNodes + (i - 1) * mlp.numNodes * mlp.numNodes, mlp.numNodes * mlp.numNodes);
-        }
-
-        private static (int start, int length) OutputBlock(mlpInstance mlp)
-        {
-            int start = mlp.numWeights - (mlp.numOutputs * mlp.numNodes);
-            int length = mlp.numOutputs * mlp.numNodes;
-            return (start, length);
-        }
-
-        private static string PrintNativeSlice<T>(NativeSlice<T> slice) where T : struct
-        {
-            string output = "[";
-            for (int i = 0; i < slice.Length; i++)
-            {
-                output += slice[i].ToString();
-                if (i < slice.Length - 1) output += ", ";
-            }
-            output += "]";
-            return output;
-        }
-
-        #endregion
     }
 }
