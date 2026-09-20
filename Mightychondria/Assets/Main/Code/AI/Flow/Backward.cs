@@ -1,9 +1,9 @@
 using Assets.Main.Code.AI.Controller;
 using UnityEngine;
 
-namespace Assets.Main.Code.AI.Flow
+namespace Assets.Main.Code.AI.Controller
 {
-    public static class Backward
+    public partial struct SubModel
     {
         // TODO: Overhaul
 

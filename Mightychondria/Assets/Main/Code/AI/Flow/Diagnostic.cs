@@ -1,9 +1,9 @@
 using Assets.Main.Code.AI.Controller;
 using UnityEngine;
 
-namespace Assets.Main.Code.AI.Flow
+namespace Assets.Main.Code.AI.Controller
 {
-    public static class Diagnostic
+    public partial struct SubModel
     {
         public static void PrintModelInfo(SubModel model)
         {

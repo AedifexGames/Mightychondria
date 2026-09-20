@@ -11,126 +11,73 @@ using UnityEngine.UIElements;
 using Unity.Collections;
 using Assets.Main.Code.AI.Controller.Customization;
 
+
 namespace Assets.Main.Code.AI.Controller
 {
-    public struct SubModel : System.IDisposable
+    public static class Instantiation
     {
-        [SerializeField] private readonly ModelSpecAsset modelspec;
-
-        public string name;
-        public List<int> layerSizes;
-        public List<int> layerStartIndices;
-        public List<int> weightSizes;
-        public List<int> weightStartIndices;
-        public List<string> layerTypes;
-
-        // Unity unmanaged arrays for high-performance & no garbage collection
-        public NativeArray<float> weights;
-        public NativeArray<float> biases;
-        public NativeArray<float> preActivations;
-        public NativeArray<float> activations;
-        public NativeArray<float> layerGrads;
-        public NativeArray<float> weightGrads;
-        public NativeArray<float> biasGrads;
-
-        public SubModel(ModelSpecAsset spec, Allocator allocator = Allocator.Persistent)
-        {
-            modelspec = spec;
-            name = modelspec.name;
-            layerSizes 
-                = layerStartIndices 
-                = weightSizes 
-                = weightStartIndices 
-                = new();
-            layerTypes = new();
-            weights 
-                = biases 
-                = preActivations 
-                = activations 
-                = layerGrads 
-                = weightGrads 
-                = biasGrads 
-                = new();
-            GetArchitecture();
-            GetWeightSizes();
-            GetLayerStartIndices();
-            GetWeightStartIndices();
-            AllocateMemory(allocator);
-        }
-
-        public readonly void GetArchitecture()
+        public static void GetArchitecture(ref SubModel model, ModelSpecAsset modelspec)
         {
             List<ArchitectureStruct> architectures = modelspec.Architecture;
             foreach (ArchitectureStruct architecture in architectures)
             {
-                if (architecture.SubModelName == name)
+                if (architecture.SubModelName == model.name)
                 {
                     List<LayerStruct> Layers = architecture.Layers;
                     foreach (LayerStruct layer in Layers)
                     {
-                        layerSizes.Add(layer.Size);
-                        layerTypes.Add(layer.Type);
+                        model.layerSizes.Add(layer.Size);
+                        model.layerTypes.Add(layer.Type);
+                        model.layerActivations.Add(layer.Activation);
                     }
                     break;
                 }
             }
         }
 
-        public void AllocateMemory(Allocator allocator = Allocator.Persistent)
+        public static void AllocateMemory(ref SubModel model, Allocator allocator = Allocator.Persistent)
         {
-            int totalNodes = layerSizes.Sum();
-            int numWeights = weightSizes.Sum();
+            int totalNodes = model.layerSizes.Sum();
+            int numWeights = model.weightSizes.Sum();
 
-            weights = new NativeArray<float>(numWeights, allocator);
-            biases = new NativeArray<float>(totalNodes, allocator);
-            preActivations = new NativeArray<float>(totalNodes, allocator);
-            activations = new NativeArray<float>(totalNodes, allocator);
-            layerGrads = new NativeArray<float>(totalNodes, allocator);
-            weightGrads = new NativeArray<float>(numWeights, allocator);
-            biasGrads = new NativeArray<float>(totalNodes, allocator);
+            model.weights = new NativeArray<float>(numWeights, allocator);
+            model.biases = new NativeArray<float>(totalNodes, allocator);
+            model.preActivations = new NativeArray<float>(totalNodes, allocator);
+            model.activations = new NativeArray<float>(totalNodes, allocator);
+            model.layerGrads = new NativeArray<float>(totalNodes, allocator);
+            model.weightGrads = new NativeArray<float>(numWeights, allocator);
+            model.biasGrads = new NativeArray<float>(totalNodes, allocator);
         }
 
-        public void GetLayerStartIndices()
+        public static void GetLayerStartIndices(ref SubModel model)
         {
-            layerStartIndices = new List<int>();
+            model.layerStartIndices = new List<int>();
             int startIndex = 0;
-            foreach (int size in layerSizes)
+            foreach (int size in model.layerSizes)
             {
-                layerStartIndices.Add(startIndex);
+                model.layerStartIndices.Add(startIndex);
                 startIndex += size;
             }
         }
 
-        public void GetWeightStartIndices()
+        public static void GetWeightStartIndices(ref SubModel model)
         {
-            weightStartIndices = new List<int>();
+            model.weightStartIndices = new List<int>();
             int startIndex = 0;
-            foreach (int size in weightSizes)
+            foreach (int size in model.weightSizes)
             {
-                weightStartIndices.Add(startIndex);
+                model.weightStartIndices.Add(startIndex);
                 startIndex += size;
             }
         }
 
-        public void GetWeightSizes()
+        public static void GetWeightSizes(ref SubModel model)
         {
-            weightSizes = new List<int>();
-            for (int i = 0; i < layerSizes.Count - 1; i++)
+            model.weightSizes = new List<int>();
+            for (int i = 0; i < model.layerSizes.Count - 1; i++)
             {
-                weightSizes.Add(layerSizes[i] * layerSizes[i + 1]);
+                model.weightSizes.Add(model.layerSizes[i] * model.layerSizes[i + 1]);
             }
-        }
-
-        public void Dispose()
-        {
-            // TODO: add logic to call approprate Saving functions before disposal.
-            if (weights.IsCreated) weights.Dispose();
-            if (biases.IsCreated) biases.Dispose();
-            if (preActivations.IsCreated) preActivations.Dispose();
-            if (activations.IsCreated) activations.Dispose();
-            if (layerGrads.IsCreated) layerGrads.Dispose();
-            if (weightGrads.IsCreated) weightGrads.Dispose();
-            if (biasGrads.IsCreated) biasGrads.Dispose();
         }
     }
 }

@@ -16,7 +16,7 @@ using Assets.Main.Code.AI.Controller;
 
 namespace Assets.Main.Code.AI.Calculation
 {
-    public static class Common
+    public static partial class Common
     {
 
         /// <summary>

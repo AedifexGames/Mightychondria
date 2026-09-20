@@ -39,6 +39,7 @@ namespace Assets.Main.Code.AI.Controller.Customization
     {
         public string Type;
         public int Size;
+        public string Activation;
     }
 
     [Serializable]
