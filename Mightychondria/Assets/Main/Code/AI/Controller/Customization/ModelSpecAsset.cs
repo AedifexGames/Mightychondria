@@ -27,10 +27,11 @@ namespace Assets.Main.Code.AI.Controller.Customization
     [Serializable]
     public struct HyperParametersStruct
     {
+        public string SubModelName;
         public float LearningRate;
         public int BatchSize;
         public int Epochs;
-        public float Loss;
+        public string LossType;
         public string Optimizer;
     }
 

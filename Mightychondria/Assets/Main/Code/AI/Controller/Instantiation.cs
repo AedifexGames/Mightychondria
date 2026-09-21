@@ -35,6 +35,23 @@ namespace Assets.Main.Code.AI.Controller
             }
         }
 
+        public static void GetHyperParameters(ref SubModel model, ModelSpecAsset modelspec)
+        {
+            List<HyperParametersStruct> hyperParameterSets = modelspec.HyperParameters;
+            foreach (HyperParametersStruct hyperParameterSet in hyperParameterSets)
+            {
+                if (hyperParameterSet.SubModelName == model.name)
+                {
+                    model.learningRate = hyperParameterSet.LearningRate;
+                    model.batchSize = hyperParameterSet.BatchSize;
+                    model.epochs = hyperParameterSet.Epochs;
+                    model.lossType = hyperParameterSet.LossType;
+                    model.optimizer = hyperParameterSet.Optimizer;
+                    break;
+                }
+            }
+        }
+
         public static void AllocateMemory(ref SubModel model, Allocator allocator = Allocator.Persistent)
         {
             int totalNodes = model.layerSizes.Sum();
@@ -44,7 +61,8 @@ namespace Assets.Main.Code.AI.Controller
             model.biases = new NativeArray<float>(totalNodes, allocator);
             model.preActivations = new NativeArray<float>(totalNodes, allocator);
             model.activations = new NativeArray<float>(totalNodes, allocator);
-            model.layerGrads = new NativeArray<float>(totalNodes, allocator);
+            model.activationGrads = new NativeArray<float>(totalNodes, allocator);
+            model.preActivationGrads = new NativeArray<float>(totalNodes, allocator);
             model.weightGrads = new NativeArray<float>(numWeights, allocator);
             model.biasGrads = new NativeArray<float>(totalNodes, allocator);
         }
@@ -74,7 +92,7 @@ namespace Assets.Main.Code.AI.Controller
         public static void GetWeightSizes(ref SubModel model)
         {
             model.weightSizes = new List<int>();
-            for (int i = 0; i < model.layerSizes.Count - 1; i++)
+            for (int i = 0; i < model.layerSizes.Count() - 1; i++)
             {
                 model.weightSizes.Add(model.layerSizes[i] * model.layerSizes[i + 1]);
             }

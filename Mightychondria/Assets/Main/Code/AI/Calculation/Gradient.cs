@@ -19,7 +19,7 @@ namespace Assets.Main.Code.AI.Calculation
         // FloatMode.Fast allows operation reording, fused multipl-add (FMA), and disables strict IEEE compliance
         // FloatPrecision.Low uses lower precision where possible with faster math
         [BurstCompile(FloatMode = FloatMode.Fast, FloatPrecision = FloatPrecision.Low)]
-        public struct LayerGradJob : IJobParallelFor
+        public struct LayerActivationGradJob : IJobParallelFor
         {
             [ReadOnly] public NativeSlice<float> W; // NxM
             [ReadOnly] public NativeSlice<float> dNextLayer; // Nx1
@@ -48,10 +48,10 @@ namespace Assets.Main.Code.AI.Calculation
         // FloatMode.Fast allows operation reording, fused multipl-add (FMA), and disables strict IEEE compliance
         // FloatPrecision.Low uses lower precision where possible with faster math
         [BurstCompile(FloatMode = FloatMode.Fast, FloatPrecision = FloatPrecision.Low)]
-        public struct WeightGradJob : IJobParallelFor
+        public struct LayerWeightsGradJob : IJobParallelFor
         {
-            [ReadOnly] public NativeSlice<float> dNextLayer; // derivative of the next layer
-            [ReadOnly] public NativeSlice<float> preActivationsT; // activations from the previous layer
+            [ReadOnly] public NativeSlice<float> dNextPreActivations; // derivative of the next layer
+            [ReadOnly] public NativeSlice<float> prevActivationsT; // activations from the previous layer
             [WriteOnly] public NativeSlice<float> dWeights; // output array for weight gradients
             public int colsW;
             public void Execute(int i)
@@ -59,7 +59,7 @@ namespace Assets.Main.Code.AI.Calculation
                 // index = row * colsW + col
                 int row = i / colsW;
                 int col = i % colsW;
-                dWeights[i] = dNextLayer[row] * preActivationsT[col];
+                dWeights[i] = dNextPreActivations[row] * prevActivationsT[col];
             }
         }
 
@@ -72,13 +72,13 @@ namespace Assets.Main.Code.AI.Calculation
         // FloatMode.Fast allows operation reording, fused multipl-add (FMA), and disables strict IEEE compliance
         // FloatPrecision.Low uses lower precision where possible with faster math
         [BurstCompile(FloatMode = FloatMode.Fast, FloatPrecision = FloatPrecision.Low)]
-        public struct BiasGradJob : IJobParallelFor
+        public struct LayerBiasesGradJob : IJobParallelFor
         {
-            [ReadOnly] public NativeSlice<float> dNextLayer; // derivative of the next layer
+            [ReadOnly] public NativeSlice<float> dPreActivations; // derivative of the layer pre-activations
             [WriteOnly] public NativeSlice<float> dBias; // output array for bias gradients
             public void Execute(int i)
             {
-                dBias[i] = dNextLayer[i];
+                dBias[i] = dPreActivations[i];
             }
         }
 
@@ -96,13 +96,13 @@ namespace Assets.Main.Code.AI.Calculation
         [BurstCompile(FloatMode = FloatMode.Fast, FloatPrecision = FloatPrecision.Low)]
         public struct ReLUGradJob : IJobParallelFor
         {
-            [ReadOnly] public NativeSlice<float> dIn; // MxK
+            [ReadOnly] public NativeSlice<float> dActivation; // MxK
             [ReadOnly] public NativeSlice<float> preActivation; // MxK
             [NativeDisableContainerSafetyRestriction]
-            [WriteOnly] public NativeSlice<float> dOut;
+            [WriteOnly] public NativeSlice<float> dPreActivation;
             public void Execute(int i)
             {
-                dOut[i] = (preActivation[i] > 0f) ? dIn[i] : 0f; // Derivative is 1 for positive inputs, 0 for negative inputs
+                dPreActivation[i] = (preActivation[i] > 0f) ? dActivation[i] : 0f; // Derivative is 1 for positive inputs, 0 for negative inputs
             }
         }
 
@@ -112,14 +112,34 @@ namespace Assets.Main.Code.AI.Calculation
         [BurstCompile(FloatMode = FloatMode.Fast, FloatPrecision = FloatPrecision.Low)]
         public struct TanhGradJob : IJobParallelFor
         {
-            [ReadOnly] public NativeSlice<float> dIn; // MxK
+            [ReadOnly] public NativeSlice<float> dActivation; // MxK
             [ReadOnly] public NativeSlice<float> preActivation; // MxK
             [NativeDisableContainerSafetyRestriction]
-            [WriteOnly] public NativeSlice<float> dOut;
+            [WriteOnly] public NativeSlice<float> dPreActivation;
             public void Execute(int i)
             {
                 float t = (float)Math.Tanh(preActivation[i]); // Compute tanh of pre-activation
-                dOut[i] = dIn[i] * (1f - t * t); // d/dx[tanh(x)] = 1 - tanh(x)^2
+                dPreActivation[i] = dActivation[i] * (1f - t * t); // d/dx[tanh(x)] = 1 - tanh(x)^2
+            }
+        }
+
+
+        [BurstCompile(FloatMode = FloatMode.Fast, FloatPrecision = FloatPrecision.Low)]
+        public struct SoftmaxGradJob : IJobParallelFor
+        {
+            [ReadOnly] public NativeSlice<float> dActivation; // MxK
+            [ReadOnly] public NativeSlice<float> softmaxActivation; // MxK
+            [NativeDisableContainerSafetyRestriction]
+            [WriteOnly] public NativeSlice<float> dPreActivation;
+            public int length;
+            public void Execute(int j)
+            {
+                float sum = 0f;
+                for (int i = 0; i < length; i++)
+                {
+                    sum += dActivation[i] * softmaxActivation[i];
+                }
+                dPreActivation[j] = softmaxActivation[j] * (dActivation[j] - sum);
             }
         }
 
@@ -137,14 +157,14 @@ namespace Assets.Main.Code.AI.Calculation
         public struct MSEGradJob : IJobParallelFor
         {
             // These can be changed to arrays in order to implement batching
-            [ReadOnly] public NativeSlice<float> predicted; // Mx1
-            [ReadOnly] public NativeArray<float> actual; // Mx1
+            [ReadOnly] public NativeSlice<float> estimates; // Mx1
+            [ReadOnly] public NativeSlice<float> targets; // Mx1
             [WriteOnly] public NativeSlice<float> gradients; // Mx1
             public int length;
             public void Execute(int i)
             {
-                float invN = 1f / length; // Precompute 1/N for efficiency
-                gradients[i] = 2f * invN * (predicted[i] - actual[i]); // Compute gradient for each output
+                float invN = 1f / length; 
+                gradients[i] = 2f * invN * (estimates[i] - targets[i]); // Compute gradient for each output
             }
         }
 
@@ -158,11 +178,11 @@ namespace Assets.Main.Code.AI.Calculation
         public struct CrossEntropyGradJob : IJobParallelFor
         {
             [ReadOnly] public NativeSlice<float> softmaxOut; // Mx1
-            [ReadOnly] public NativeSlice<float> actual; // Mx1
+            [ReadOnly] public NativeSlice<float> targets; // Mx1
             [WriteOnly] public NativeSlice<float> gradients; // Mx1
             public void Execute(int i)
             {
-                gradients[i] = softmaxOut[i] - actual[i]; // Compute gradient for each output
+                gradients[i] = softmaxOut[i] - targets[i]; // Compute gradient for each output
             }
         }
 
@@ -177,13 +197,11 @@ namespace Assets.Main.Code.AI.Calculation
         public struct ScaledoutputGradJob : IJobParallelFor
         {
             [ReadOnly] public NativeSlice<float> scalarReward; // 1x1
-            [ReadOnly] public NativeSlice<float> predicted; // Mx1
+            [ReadOnly] public NativeSlice<float> estimates; // Mx1
             [WriteOnly] public NativeSlice<float> gradients; // Mx1
             public void Execute(int i)
             {
-                float t = predicted[i];
-                gradients[i] = -scalarReward[0] * t * (1f - t * t); // include d(tanh)/dx
-                // gradients[i] = -scalarReward[0] * predicted[i]
+                gradients[i] = -scalarReward[0] * estimates[i];
             }
         }
 

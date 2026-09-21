@@ -16,12 +16,12 @@ namespace Assets.Main.Code.AI.Controller
             for (int i = 0; i < layerSizes[0]; i++) { activations[i] = inputs[i]; }
         }
 
-        public readonly NativeSlice<float> Output()
+        public readonly NativeSlice<float> Output(int lastIndex=1)
         {
-            return new NativeSlice<float>(activations, layerStartIndices[-1], layerSizes[-1]);
+            return new NativeSlice<float>(activations, layerStartIndices[^lastIndex], layerSizes[^lastIndex]);
         }
 
-        public NativeSlice<float> ForwardPass(
+        public void ForwardPass(
             NativeArray<float> inputs
             )
         {
@@ -56,7 +56,6 @@ namespace Assets.Main.Code.AI.Controller
                 }
                 layerIndex++;
             }
-            return Output();
         }
     }
 }

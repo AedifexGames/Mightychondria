@@ -9,8 +9,17 @@ namespace Assets.Main.Code.AI.Controller
     public partial struct SubModel : System.IDisposable
     {
         [SerializeField] private readonly ModelSpecAsset modelspec;
-
+        
         public string name;
+        
+        // Hyper Parameters
+        public float learningRate;
+        public int batchSize; // num examples per update
+        public int epochs;
+        public string lossType;
+        public string optimizer;
+       
+        // Layer Information
         public List<int> layerSizes;
         public List<int> layerStartIndices;
         public List<int> weightSizes;
@@ -23,7 +32,8 @@ namespace Assets.Main.Code.AI.Controller
         public NativeArray<float> biases;
         public NativeArray<float> preActivations;
         public NativeArray<float> activations;
-        public NativeArray<float> layerGrads;
+        public NativeArray<float> activationGrads;
+        public NativeArray<float> preActivationGrads;
         public NativeArray<float> weightGrads;
         public NativeArray<float> biasGrads;
 
@@ -31,6 +41,8 @@ namespace Assets.Main.Code.AI.Controller
         {
             modelspec = spec;
             name = modelspec.name;
+            learningRate = batchSize = epochs = 0;
+            lossType = optimizer = "";
             layerSizes 
                 = layerStartIndices 
                 = weightSizes 
@@ -43,7 +55,8 @@ namespace Assets.Main.Code.AI.Controller
                 = biases 
                 = preActivations 
                 = activations 
-                = layerGrads 
+                = activationGrads 
+                = preActivationGrads
                 = weightGrads 
                 = biasGrads 
                 = new();
@@ -61,7 +74,8 @@ namespace Assets.Main.Code.AI.Controller
             if (biases.IsCreated) biases.Dispose();
             if (preActivations.IsCreated) preActivations.Dispose();
             if (activations.IsCreated) activations.Dispose();
-            if (layerGrads.IsCreated) layerGrads.Dispose();
+            if (activationGrads.IsCreated) activationGrads.Dispose();
+            if (preActivationGrads.IsCreated) preActivationGrads.Dispose();
             if (weightGrads.IsCreated) weightGrads.Dispose();
             if (biasGrads.IsCreated) biasGrads.Dispose();
         }
