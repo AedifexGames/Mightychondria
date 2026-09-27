@@ -47,6 +47,7 @@ namespace Assets.Main.Code.AI.Controller
                     model.epochs = hyperParameterSet.Epochs;
                     model.lossType = hyperParameterSet.LossType;
                     model.optimizer = hyperParameterSet.Optimizer;
+                    model.optimizerArgs = hyperParameterSet.optimizerArgs;
                     break;
                 }
             }

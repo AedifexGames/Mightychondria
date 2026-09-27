@@ -45,7 +45,7 @@ namespace Assets.Main.Code.AI.Controller
                 switch (layer.Current.ToLower()) {
                     case "linear":
                         Common.CalcLayerWeightGrads(ref this, layerIndex);
-                        Common.CalcLayerBiasGrads(ref this, layerIndex);
+                        if (layerIndex > 0) {Common.CalcLayerBiasGrads(ref this, layerIndex);}
                         break;
                     case "head":
                         break;

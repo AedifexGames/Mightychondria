@@ -33,6 +33,7 @@ namespace Assets.Main.Code.AI.Controller.Customization
         public int Epochs;
         public string LossType;
         public string Optimizer;
+        public List<float> optimizerArgs;
     }
 
     [Serializable]

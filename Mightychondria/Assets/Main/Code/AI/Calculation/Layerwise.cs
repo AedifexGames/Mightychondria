@@ -21,6 +21,8 @@ namespace Assets.Main.Code.AI.Calculation
             };
         }
 
+        #region Inference
+
         public static void CalcLayerPreactivations(ref SubModel model, int layerIndex)
         {
             MatMulVecAddVecJob matMulAddJob = new()
@@ -91,6 +93,10 @@ namespace Assets.Main.Code.AI.Calculation
             JobHandle handle = activationJob.Schedule();
             handle.Complete();
         }
+
+        #endregion
+
+        #region Back Propagation
 
         public static void CalcLossGrads(ref SubModel model, NativeSlice<float> targets)
         {
@@ -264,5 +270,43 @@ namespace Assets.Main.Code.AI.Calculation
             JobHandle handle = lossJob.Schedule(numOutputItems, CalcBatchCount(numOutputItems));
             handle.Complete();
         }
+
+        #endregion
+
+        #region Optimization
+
+        public static void SGDBiasUpdate(ref SubModel model, int layerIndex)
+        {
+            if (model.optimizerArgs.Count() != 1) {Debug.LogWarning("[WARNING] Missing gradmax argument for SGD update. Disabling clamping.");}
+            Optimizers.SGDUpdateJob updateJob = new()
+            {
+                param = new NativeSlice<float>(model.biases, model.layerStartIndices[layerIndex], model.layerSizes[layerIndex]),
+                grads = new NativeSlice<float>(model.biasGrads, model.layerStartIndices[layerIndex], model.layerSizes[layerIndex]),
+                lr = model.learningRate,
+                gradmax = (model.optimizerArgs.Count() > 0) ? model.optimizerArgs[0] : 0
+            };
+
+            int numOutputItems = model.layerSizes[layerIndex];
+            JobHandle handle = updateJob.Schedule(numOutputItems, CalcBatchCount(numOutputItems));
+            handle.Complete();
+        }
+
+        public static void SGDWeightsUpdate(ref SubModel model, int layerIndex)
+        {
+            if (model.optimizerArgs.Count() != 1) {Debug.LogWarning("[WARNING] Missing gradmax argument for SGD update. Disabling clamping.");}
+            Optimizers.SGDUpdateJob updateJob = new()
+            {
+                param = new NativeSlice<float>(model.weights, model.weightStartIndices[layerIndex], model.weightSizes[layerIndex]),
+                grads = new NativeSlice<float>(model.weightGrads, model.weightStartIndices[layerIndex], model.weightSizes[layerIndex]),
+                lr = model.learningRate,
+                gradmax = (model.optimizerArgs.Count() > 0) ? model.optimizerArgs[0] : 0
+            };
+
+            int numOutputItems = model.weightSizes[layerIndex];
+            JobHandle handle = updateJob.Schedule(numOutputItems, CalcBatchCount(numOutputItems));
+            handle.Complete();
+        }
+
+        #endregion
     }
 }

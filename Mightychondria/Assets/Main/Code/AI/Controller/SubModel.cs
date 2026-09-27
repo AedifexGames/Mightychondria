@@ -8,9 +8,9 @@ namespace Assets.Main.Code.AI.Controller
 {
     public partial struct SubModel : System.IDisposable
     {
-        [SerializeField] private readonly ModelSpecAsset modelspec;
-        
         public string name;
+        public string version;
+        public string description;
         
         // Hyper Parameters
         public float learningRate;
@@ -18,6 +18,7 @@ namespace Assets.Main.Code.AI.Controller
         public int epochs;
         public string lossType;
         public string optimizer;
+        public List<float> optimizerArgs;
        
         // Layer Information
         public List<int> layerSizes;
@@ -39,10 +40,12 @@ namespace Assets.Main.Code.AI.Controller
 
         public SubModel(ModelSpecAsset spec, Allocator allocator = Allocator.Persistent)
         {
-            modelspec = spec;
-            name = modelspec.name;
+            name = spec.Versioning.Name;
+            version = spec.Versioning.Value;
+            description = spec.Versioning.ExperimentDescription;
             learningRate = batchSize = epochs = 0;
             lossType = optimizer = "";
+            optimizerArgs = new();
             layerSizes 
                 = layerStartIndices 
                 = weightSizes 
@@ -61,6 +64,7 @@ namespace Assets.Main.Code.AI.Controller
                 = biasGrads 
                 = new();
             Instantiation.GetArchitecture(ref this, spec);
+            Instantiation.GetHyperParameters(ref this, spec);
             Instantiation.GetWeightSizes(ref this);
             Instantiation.GetLayerStartIndices(ref this);
             Instantiation.GetWeightStartIndices(ref this);
