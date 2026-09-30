@@ -9,7 +9,7 @@ using System.Collections.Generic;
 using UnityEngine.Rendering;
 using UnityEngine.UIElements;
 using Unity.Collections;
-using Assets.Main.Code.AI.Controller.Customization;
+using Assets.Main.Code.AI.Customization;
 
 
 namespace Assets.Main.Code.AI.Controller
@@ -35,7 +35,7 @@ namespace Assets.Main.Code.AI.Controller
             }
         }
 
-        public static void GetHyperParameters(ref SubModel model, ModelSpecAsset modelspec)
+        public static void GetHyperParameters(ref SubModel model, Customization.ModelSpecAsset modelspec)
         {
             List<HyperParametersStruct> hyperParameterSets = modelspec.HyperParameters;
             foreach (HyperParametersStruct hyperParameterSet in hyperParameterSets)

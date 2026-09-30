@@ -1,7 +1,7 @@
 using UnityEngine;
 using System;
 using Unity.Collections;
-using Assets.Main.Code.AI.Controller.Customization;
+using Assets.Main.Code.AI.Customization;
 using System.Collections.Generic;
 
 namespace Assets.Main.Code.AI.Controller
@@ -38,7 +38,7 @@ namespace Assets.Main.Code.AI.Controller
         public NativeArray<float> weightGrads;
         public NativeArray<float> biasGrads;
 
-        public SubModel(ModelSpecAsset spec, Allocator allocator = Allocator.Persistent)
+        public SubModel(Customization.ModelSpecAsset spec, Allocator allocator = Allocator.Persistent)
         {
             name = spec.Versioning.Name;
             version = spec.Versioning.Value;

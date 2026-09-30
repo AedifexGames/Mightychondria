@@ -42,16 +42,16 @@ namespace Assets.Main.Code.AI.Controller
                 }
                 switch (activation.Current.ToLower()){
                     case "relu":
-                        Common.CalcReLUActivations(ref this, layerIndex);
+                        Common.CalcReLUActivations(ref this, layerIndex + 1);
                         break;
                     case "tanh":
-                        Common.CalcTanhActivations(ref this, layerIndex);
+                        Common.CalcTanhActivations(ref this, layerIndex + 1);
                         break;
                     case "softmax":
-                        Common.CalcSoftmaxHead(ref this, layerIndex, 0.1f);
+                        Common.CalcSoftmaxHead(ref this, layerIndex + 1, 0.1f);
                         break;
                     case "bernoulli":
-                        Common.CalcBernoulliHead(ref this, layerIndex);
+                        Common.CalcBernoulliHead(ref this, layerIndex + 1);
                         break;
                 }
                 layerIndex++;

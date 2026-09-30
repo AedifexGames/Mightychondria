@@ -4,7 +4,7 @@ using System.IO;
 using System.Collections.Generic;
 using UnityEditor.ShaderGraph.Serialization;
 
-namespace Assets.Main.Code.AI.Controller.Customization
+namespace Assets.Main.Code.AI.Customization
 {
     [CreateAssetMenu(fileName = "NewModelSpec", menuName = "AI Model Specification", order = 0)]
     public class ModelSpecAsset : ScriptableObject 

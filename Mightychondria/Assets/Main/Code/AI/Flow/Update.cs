@@ -5,27 +5,41 @@ using Assets.Main.Code.AI.Calculation;
 
 namespace Assets.Main.Code.AI.Controller
 {
-    public static class Update
+    public partial struct SubModel
     {
         public delegate void BiasUpdate(ref SubModel model, int layerIndex);
         public delegate void WeightsUpdate(ref SubModel model, int layerIndex);
 
-        public static void UpdatePass(
-            ref SubModel model
-            )
+        public void UpdatePass()
         {
-            BiasUpdate OptimizeBiases = null;
-            WeightsUpdate OptimizeWeights = null;
+            WeightsUpdate OptimizeWeights;
+            BiasUpdate OptimizeBiases;
             
-            switch (model.optimizer.ToLower())
+            switch (optimizer.ToLower())
             {
                 case "sgd":
-                    OptimizeBiases = Common.SGDBiasUpdate;
                     OptimizeWeights = Common.SGDWeightsUpdate;
+                    OptimizeBiases = Common.SGDBiasUpdate;
                     break;
                 default:
                     Debug.LogError("[ERROR] Optimizer type mismatch. Defaulting to SGD.");
                     return;
+            }
+
+            int layerIndex = 0;
+            using var layer = layerTypes.GetEnumerator();
+            using var activation = layerActivations.GetEnumerator();
+            while (layer.MoveNext() && activation.MoveNext())
+            {
+                switch (layer.Current.ToLower()) {
+                    case "linear":
+                        OptimizeWeights(ref this, layerIndex);
+                        OptimizeBiases(ref this, layerIndex + 1);
+                        break;
+                    case "head":
+                        break;
+                }
+                layerIndex++;
             }
 
             // int H = mlp.numNodes;   
