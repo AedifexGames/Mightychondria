@@ -12,8 +12,13 @@ namespace Assets.Main.Code.AI.Observation
         // Define a struct to customizably store all environmental obervation values.
         public struct EnvironmentalObservations
         {
-            // Define all env observation values here
-            public Vector3 distanceToCoin;
+            public Vector3 velocity;
+            public Vector3 acceleration;
+            public Vector3 pathingHeuristic; 
+            public List<float>[5] powerupEmbedding;
+            public Mediator.ControllerOutput lastControllerOutput;
+            public float mass;
+            public List<float>[5] cooldowns;
         }
 
         public EnvironmentalObservations environmentalObservations;
