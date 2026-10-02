@@ -23,6 +23,8 @@ namespace Agents.Modules
         [SerializeField] protected float dashTime = 0.3f;
         [SerializeField] protected float dashCooldown = 1.5f;
         [SerializeField] protected bool dashReady = true;
+        
+        private float _dashTimeCache;
         #endregion
 
         #region Functions
@@ -31,7 +33,11 @@ namespace Agents.Modules
             //If the input is acceptable
             if (keys.Contains(input.ID))
             {
-                if (input.State == InputState.InactiveInitial && input.Value.x < dashUpperThreshold && dashReady) 
+                if (input.State == InputState.ActiveInitial)
+                {
+                    _dashTimeCache = Time.time;
+                }
+                else if (input.State == InputState.InactiveInitial && Time.time - _dashTimeCache < dashUpperThreshold && dashReady) 
                 {
                     //Add our dash force
                     rb.AddForce("Dash",

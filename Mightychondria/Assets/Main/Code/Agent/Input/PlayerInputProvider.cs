@@ -17,7 +17,6 @@ namespace Agents.Input
         /// </summary>
         private InputActionMap _gameplayActionMap;
         private PlayerInput _playerInput;
-        private float _dashTimeCache;
         #endregion
 
         #region Functions
@@ -59,7 +58,6 @@ namespace Agents.Input
                 moveAction.performed += OnMovePerformed;
                 moveAction.canceled += OnMoveCanceled;
                 dashAction.started += OnDashStarted;
-                dashAction.performed += OnDashPerformed;
                 dashAction.canceled += OnDashCanceled;
             }
         }
@@ -76,7 +74,6 @@ namespace Agents.Input
                 moveAction.performed -= OnMovePerformed;
                 moveAction.canceled -= OnMoveCanceled;
                 dashAction.started -= OnDashStarted;
-                dashAction.performed -= OnDashPerformed;
                 dashAction.canceled -= OnDashCanceled;
             }
         }
@@ -109,7 +106,6 @@ namespace Agents.Input
             FeedInput(new AgentInput("Dash",
                 InputState.ActiveInitial,
                 Vector2.zero));
-            _dashTimeCache = Time.time;
         }
 
         private void OnDashPerformed(InputAction.CallbackContext context)
@@ -123,7 +119,7 @@ namespace Agents.Input
         {
             FeedInput(new AgentInput("Dash",
                 InputState.InactiveInitial,
-                Vector2.one * (Time.time - _dashTimeCache)));
+                Vector2.zero));
         }
         #endregion
     }

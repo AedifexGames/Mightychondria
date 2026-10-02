@@ -1,130 +1,153 @@
-using System;
-using System.Collections;
-using System.Collections.Generic;
 //using Aedifex.Input;
+using Assets.Main.Code.AI.Controller;
+using Unity.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
+// using  Assets.Main.Code.AI.Controller;
 //using Candelum.Input;
 
 namespace Agents.Input
 {
     [RequireComponent(typeof(PlayerInput))]
-    public class PlayerInputProvider : InputProvider
+    public class AIInputProvider : InputProvider
     {
-        #region Variables
-        /// <summary>
-        /// Our player controls input actions object.
-        /// </summary>
-        private InputActionMap _gameplayActionMap;
-        private PlayerInput _playerInput;
-        private float _dashTimeCache;
-        #endregion
-
-        #region Functions
-
-        #region Event Functions
-        private void Awake()
-        {
-            InitializeInput();
-        }
-        private void OnEnable()
-        {
-            Subscribe();
-        }
-        private void OnDisable()
-        {
-            Unsubscribe();
-        }
-        #endregion
-
-        /// <summary>
-        /// Initialize our input provider with the player controls.
-        /// </summary>
-        private void InitializeInput()
-        {
-            _playerInput = GetComponent<PlayerInput>();
-            _gameplayActionMap = _playerInput.actions.FindActionMap("Gameplay");
-        }
-
-        private void Subscribe()
-        {
-            if (_gameplayActionMap == null) return;
-
-            //Movement
-            InputAction moveAction = _gameplayActionMap.FindAction("Move");
-            InputAction dashAction = _gameplayActionMap.FindAction("Dash");
-            if (moveAction != null)
-            {
-                moveAction.started += OnMoveStarted;
-                moveAction.performed += OnMovePerformed;
-                moveAction.canceled += OnMoveCanceled;
-                dashAction.started += OnDashStarted;
-                dashAction.performed += OnDashPerformed;
-                dashAction.canceled += OnDashCanceled;
-            }
-        }
-
-        private void Unsubscribe()
-        {
-            if (_gameplayActionMap == null) return;
-
-            InputAction moveAction = _gameplayActionMap.FindAction("Move");
-            InputAction dashAction = _gameplayActionMap.FindAction("Dash");
-            if (moveAction != null)
-            {
-                moveAction.started -= OnMoveStarted;
-                moveAction.performed -= OnMovePerformed;
-                moveAction.canceled -= OnMoveCanceled;
-                dashAction.started -= OnDashStarted;
-                dashAction.performed -= OnDashPerformed;
-                dashAction.canceled -= OnDashCanceled;
-            }
-        }
-        #endregion
 
         #region Input Callbacks
-        private void OnMoveStarted(InputAction.CallbackContext context)
+        private void OnMoveStarted(ref ControllerInput input)
         {
             FeedInput(new AgentInput("Movement",
                 InputState.ActiveInitial,
-                context.ReadValue<Vector2>()));
+                input.movement));
         }
 
-        private void OnMovePerformed(InputAction.CallbackContext context)
+        private void OnMovePerformed(ref ControllerInput input)
         {
             FeedInput(new AgentInput("Movement",
                 InputState.Active,
-                context.ReadValue<Vector2>()));
+                input.movement));
         }
 
-        private void OnMoveCanceled(InputAction.CallbackContext context)
+        private void OnMoveCanceled()
         {
             FeedInput(new AgentInput("Movement",
                 InputState.InactiveInitial,
                 Vector2.zero));
         }
 
-        private void OnDashStarted(InputAction.CallbackContext context)
+        private void OnDashStarted()
         {
             FeedInput(new AgentInput("Dash",
                 InputState.ActiveInitial,
                 Vector2.zero));
-            _dashTimeCache = Time.time;
         }
 
-        private void OnDashPerformed(InputAction.CallbackContext context)
+        private void OnDashPerformed()
         {
             FeedInput(new AgentInput("Dash",
                 InputState.Active,
                 Vector2.zero));
         }
 
-        private void OnDashCanceled(InputAction.CallbackContext context)
+        private void OnDashCanceled()
         {
             FeedInput(new AgentInput("Dash",
                 InputState.InactiveInitial,
-                Vector2.one * (Time.time - _dashTimeCache)));
+                Vector2.zero));
         }
+        #endregion
+
+        #region Mediator
+        
+        public struct ControllerInput
+        {
+            public Vector2 movement;
+            public bool buttonA;
+            public bool buttonB;
+        }
+
+        public struct ControllerDelta
+        {
+            public int movementDelta;
+            public int buttonADelta;
+            public int buttonBDelta;
+        }
+
+        // public struct EmbeddingOutput
+        // {
+        //     public Vector3 lastEmbeddingVector;
+        // }
+
+        public static ControllerInput GetControllerInput(ref SubModel model)
+        {
+            NativeSlice<float> lastLayer = model.Output();
+            switch (model.name)
+            {
+                case "SAC":
+                    return new ControllerInput
+                    {
+                        movement = new Vector2(
+                                lastLayer[0], 
+                                lastLayer[1]
+                            ).normalized // direction
+                            * ((lastLayer[2] > 0f) 
+                                ? Mathf.Abs(lastLayer[2]) // magnitude
+                                : 0f // negative means stop
+                            ),
+                        buttonA = lastLayer[2] > 0f, // positive means pressed, negative means not pressed
+                        buttonB = lastLayer[3] > 0f // positive means pressed, negative means not pressed
+                    };
+                default:
+                    Debug.LogError("[ERROR] Unknown model name: " + model.name);
+                    return new ControllerInput(); // Return a default value to satisfy the method's return type
+            }
+        }
+
+        public static ControllerDelta GetInputDelta(ref ControllerInput previous, ref ControllerInput current)
+        {
+            return new ControllerDelta
+            {
+                movementDelta = (current.movement == Vector2.zero) == (previous.movement == Vector2.zero)
+                    ? 0
+                    : current.movement == Vector2.zero 
+                        ? 1 
+                        : -1,
+                buttonADelta = (current.buttonA == previous.buttonA) 
+                    ? 0 // no change
+                    : previous.buttonA
+                        ? -1 // newly released
+                        : 1, // newly pressed
+                buttonBDelta = (current.buttonB == previous.buttonB) 
+                    ? 0 // no change
+                    : previous.buttonB
+                        ? -1 // newly released
+                        : 1 // newly pressed
+            };
+        }
+
+        public void InputControls(ref ControllerInput input, ref ControllerDelta delta)
+        {
+            // Example implementation for handling input controls
+            if (delta.movementDelta == 0)
+            { if (input.movement != Vector2.zero)
+                { OnMovePerformed(ref input); }
+            } else { if (delta.movementDelta != 0)
+                { if (delta.movementDelta == 1)
+                    { OnMoveStarted(ref input); }
+                } if (delta.movementDelta == -1)
+                    { OnMoveCanceled(); }
+            } if (delta.buttonADelta != 0)
+            { if (delta.buttonADelta == 1)
+                { OnDashStarted(); }
+              if (delta.buttonADelta == -1)
+                { OnDashCanceled(); }
+            } if (delta.buttonBDelta != 0)
+            { if (delta.buttonBDelta == 1)
+                { OnDashStarted(); }
+              if (delta.buttonBDelta == -1)
+                { OnDashCanceled(); }
+            }
+        }
+
         #endregion
     }
 }

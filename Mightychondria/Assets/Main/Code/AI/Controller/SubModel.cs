@@ -3,6 +3,7 @@ using System;
 using Unity.Collections;
 using Assets.Main.Code.AI.Customization;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Assets.Main.Code.AI.Controller
 {
@@ -82,6 +83,17 @@ namespace Assets.Main.Code.AI.Controller
             if (preActivationGrads.IsCreated) preActivationGrads.Dispose();
             if (weightGrads.IsCreated) weightGrads.Dispose();
             if (biasGrads.IsCreated) biasGrads.Dispose();
+        }
+
+        public void Input(NativeSlice<float> inputs)
+        {
+            if (inputs.Count() != layerSizes[0]) {UnityEngine.Debug.LogError("Input size mismatch"); return;}
+            for (int i = 0; i < layerSizes[0]; i++) { activations[i] = inputs[i]; }
+        }
+
+        public readonly NativeSlice<float> Output(int lastIndex=1)
+        {
+            return new NativeSlice<float>(activations, layerStartIndices[^lastIndex], layerSizes[^lastIndex]);
         }
     }
 }
