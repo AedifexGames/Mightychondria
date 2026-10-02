@@ -2,7 +2,7 @@ using Assets.Main.Code.AI.Controller;
 using Unity.Collections;
 using UnityEngine;
 
-namespace Assets.Main.Code.AI.Observation
+namespace Assets.Main.Code.AI.Controller
 {
     public static class Mediator
     {

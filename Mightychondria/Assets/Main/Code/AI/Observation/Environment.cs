@@ -4,12 +4,8 @@ using Assets.Main.Code.AI.Observation.Entity_Tracking;
 
 namespace Assets.Main.Code.AI.Observation
 {
-    public class EnvironmentInterface : MonoBehaviour
+    public static class EnvironmentInterface
     {
-        public Rigidbody player;
-        private float radius = 10f;
-        private float edgeCount = 16;
-
         public struct EnvironmentEdge
         {
             public float distance; // TODO: How to give a good representation of the local environment?
@@ -18,24 +14,24 @@ namespace Assets.Main.Code.AI.Observation
         }
 
         // Define a struct to customizably store all environmental obervation values.
-        public struct EnvironmentalObservations
+        public struct EnvironmentObservations
         {
             // public Vector3 pathingHeuristic; // TODO: Granular map view or A* pathfinding. How to select what to go to?
             public List<EnvironmentEdge> localEdges;
         }
 
-        public EnvironmentalObservations GetEnvironmentalObservations()
+        public static EnvironmentObservations GetEnvironmentalObservations(Rigidbody player, int radius=10, float edgeCount=16)
         {
-            EnvironmentalObservations observations = new EnvironmentalObservations
+            EnvironmentObservations observations = new EnvironmentObservations
             {
                 // pathingHeuristic = GetDistanceToCoin(), // Placeholder, replace with actual pathing heuristic calculation
-                localEdges = GetLocalEdges()
+                localEdges = GetLocalEdges(player, radius, edgeCount)
             };
 
             return observations;
         }
 
-        private List<EnvironmentEdge> GetLocalEdges()
+        private static List<EnvironmentEdge> GetLocalEdges(Rigidbody player, float radius = 10f, float edgeCount = 16)
         {
             Vector3 center = player.position;
             float angleStep = 360f / edgeCount;

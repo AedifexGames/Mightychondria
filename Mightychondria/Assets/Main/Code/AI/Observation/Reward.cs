@@ -1,5 +1,6 @@
 using UnityEngine;
 using System.Collections.Generic;
+using Assets.Main.Code.AI.Controller;
 
 namespace Assets.Main.Code.AI.Observation
 {

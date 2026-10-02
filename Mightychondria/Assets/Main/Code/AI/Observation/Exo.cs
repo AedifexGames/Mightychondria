@@ -5,10 +5,8 @@ using UnityEngine.UIElements;
 
 namespace Assets.Main.Code.AI.Observation
 {
-    public class ExoInterface : MonoBehaviour
+    public static class ExoInterface
     {
-        public Transform player;
-
         public struct ExoEntity
         {
             // Relative to the player
@@ -25,11 +23,11 @@ namespace Assets.Main.Code.AI.Observation
             public List<ExoEntity> nearestEntities;
         }
 
-        public ExoObservations GetExoObservations()
+        public static ExoObservations GetExoObservations(Rigidbody player)
         {
             ExoObservations observations = new ExoObservations
             {
-                nearestEntities = new List<ExoEntity>(new ExoEntity[] { new ExoEntity { position = GetDistanceToClosestCoin() } }), // Placeholder, replace with actual nearest entities calculation
+                nearestEntities = new List<ExoEntity>(new ExoEntity[] { new ExoEntity { position = GetDistanceToClosestCoin(player) } }), // Placeholder, replace with actual nearest entities calculation
             };
 
             return observations;
@@ -46,7 +44,7 @@ namespace Assets.Main.Code.AI.Observation
         //     return new List<ExoEntity>();
         // }
 
-        private Vector3 GetDistanceToClosestCoin()
+        private static Vector3 GetDistanceToClosestCoin(Rigidbody player)
         {
             Vector3 minDist = Vector3.zero;
             float minDistanceSqr = float.MaxValue;

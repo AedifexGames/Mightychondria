@@ -1,13 +1,13 @@
 using UnityEngine;
 using Assets.Main.Code.AI.Observation;
 using System.Collections.Generic;
+using Assets.Main.Code.AI.Controller;
 
 namespace Assets.Main.Code.AI.Observation
 {
 
-    public class EndoInterface : MonoBehaviour
+    public static class EndoInterface
     {
-        public Rigidbody player;
 
         // Define a struct to customizably store all environmental obervation values.
         public struct EndoObservations
@@ -22,11 +22,11 @@ namespace Assets.Main.Code.AI.Observation
         }
 
         // Update is called once per frame
-        public EndoObservations GetEndoObservations()
+        public static EndoObservations GetEndoObservations(Rigidbody player)
         {
             EndoObservations observations = new EndoObservations
             {
-                velocity = GetVelocity(), // Placeholder, replace with actual velocity calculation
+                velocity = GetVelocity(player), // Placeholder, replace with actual velocity calculation
                 // acceleration = GetAcceleration(), // Placewdholder, replace with actual acceleration calculation
                 // pathingHeuristic = GetPathingHeuristic(), // Placeholder, replace with actual pathing heuristic calculation
                 // powerupEmbedding = GetPowerupEmbedding(), // Placeholder, replace with actual powerup embedding
@@ -40,7 +40,7 @@ namespace Assets.Main.Code.AI.Observation
 
         // TODO: Implement actual observation calculations for the Endo agent.
 
-        Vector3 GetVelocity()
+        static Vector3 GetVelocity(Rigidbody player)
         {
             return player.linearVelocity; // Placeholder, replace with actual velocity calculation
         }
