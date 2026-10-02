@@ -1,0 +1,14 @@
+﻿<Solution>
+  <Project Path="RigidbodyManager.csproj" />
+  <Project Path="Agent.csproj" />
+  <Project Path="Assembly-CSharp.csproj" />
+  <Project Path="Assembly-CSharp-Editor.csproj" />
+  <Project Path="AgentInput.csproj" />
+  <Project Path="PlayerInput.csproj" />
+  <Project Path="MovementModule.csproj" />
+  <Project Path="Listeners.csproj" />
+  <Project Path="RaycastFunctions.csproj" />
+  <Project Path="DashModule.csproj" />
+  <Project Path="OrientPlayer.csproj" />
+  <Project Path="SingletonBehavior.csproj" />
+</Solution>

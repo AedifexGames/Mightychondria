@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 2772678327498569766}
   - component: {fileID: 8367971732499825278}
   - component: {fileID: 8962401803387090838}
+  - component: {fileID: -4685322196045812800}
   m_Layer: 8
   m_Name: Goal
   m_TagString: Untagged
@@ -113,3 +114,15 @@ CapsuleCollider:
   m_Height: 2
   m_Direction: 1
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &-4685322196045812800
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8306917683222170421}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ce37967d90db66e4188ca7ecd179acc6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Assets.Main.Code.AI.Observation.Entity_Tracking.BigCoin

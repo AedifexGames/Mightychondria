@@ -1,0 +1,312 @@
+using UnityEngine;
+using System;
+using Assets.Main.Code.AI.Controller;
+using Unity.Collections;
+using System.Linq;
+using Unity.Jobs;
+
+namespace Assets.Main.Code.AI.Calculation
+{
+    public static partial class Common
+    {
+
+        public static int CalcBatchCount(int numDataItems)
+        {
+            return numDataItems switch {
+                < 128 => 1,
+                < 1000 => 16,
+                < 10000 => 32,
+                < 50000 => 64,
+                _ => 128
+            };
+        }
+
+        #region Inference
+
+        public static void CalcLayerPreactivations(ref SubModel model, int layerIndex)
+        {
+            MatMulVecAddVecJob matMulAddJob = new()
+            {
+                W = new NativeSlice<float>(model.weights, model.weightStartIndices[layerIndex], model.weightSizes[layerIndex]),
+                A = new NativeSlice<float>(model.activations, model.layerStartIndices[layerIndex], model.layerSizes[layerIndex]),
+                B = new NativeSlice<float>(model.biases, model.layerStartIndices[layerIndex + 1], model.layerSizes[layerIndex + 1]),
+                AN = new NativeSlice<float>(model.preActivations, model.layerStartIndices[layerIndex + 1], model.layerSizes[layerIndex + 1]),
+                colsA = model.layerSizes[layerIndex]
+            };
+
+            int numOutputItems = model.layerSizes[layerIndex + 1];
+            JobHandle handle = matMulAddJob.Schedule(numOutputItems, CalcBatchCount(numOutputItems));
+            handle.Complete();
+        }
+
+        public static void CalcTanhActivations(ref SubModel model, int layerIndex)
+        {
+            Activation.TanhJob activationJob = new()
+            {
+                In = new NativeSlice<float>(model.preActivations, model.layerStartIndices[layerIndex], model.layerSizes[layerIndex]),
+                Out = new NativeSlice<float>(model.activations, model.layerStartIndices[layerIndex], model.layerSizes[layerIndex])
+            };
+
+            int numOutputItems = model.layerSizes[layerIndex];
+            JobHandle handle = activationJob.Schedule(numOutputItems, CalcBatchCount(numOutputItems));
+            handle.Complete();
+        }
+
+        public static void CalcReLUActivations(ref SubModel model, int layerIndex)
+        {
+            Activation.ReLUJob activationJob = new()
+            {
+                In = new NativeSlice<float>(model.preActivations, model.layerStartIndices[layerIndex], model.layerSizes[layerIndex]),
+                Out = new NativeSlice<float>(model.activations, model.layerStartIndices[layerIndex], model.layerSizes[layerIndex])
+            };
+
+            int numOutputItems = model.layerSizes[layerIndex];
+            JobHandle handle = activationJob.Schedule(numOutputItems, CalcBatchCount(numOutputItems));
+            handle.Complete();
+        }
+
+        public static void CalcSoftmaxHead(ref SubModel model, int layerIndex, float temperature=0.1f)
+        {
+            if (model.layerSizes[layerIndex - 1] != model.layerSizes[layerIndex]) { Debug.LogError("[ERROR] Head layer size mismatch"); return; }
+
+            Head.Softmax activationJob = new()
+            {
+                In = new NativeSlice<float>(model.preActivations, model.layerStartIndices[layerIndex - 1], model.layerSizes[layerIndex - 1]),
+                Out = new NativeSlice<float>(model.activations, model.layerStartIndices[layerIndex], model.layerSizes[layerIndex]),
+                temperature = temperature
+            };
+
+            JobHandle handle = activationJob.Schedule();
+            handle.Complete();
+        }
+
+        public static void CalcBernoulliHead(ref SubModel model, int layerIndex)
+        {
+            if (model.layerSizes[layerIndex] != 1) { Debug.LogError("[ERROR] Head layer size mismatch"); return; }
+
+            Head.SampleBernoulli activationJob = new()
+            {
+                probabilities = new NativeSlice<float>(model.preActivations, model.layerStartIndices[layerIndex - 1], model.layerSizes[layerIndex - 1]),
+                selectedIndex = new NativeSlice<float>(model.activations, model.layerStartIndices[layerIndex], model.layerSizes[layerIndex])
+            };
+
+            JobHandle handle = activationJob.Schedule();
+            handle.Complete();
+        }
+
+        #endregion
+
+        #region Back Propagation
+
+        public static void CalcLossGrads(ref SubModel model, NativeSlice<float> targets)
+        {
+            switch (model.lossType.ToLower())
+            {
+                case "mse":
+                    CalcMSELoss(ref model, targets);
+                    break;
+                case "cross entropy":
+                    CalcCrossEntropyLoss(ref model, targets);
+                    break;
+                case "scaled reward":
+                    CalcScaledRewardLoss(ref model, targets);
+                    break;
+                default:
+                    Debug.LogError("[ERROR] loss type mismatch.");
+                    break;
+            }
+        }
+
+        public static void CalcLayerPreActivationGrads(ref SubModel model, int layerIndex)
+        {
+            switch (model.layerActivations[layerIndex].ToLower())
+            {
+                case "relu":
+                    CalcReLUGrads(ref model, layerIndex);
+                    break;
+                case "tanh":
+                    CalcTanhGrads(ref model, layerIndex);
+                    break;
+                case "softmax":
+                    CalcSoftmaxGrads(ref model, layerIndex);
+                    break;
+                case "bernoulli":
+                    break;
+                default:
+                    Debug.LogError("[ERROR] activation type mismatch.");
+                    break;
+            }
+        }
+
+        public static void CalcTanhGrads(ref SubModel model, int layerIndex)
+        {
+            Gradient.TanhGradJob gradJob = new()
+            {
+                dActivation = new NativeSlice<float>(model.activationGrads, model.layerStartIndices[layerIndex], model.layerSizes[layerIndex]),
+                preActivation = new NativeSlice<float>(model.preActivations, model.layerStartIndices[layerIndex], model.layerSizes[layerIndex]),
+                dPreActivation = new NativeSlice<float>(model.preActivationGrads, model.layerStartIndices[layerIndex], model.layerSizes[layerIndex])
+            };
+
+            int numOutputItems = model.layerSizes[layerIndex];
+            JobHandle handle = gradJob.Schedule(numOutputItems, CalcBatchCount(numOutputItems));
+            handle.Complete();
+        }
+
+        public static void CalcReLUGrads(ref SubModel model, int layerIndex)
+        {
+            Gradient.ReLUGradJob gradJob = new()
+            {
+                dActivation = new NativeSlice<float>(model.activationGrads, model.layerStartIndices[layerIndex], model.layerSizes[layerIndex]),
+                preActivation = new NativeSlice<float>(model.preActivations, model.layerStartIndices[layerIndex], model.layerSizes[layerIndex]),
+                dPreActivation = new NativeSlice<float>(model.preActivationGrads, model.layerStartIndices[layerIndex], model.layerSizes[layerIndex])
+            };
+
+            int numOutputItems = model.layerSizes[layerIndex];
+            JobHandle handle = gradJob.Schedule(numOutputItems, CalcBatchCount(numOutputItems));
+            handle.Complete();
+        }
+
+        public static void CalcSoftmaxGrads(ref SubModel model, int layerIndex)
+        {
+            Gradient.SoftmaxGradJob gradJob = new()
+            {
+                dActivation = new NativeSlice<float>(model.activationGrads, model.layerStartIndices[layerIndex], model.layerSizes[layerIndex]),
+                softmaxActivation = new NativeSlice<float>(model.activations, model.layerStartIndices[layerIndex], model.layerSizes[layerIndex]),
+                dPreActivation = new NativeSlice<float>(model.preActivationGrads, model.layerStartIndices[layerIndex], model.layerSizes[layerIndex]),
+                length = model.layerSizes[layerIndex]
+            };
+
+            int numOutputItems = model.layerSizes[layerIndex];
+            JobHandle handle = gradJob.Schedule(numOutputItems, CalcBatchCount(numOutputItems));
+            handle.Complete();
+        }
+
+        public static void CalcLayerActivationGrads(ref SubModel model, int layerIndex)
+        {
+            Gradient.LayerActivationGradJob gradJob = new()
+            {
+                W = new NativeSlice<float>(model.weights, model.weightStartIndices[layerIndex], model.weightSizes[layerIndex]), // NxM
+                dNextLayer = new NativeSlice<float>(model.activationGrads, model.layerStartIndices[layerIndex + 1], model.layerSizes[layerIndex + 1]), // Nx1
+                dPrevLayer = new NativeSlice<float>(model.activationGrads, model.layerStartIndices[layerIndex], model.layerSizes[layerIndex]), // Mx1
+                rowsW = model.layerSizes[layerIndex + 1], // N
+                colsW = model.layerSizes[layerIndex] // M
+            };
+
+            int numOutputItems = model.weightSizes[layerIndex];
+            JobHandle handle = gradJob.Schedule(numOutputItems, CalcBatchCount(numOutputItems));
+            handle.Complete();
+        }
+
+        public static void CalcLayerBiasGrads(ref SubModel model, int layerIndex)
+        {
+            Gradient.LayerBiasesGradJob gradJob = new()
+            {
+                dPreActivations = new NativeSlice<float>(model.preActivationGrads, model.layerStartIndices[layerIndex], model.layerSizes[layerIndex]), // Nx1
+                dBias = new NativeSlice<float>(model.biasGrads, model.layerStartIndices[layerIndex], model.layerSizes[layerIndex])
+            };
+
+            int numOutputItems = model.layerSizes[layerIndex];
+            JobHandle handle = gradJob.Schedule(numOutputItems, CalcBatchCount(numOutputItems));
+            handle.Complete();
+        }
+
+        public static void CalcLayerWeightGrads(ref SubModel model, int layerIndex)
+        {
+            Gradient.LayerWeightsGradJob gradJob = new()
+            {
+                dNextPreActivations = new NativeSlice<float>(model.preActivationGrads, model.layerStartIndices[layerIndex + 1], model.layerSizes[layerIndex + 1]),
+                prevActivationsT = new NativeSlice<float>(model.activations, model.layerStartIndices[layerIndex], model.layerSizes[layerIndex]),
+                dWeights = new NativeSlice<float>(model.weightGrads, model.weightStartIndices[layerIndex], model.weightSizes[layerIndex]), 
+                colsW = model.layerSizes[layerIndex]
+            };
+
+            int numOutputItems = model.weightSizes[layerIndex];
+            JobHandle handle = gradJob.Schedule(numOutputItems, CalcBatchCount(numOutputItems));
+            handle.Complete();
+        }
+
+        public static void CalcMSELoss(ref SubModel model, NativeSlice<float> targets)
+        {
+            int lastIndex = (model.layerActivations[^1].ToLower().Equals("bernoulli")) ? 2 : 1; // TODO: make more generic?
+            Gradient.MSEGradJob lossJob = new()
+            {
+                estimates = model.Output(lastIndex),
+                targets = targets,
+                gradients = new NativeSlice<float>(model.activationGrads, model.layerStartIndices[^lastIndex], model.layerSizes[^lastIndex]),
+                length = targets.Count()
+            };
+
+            int numOutputItems = model.layerSizes[^lastIndex];
+            JobHandle handle = lossJob.Schedule(numOutputItems, CalcBatchCount(numOutputItems));
+            handle.Complete();
+        }
+
+        public static void CalcCrossEntropyLoss(ref SubModel model, NativeSlice<float> targets)
+        {
+            int lastIndex = (model.layerActivations[^1].ToLower().Equals("bernoulli")) ? 2 : 1; // TODO: make more generic?
+            Gradient.CrossEntropyGradJob lossJob = new()
+            {
+                softmaxOut = model.Output(lastIndex),
+                targets = targets,
+                gradients = new NativeSlice<float>(model.activationGrads, model.layerStartIndices[^lastIndex], model.layerSizes[^lastIndex])
+            };
+
+            int numOutputItems = model.layerSizes[^lastIndex];
+            JobHandle handle = lossJob.Schedule(numOutputItems, CalcBatchCount(numOutputItems));
+            handle.Complete();
+        }
+
+        public static void CalcScaledRewardLoss(ref SubModel model, NativeSlice<float> reward)
+        {
+            int lastIndex = (model.layerActivations[^1].ToLower().Equals("bernoulli")) ? 2 : 1; // TODO: make more generic?
+            Gradient.ScaledoutputGradJob lossJob = new()
+            {
+                scalarReward = reward,
+                estimates = model.Output(lastIndex),
+                gradients = new NativeSlice<float>(model.activationGrads, model.layerStartIndices[^lastIndex], model.layerSizes[^lastIndex])
+            };
+
+            int numOutputItems = model.layerSizes[^lastIndex];
+            JobHandle handle = lossJob.Schedule(numOutputItems, CalcBatchCount(numOutputItems));
+            handle.Complete();
+        }
+
+        #endregion
+
+        #region Optimization
+
+        public static void SGDBiasUpdate(ref SubModel model, int layerIndex)
+        {
+            if (model.optimizerArgs.Count() != 1) {Debug.LogWarning("[WARNING] Missing gradmax argument for SGD update. Disabling clamping.");}
+            Optimizers.SGDUpdateJob updateJob = new()
+            {
+                param = new NativeSlice<float>(model.biases, model.layerStartIndices[layerIndex], model.layerSizes[layerIndex]),
+                grads = new NativeSlice<float>(model.biasGrads, model.layerStartIndices[layerIndex], model.layerSizes[layerIndex]),
+                lr = model.learningRate,
+                gradmax = (model.optimizerArgs.Count() > 0) ? model.optimizerArgs[0] : 0
+            };
+
+            int numOutputItems = model.layerSizes[layerIndex];
+            JobHandle handle = updateJob.Schedule(numOutputItems, CalcBatchCount(numOutputItems));
+            handle.Complete();
+        }
+
+        public static void SGDWeightsUpdate(ref SubModel model, int layerIndex)
+        {
+            if (model.optimizerArgs.Count() != 1) {Debug.LogWarning("[WARNING] Missing gradmax argument for SGD update. Disabling clamping.");}
+            Optimizers.SGDUpdateJob updateJob = new()
+            {
+                param = new NativeSlice<float>(model.weights, model.weightStartIndices[layerIndex], model.weightSizes[layerIndex]),
+                grads = new NativeSlice<float>(model.weightGrads, model.weightStartIndices[layerIndex], model.weightSizes[layerIndex]),
+                lr = model.learningRate,
+                gradmax = (model.optimizerArgs.Count() > 0) ? model.optimizerArgs[0] : 0
+            };
+
+            int numOutputItems = model.weightSizes[layerIndex];
+            JobHandle handle = updateJob.Schedule(numOutputItems, CalcBatchCount(numOutputItems));
+            handle.Complete();
+        }
+
+        #endregion
+    }
+}
