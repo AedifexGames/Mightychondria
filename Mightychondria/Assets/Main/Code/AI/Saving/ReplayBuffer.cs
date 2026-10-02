@@ -20,7 +20,7 @@ namespace Assets.Main.Code.AI.Saving
         public ReplayBuffer(int capacity)
         {
             this.capacity = capacity;
-            this.buffer = new List<Sample>(capacity);
+            buffer = new List<Sample>(capacity);
         }
 
         public void Add(Sample sample)
@@ -35,7 +35,7 @@ namespace Assets.Main.Code.AI.Saving
 
         public List<Sample> GetBuffer()
         {
-            return new List<Sample>(buffer);
+            return [.. buffer];
         }
     }
 }
