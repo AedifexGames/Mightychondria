@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Assets.Main.Code.AI.Observation
 {
-    public static class Reward : MonoBehaviour
+    public static class Reward
     {
         public static float CalculateReward(State state, Mediator.ControllerOutput action)
         {

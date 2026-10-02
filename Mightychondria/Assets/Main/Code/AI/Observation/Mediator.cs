@@ -1,3 +1,5 @@
+using Assets.Main.Code.AI.Controller;
+using Unity.Collections;
 using UnityEngine;
 
 namespace Assets.Main.Code.AI.Observation
@@ -14,8 +16,8 @@ namespace Assets.Main.Code.AI.Observation
         public struct ControllerDelta
         {
             public Vector2 movementDelta;
-            public bool buttonADelta;
-            public bool buttonBDelta;
+            public int buttonADelta;
+            public int buttonBDelta;
         }
 
         // public struct EmbeddingOutput
@@ -34,7 +36,7 @@ namespace Assets.Main.Code.AI.Observation
                         lastMovementOutput = new Vector2(
                                 lastLayer[0], 
                                 lastLayer[1]
-                            ).normalized() // direction
+                            ).normalized // direction
                             * ((lastLayer[2] > 0f) 
                                 ? Mathf.Abs(lastLayer[2]) // magnitude
                                 : 0f // negative means stop
@@ -42,10 +44,9 @@ namespace Assets.Main.Code.AI.Observation
                         lastButtonAOutput = lastLayer[2] > 0f, // positive means pressed, negative means not pressed
                         lastButtonBOutput = lastLayer[3] > 0f // positive means pressed, negative means not pressed
                     };
-                    break;
                 default:
                     Debug.LogError("[ERROR] Unknown model name: " + model.name);
-                    break;
+                    return new ControllerOutput(); // Return a default value to satisfy the method's return type
             }
         }
 

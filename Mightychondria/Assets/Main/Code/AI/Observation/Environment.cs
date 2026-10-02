@@ -1,49 +1,61 @@
 using UnityEngine;
+using System.Collections.Generic;
+using Assets.Main.Code.AI.Observation.Entity_Tracking;
 
 namespace Assets.Main.Code.AI.Observation
 {
     public class EnvironmentInterface : MonoBehaviour
     {
-        public Transform player;
+        public Rigidbody player;
+        private float radius = 10f;
+        private float edgeCount = 16;
 
-        // Make the transforms being tracked dynamic to change at runtime, allowing for more flexibility in the environment.
-        public Transform coin;
+        public struct EnvironmentEdge
+        {
+            public float distance; // TODO: How to give a good representation of the local environment?
+            // public Vector3 velocity;
+            // public float dangerRating;
+        }
 
         // Define a struct to customizably store all environmental obervation values.
         public struct EnvironmentalObservations
         {
-            public Vector3 velocity;
-            public Vector3 acceleration;
-            public Vector3 pathingHeuristic; 
-            public List<float>[5] powerupEmbedding;
-            public Mediator.ControllerOutput lastControllerOutput;
-            public float mass;
-            public List<float>[5] cooldowns;
+            // public Vector3 pathingHeuristic; // TODO: Granular map view or A* pathfinding. How to select what to go to?
+            public List<EnvironmentEdge> localEdges;
         }
 
-        public EnvironmentalObservations environmentalObservations;
-
-        // Update is called once per frame
-        void Update()
+        public EnvironmentalObservations GetEnvironmentalObservations()
         {
-            // TODO: Integrate Customizability and Observability features here
-            // Conditionally update observation values in struct
-            environmentalObservations.distanceToCoin = GetDistanceToCoin();
+            EnvironmentalObservations observations = new EnvironmentalObservations
+            {
+                // pathingHeuristic = GetDistanceToCoin(), // Placeholder, replace with actual pathing heuristic calculation
+                localEdges = GetLocalEdges()
+            };
+
+            return observations;
         }
 
-        Vector3 GetDistanceToCoin()
+        private List<EnvironmentEdge> GetLocalEdges()
         {
-            // Check
-            if (player == null || coin == null)
+            Vector3 center = player.position;
+            float angleStep = 360f / edgeCount;
+
+            List<EnvironmentEdge> edges = new List<EnvironmentEdge>();
+            for (int i = 0; i < edgeCount; i++)
             {
-                Debug.LogWarning("[WARNING] Player and/or coin reference has not been set. Distance to coin will be set to zero.");
-                return Vector3.zero;
+                float angle = i * angleStep;
+                Vector3 direction = center + new Vector3(
+                    radius * Mathf.Cos(angle * Mathf.Deg2Rad),
+                    0f,
+                    radius * Mathf.Sin(angle * Mathf.Deg2Rad)
+                );
+
+                EnvironmentEdge edge = new EnvironmentEdge();
+                RaycastHit2D hit = Physics2D.Raycast(center, direction, radius);
+                edge.distance = hit.distance > 0 ? hit.distance / radius : 1f;
+                edges.Add(edge);
             }
-            else
-            {
-                // Calculate distance
-                return coin.position - player.position;
-            }
+            return edges;
         }
     }
 }
