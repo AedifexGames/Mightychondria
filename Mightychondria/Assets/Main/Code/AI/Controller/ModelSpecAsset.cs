@@ -32,7 +32,7 @@ namespace AI.Controller
         public int Epochs;
         public string LossType;
         public string Optimizer;
-        public float[] optimizerArgs;
+        public List<float> optimizerArgs;
     }
 
     [Serializable]
