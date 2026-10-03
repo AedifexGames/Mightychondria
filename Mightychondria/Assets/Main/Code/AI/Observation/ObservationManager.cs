@@ -1,5 +1,6 @@
 using UnityEngine;
 using Unity.Collections;
+using System.Collections.Generic;
 
 namespace AI.Observation
 {
@@ -13,20 +14,58 @@ namespace AI.Observation
     public struct StateParameters
     {
         public Rigidbody player;
-        public NativeSlice<float> lastControllerInputs;
         public int radius;
         public float edgeCount;
+        // public int numTopEntities;
+        // public int powerupEmbeddingSize;
     }
-    public class ObservationManager
+    public static class ObservationManager
     {
-        public State GetState(StateParameters stateParameters)
+        public static State GetState(StateParameters stateParameters)
         {
             return new State
             {
-                endoObservation = EndoInterface.GetEndoObservations(stateParameters.player, stateParameters.lastControllerInputs),
+                endoObservation = EndoInterface.GetEndoObservations(stateParameters.player),
                 exoObservations = ExoInterface.GetExoObservations(stateParameters.player),
                 environmentObservations = EnvironmentInterface.GetEnvironmentalObservations(stateParameters.player, stateParameters.radius, stateParameters.edgeCount)
             };
+        }
+
+        public static List<float> TranslateState(State state)
+        {
+            List<float> translatedState = new List<float>();
+
+            // Translate EndoObservations
+            translatedState.Add(state.endoObservation.velocity.x);
+            translatedState.Add(state.endoObservation.velocity.y);
+            translatedState.Add(state.endoObservation.velocity.z);
+            // Add other EndoObservations as needed
+
+            // Translate ExoObservations
+            for (int i = 0; i < state.exoObservations.nearestEntities.Count; i++)
+            {
+                translatedState.Add(state.exoObservations.nearestEntities[i].position.x);
+                translatedState.Add(state.exoObservations.nearestEntities[i].position.y);
+                translatedState.Add(state.exoObservations.nearestEntities[i].position.z);
+                // Add other ExoEntity properties as needed
+            }
+            // Add other ExoObservations as needed
+
+            // Translate EnvironmentObservations
+            foreach (EnvironmentInterface.EnvironmentEdge edge in state.environmentObservations.localEdges)
+            {
+                translatedState.Add(edge.distance);
+                // Add other EnvironmentEdge properties as needed
+            }
+
+            return translatedState;
+        }
+
+        public static List<float> StateActionPair(List<float> translatedState, float[] action)
+        {
+            List<float> translatedStateActionPair = new List<float>(translatedState);
+            translatedStateActionPair.AddRange(action);
+            return translatedStateActionPair;
         }
     }
 }

@@ -14,15 +14,14 @@ namespace AI.Observation
         {
             public Vector3 velocity;
             // public Vector3 acceleration;
-            public Vector3 pathingHeuristic; 
-            public List<float> powerupEmbedding;
-            public NativeSlice<float> lastControllerInputs;
-            public float mass;
-            public List<float> cooldowns;
+            // public Vector3 pathingHeuristic; 
+            // public float[] powerupEmbedding;
+            // public float mass;
+            // public float[] cooldowns;
         }
 
         // Update is called once per frame
-        public static EndoObservations GetEndoObservations(Rigidbody player, NativeSlice<float> lastInputs)
+        public static EndoObservations GetEndoObservations(Rigidbody player)
         {
             EndoObservations observations = new EndoObservations
             {
@@ -30,7 +29,6 @@ namespace AI.Observation
                 // acceleration = GetAcceleration(), // Placewdholder, replace with actual acceleration calculation
                 // pathingHeuristic = GetPathingHeuristic(), // Placeholder, replace with actual pathing heuristic calculation
                 // powerupEmbedding = GetPowerupEmbedding(), // Placeholder, replace with actual powerup embedding
-                lastControllerInputs = lastInputs, // Placeholder, replace with actual last controller output
                 // mass = GetMass(), // Placeholder, replace with actual mass
                 // cooldowns = GetCooldowns(), // Placeholder, replace with actual cooldowns
             };
@@ -50,14 +48,14 @@ namespace AI.Observation
         //     return Vector3.zero; // Placeholder, replace with actual pathing heuristic calculation
         // }
 
-        // List<float> GetPowerupEmbedding()
+        // float[] GetPowerupEmbedding()
         // {
-        //     return new List<float>(); // Placeholder, replace with actual powerup embedding calculation
+        //     return new float[0]; // Placeholder, replace with actual powerup embedding calculation
         // }
 
-        // List<float> GetCooldowns()
+        // float[] GetCooldowns()
         // {
-        //     return new List<float>(); // Placeholder, replace with actual cooldowns calculation
+        //     return new float[0]; // Placeholder, replace with actual cooldowns calculation
         // }
 
         // float GetMass()

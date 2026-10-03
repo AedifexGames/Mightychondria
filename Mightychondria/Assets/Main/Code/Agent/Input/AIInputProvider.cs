@@ -6,7 +6,7 @@ using AI.Controller;
 
 namespace Agents.Input
 {
-    public class AIInputProvider : InputProvider
+    public class AIInputProvider : InputProvider, IControllerInputReceiver
     {
         #region Input Callbacks
         private void OnMoveStarted(ref ControllerInput input)
@@ -53,6 +53,7 @@ namespace Agents.Input
         #endregion
 
         #region Mediator
+
 
         public void InputControls(ref ControllerInput input, ref ControllerDelta delta)
         {
