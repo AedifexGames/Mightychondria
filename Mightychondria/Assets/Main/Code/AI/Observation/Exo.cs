@@ -1,9 +1,9 @@
 using UnityEngine;
 using System.Collections.Generic;
-using Assets.Main.Code.AI.Observation.Entity_Tracking;
+using AI.Observation.Entity_Tracking;
 using UnityEngine.UIElements;
 
-namespace Assets.Main.Code.AI.Observation
+namespace AI.Observation
 {
     public static class ExoInterface
     {

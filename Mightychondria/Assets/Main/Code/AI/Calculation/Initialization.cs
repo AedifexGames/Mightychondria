@@ -6,7 +6,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.UIElements;
 using Unity.Collections;
-using Assets.Main.Code.AI.Controller;
+using AI.Controller;
 
 namespace Assets.Main.Code.AI.Calculation
 {

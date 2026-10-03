@@ -1,11 +1,10 @@
-using Assets.Main.Code.AI.Controller;
 using UnityEngine;
 using System.Collections.Generic;
 using Unity.Collections;
 using Assets.Main.Code.AI.Calculation;
 using System.Linq;
 
-namespace Assets.Main.Code.AI.Controller
+namespace AI.Controller
 {
     public partial struct SubModel
     {

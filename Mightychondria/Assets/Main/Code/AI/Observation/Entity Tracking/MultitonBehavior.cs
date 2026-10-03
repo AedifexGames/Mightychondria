@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Assets.Main.Code.AI.Observation.Entity_Tracking
+namespace AI.Observation.Entity_Tracking
 {
     public class MultitonBehavior<T> : MonoBehaviour where T : MultitonBehavior<T>
     {

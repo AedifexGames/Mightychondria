@@ -1,8 +1,7 @@
 using UnityEngine;
 using System.Collections.Generic;
-using Assets.Main.Code.AI.Observation.Entity_Tracking;
 
-namespace Assets.Main.Code.AI.Observation
+namespace AI.Observation
 {
     public static class EnvironmentInterface
     {

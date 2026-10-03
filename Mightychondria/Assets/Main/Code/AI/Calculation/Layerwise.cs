@@ -1,6 +1,6 @@
 using UnityEngine;
 using System;
-using Assets.Main.Code.AI.Controller;
+using AI.Controller;
 using Unity.Collections;
 using System.Linq;
 using Unity.Jobs;
@@ -233,7 +233,7 @@ namespace Assets.Main.Code.AI.Calculation
                 estimates = model.Output(lastIndex),
                 targets = targets,
                 gradients = new NativeSlice<float>(model.activationGrads, model.layerStartIndices[^lastIndex], model.layerSizes[^lastIndex]),
-                length = targets.Count()
+                length = targets.Length
             };
 
             int numOutputItems = model.layerSizes[^lastIndex];

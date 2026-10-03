@@ -1,9 +1,9 @@
 using UnityEngine;
-using Assets.Main.Code.AI.Observation;
 using System.Collections.Generic;
-using Assets.Main.Code.AI.Controller;
+using AI.Controller;
+using Unity.Collections;
 
-namespace Assets.Main.Code.AI.Observation
+namespace AI.Observation
 {
 
     public static class EndoInterface
@@ -16,13 +16,13 @@ namespace Assets.Main.Code.AI.Observation
             // public Vector3 acceleration;
             public Vector3 pathingHeuristic; 
             public List<float> powerupEmbedding;
-            public Mediator.ControllerOutput lastControllerOutput;
+            public NativeSlice<float> lastControllerInputs;
             public float mass;
             public List<float> cooldowns;
         }
 
         // Update is called once per frame
-        public static EndoObservations GetEndoObservations(Rigidbody player)
+        public static EndoObservations GetEndoObservations(Rigidbody player, NativeSlice<float> lastInputs)
         {
             EndoObservations observations = new EndoObservations
             {
@@ -30,7 +30,7 @@ namespace Assets.Main.Code.AI.Observation
                 // acceleration = GetAcceleration(), // Placewdholder, replace with actual acceleration calculation
                 // pathingHeuristic = GetPathingHeuristic(), // Placeholder, replace with actual pathing heuristic calculation
                 // powerupEmbedding = GetPowerupEmbedding(), // Placeholder, replace with actual powerup embedding
-                lastControllerOutput = new Mediator.ControllerOutput(), // Placeholder, replace with actual last controller output
+                lastControllerInputs = lastInputs, // Placeholder, replace with actual last controller output
                 // mass = GetMass(), // Placeholder, replace with actual mass
                 // cooldowns = GetCooldowns(), // Placeholder, replace with actual cooldowns
             };

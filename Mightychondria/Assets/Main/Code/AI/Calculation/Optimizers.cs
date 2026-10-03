@@ -1,4 +1,4 @@
-using Assets.Main.Code.AI.Controller;
+using AI.Controller;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Jobs;
