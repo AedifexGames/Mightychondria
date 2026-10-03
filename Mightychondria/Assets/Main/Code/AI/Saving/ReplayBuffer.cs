@@ -1,8 +1,8 @@
 using UnityEngine;
-using Assets.Main.Code.AI.Observation;
+using AI.Observation;
 using System.Collections.Generic;
-using Assets.Main.Code.AI.Mediator;
-namespace Assets.Main.Code.AI.Saving
+using Unity.Collections;
+namespace AI.Saving
 {
     public class ReplayBuffer
     {
@@ -35,7 +35,7 @@ namespace Assets.Main.Code.AI.Saving
 
         public List<Sample> GetBuffer()
         {
-            return [.. buffer];
+            return new List<Sample>(buffer);
         }
     }
 }
