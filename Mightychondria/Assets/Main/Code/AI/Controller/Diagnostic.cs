@@ -1,7 +1,6 @@
-using Assets.Main.Code.AI.Controller;
 using UnityEngine;
 
-namespace Assets.Main.Code.AI.Controller
+namespace AI.Controller
 {
     public partial struct SubModel
     {

@@ -8,7 +8,7 @@
 // using Physics;
 // using Assets.Main.Code.AI.Observation;
 
-// namespace Assets.Main.Code.AI.Controller
+// namespace AI.Controller
 // {
 //     public class MLPManager : MonoBehaviour
 //     {

@@ -24,6 +24,7 @@ namespace Agents.Modules
 
         [SerializeField] protected float jumpTimeMin = 0.4f;
         [SerializeField] protected float jumpTimeMax = 1f;
+        private float _dashTimeCache;
         #endregion
 
         #region Functions
@@ -32,9 +33,13 @@ namespace Agents.Modules
             //If the input is acceptable
             if (keys.Contains(input.ID))
             {
-                if (input.State == InputState.InactiveInitial && input.Value.x > jumpMinCharge) 
+                if (input.State == InputState.ActiveInitial)
                 {
-                    float charge = Mathf.Min(input.Value.x, jumpMaxCharge);
+                    _dashTimeCache = Time.time;
+                }
+                else if (input.State == InputState.InactiveInitial && Time.time - _dashTimeCache > jumpMinCharge) 
+                {
+                    float charge = Mathf.Min(Time.time - _dashTimeCache, jumpMaxCharge);
                     float percent = (charge - jumpMinCharge) / (jumpMaxCharge - jumpMinCharge);
                     float force = percent * (jumpForceMax - jumpForceMin) + jumpForceMin;
                     float time = percent * (jumpTimeMax - jumpTimeMin) + jumpTimeMin;

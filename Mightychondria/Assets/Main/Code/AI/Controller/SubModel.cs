@@ -1,10 +1,10 @@
 using UnityEngine;
 using System;
 using Unity.Collections;
-using Assets.Main.Code.AI.Customization;
 using System.Collections.Generic;
+using System.Linq;
 
-namespace Assets.Main.Code.AI.Controller
+namespace AI.Controller
 {
     public partial struct SubModel : System.IDisposable
     {
@@ -38,7 +38,7 @@ namespace Assets.Main.Code.AI.Controller
         public NativeArray<float> weightGrads;
         public NativeArray<float> biasGrads;
 
-        public SubModel(Customization.ModelSpecAsset spec, Allocator allocator = Allocator.Persistent)
+        public SubModel(ModelSpecAsset spec, Allocator allocator = Allocator.Persistent)
         {
             name = spec.Versioning.Name;
             version = spec.Versioning.Value;
@@ -46,23 +46,20 @@ namespace Assets.Main.Code.AI.Controller
             learningRate = batchSize = epochs = 0;
             lossType = optimizer = "";
             optimizerArgs = new();
-            layerSizes 
-                = layerStartIndices 
-                = weightSizes 
-                = weightStartIndices 
-                = new();
-            layerTypes
-                = layerActivations 
-                = new();
-            weights 
-                = biases 
-                = preActivations 
-                = activations 
-                = activationGrads 
-                = preActivationGrads
-                = weightGrads 
-                = biasGrads 
-                = new();
+            layerSizes = new();
+            layerStartIndices = new();
+            weightSizes = new();
+            weightStartIndices = new();
+            layerTypes = new();
+            layerActivations = new();
+            weights = new();
+            biases = new();
+            preActivations = new();
+            activations = new();
+            activationGrads = new();
+            preActivationGrads = new();
+            weightGrads = new();
+            biasGrads = new();
             Instantiation.GetArchitecture(ref this, spec);
             Instantiation.GetHyperParameters(ref this, spec);
             Instantiation.GetWeightSizes(ref this);
@@ -82,6 +79,17 @@ namespace Assets.Main.Code.AI.Controller
             if (preActivationGrads.IsCreated) preActivationGrads.Dispose();
             if (weightGrads.IsCreated) weightGrads.Dispose();
             if (biasGrads.IsCreated) biasGrads.Dispose();
+        }
+
+        public void Input(NativeSlice<float> inputs)
+        {
+            if (inputs.Length != layerSizes[0]) {UnityEngine.Debug.LogError("Input size mismatch"); return;}
+            for (int i = 0; i < layerSizes[0]; i++) { activations[i] = inputs[i]; }
+        }
+
+        public readonly NativeSlice<float> Output(int lastIndex=1)
+        {
+            return new NativeSlice<float>(activations, layerStartIndices[^lastIndex], layerSizes[^lastIndex]);
         }
     }
 }

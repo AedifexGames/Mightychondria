@@ -9,10 +9,9 @@ using System.Collections.Generic;
 using UnityEngine.Rendering;
 using UnityEngine.UIElements;
 using Unity.Collections;
-using Assets.Main.Code.AI.Customization;
 
 
-namespace Assets.Main.Code.AI.Controller
+namespace AI.Controller
 {
     public static class Instantiation
     {
@@ -35,7 +34,7 @@ namespace Assets.Main.Code.AI.Controller
             }
         }
 
-        public static void GetHyperParameters(ref SubModel model, Customization.ModelSpecAsset modelspec)
+        public static void GetHyperParameters(ref SubModel model, ModelSpecAsset modelspec)
         {
             List<HyperParametersStruct> hyperParameterSets = modelspec.HyperParameters;
             foreach (HyperParametersStruct hyperParameterSet in hyperParameterSets)

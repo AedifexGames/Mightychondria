@@ -5,14 +5,11 @@ using Unity.Burst;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
 using Unity.Jobs;
-using Unity.VisualScripting;
 using UnityEngine;
-using static UnityEditor.Rendering.CameraUI;
-using static UnityEngine.Rendering.VirtualTexturing.Debugging;
 using ReadOnlyAttribute = Unity.Collections.ReadOnlyAttribute;
 using System.Collections.Generic;
 using NUnit.Framework.Constraints;
-using Assets.Main.Code.AI.Controller;
+using AI.Controller;
 
 namespace Assets.Main.Code.AI.Calculation
 {

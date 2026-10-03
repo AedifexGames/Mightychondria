@@ -1,26 +1,13 @@
-using Assets.Main.Code.AI.Controller;
 using UnityEngine;
 using System.Collections.Generic;
 using Unity.Collections;
 using Assets.Main.Code.AI.Calculation;
 using System.Linq;
 
-namespace Assets.Main.Code.AI.Controller
+namespace AI.Controller
 {
     public partial struct SubModel
     {
-
-        public void Input(NativeSlice<float> inputs)
-        {
-            if (inputs.Count() != layerSizes[0]) {UnityEngine.Debug.LogError("Input size mismatch"); return;}
-            for (int i = 0; i < layerSizes[0]; i++) { activations[i] = inputs[i]; }
-        }
-
-        public readonly NativeSlice<float> Output(int lastIndex=1)
-        {
-            return new NativeSlice<float>(activations, layerStartIndices[^lastIndex], layerSizes[^lastIndex]);
-        }
-
         public void ForwardPass(
             NativeArray<float> inputs
             )

@@ -3,7 +3,7 @@ using System;
 using Unity.Jobs;
 using Assets.Main.Code.AI.Calculation;
 
-namespace Assets.Main.Code.AI.Controller
+namespace AI.Controller
 {
     public partial struct SubModel
     {
