@@ -1,0 +1,56 @@
+using System.Data;
+using System.Diagnostics;
+using System.Linq;
+using Unity.VisualScripting;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.UIElements;
+using Unity.Collections;
+using AI.Controller;
+
+namespace Assets.Main.Code.AI.Calculation
+{
+    public static class Initialization
+    {
+        public static void InitializeMLP() // ref SubModel mlp, float stdDev = 0.1f)
+        {
+            // GaussianInitialization(ref mlp, stdDev);
+        }
+
+        public static void XavierInitialization() // ref SubModel mlp)
+        {
+            // TODO: Implementation for Xavier initialization
+        }
+
+        public static void GaussianInitialization() //ref SubModel mlp, float stdDev = 0.1f)
+        {
+            // TODO:
+            // // Could be parallelized
+            // for (int i = 0; i < mlp.numWeights; i++)
+            // {
+            //     mlp.weights[i] = RandomGaussian(0f, stdDev);
+            // }
+        }
+
+        public static void HeInitialization() // ref SubModel mlp)
+        {
+            // TODO: Implementation for He initialization
+        }
+
+        /// <summary>
+        /// Generates a random number following a Gaussian (normal) distribution.
+        /// </summary>
+        /// <param name="mean">The mean of the distribution.</param>
+        /// <param name="stdDev">The standard deviation of the distribution.</param>
+        /// <returns>A random float sampled from the Gaussian distribution.</returns>
+        private static float RandomGaussian(float mean, float stdDev)
+        {
+            // Can use Unity.Mathematics.Random when parallelizing for burst compilation
+            // Use Box-Muller transform to generate a Gaussian distributed random number (can't use PDF)
+            float u1 = Random.value; // Uniform(0,1) random number
+            float u2 = Random.value; // Uniform(0,1) random number
+            float randStdNormal = Mathf.Sqrt(-2.0f * Mathf.Log(u1)) * Mathf.Sin(2.0f * Mathf.PI * u2); // Standard normal (0,1)
+            return mean + stdDev * randStdNormal; // Scale to the desired mean and standard deviation
+        }
+    }
+}
