@@ -26,6 +26,11 @@ public class SAC : MonoBehaviour
 //     ref_vals_v = torch.min(q1_v, q2_v).squeeze() - ent_alpha * act_dist.log_prob(acts_v).sum(dim=1)
 //     retutn states_v, actions_v, ref_vals_v, ref_q_v
 
+// TODO: Multi-model control
+// TODO: Mini batching & replay buffer sampling
+// TODO: Exponential moving average of model weights
+// TODO: Construct reward signals
+// TODO: Unique losses
 
 
 // Algorithm
