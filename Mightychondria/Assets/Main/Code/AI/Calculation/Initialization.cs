@@ -37,12 +37,12 @@ namespace Assets.Main.Code.AI.Calculation
             // TODO: Implementation for He initialization
         }
 
-        /// <summary>
-        /// Generates a random number following a Gaussian (normal) distribution.
-        /// </summary>
-        /// <param name="mean">The mean of the distribution.</param>
-        /// <param name="stdDev">The standard deviation of the distribution.</param>
-        /// <returns>A random float sampled from the Gaussian distribution.</returns>
+        public static void ExponentialMovingAverage(ref SubModel source, ref SubModel target, float tau)
+        {
+            // TODO: Implementation for exponential moving average of model weights
+            // ? Would the source or the target be considered moving?
+        }
+
         private static float RandomGaussian(float mean, float stdDev)
         {
             // Can use Unity.Mathematics.Random when parallelizing for burst compilation

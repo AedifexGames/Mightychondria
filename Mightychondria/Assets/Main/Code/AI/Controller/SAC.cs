@@ -1,11 +1,38 @@
 using UnityEngine;
+using AI.Calculation;
 
 public class SAC : MonoBehaviour
 {
+    [SerializeField] ModelSpecAsset modelSpec;
+    private SubModel policy;
+    private SubModel Q_function_1;
+    private SubModel Q_function_2;
+
+    // ! V function estimated as min(Q_function_1, Q_function_2) - alpha*log(policy(action|state))
+
+    // TODO: Add these to the model spec
+    [SerializeField] float tau = 0.1f; // Exponential moving average coefficient
+    [SerializeField] float alpha = 0.2f; // Entropy coefficient
+    [SerializeField] float gamma = 0.99f; // Discount factor for future rewards
+    [SerializeField] float replay_buffer_size = 1000; // Size of the replay buffer
+    [SerializeField] float batch_size = 64; // Size of the mini-batch for gradient updates
+
+    [SerializeField] int numSteps = 1;
+    [SerializeField] int framesPerInference = 10;
+    private int frameCount = 0;
+
+
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        
+        policy = new SubModel(modelSpec);
+        Initialization.GaussianInitialization(ref policy);
+
+        Q_function_1 = new SubModel(modelSpec);
+        Initialization.GaussianInitialization(ref Q_function_1);
+
+        Q_function_2 = new SubModel(modelSpec);
+        Initialization.GaussianInitialization(ref Q_function_2);
     }
 
     // Update is called once per frame
@@ -27,10 +54,12 @@ public class SAC : MonoBehaviour
 //     retutn states_v, actions_v, ref_vals_v, ref_q_v
 
 // TODO: Multi-model control
-// TODO: Mini batching & replay buffer sampling
+// TODO: Mini batching & replay buffer sampling. Add done flag
 // TODO: Exponential moving average of model weights
 // TODO: Construct reward signals
 // TODO: Unique losses
+// TODO: He initialization 
+// TODO: Optimizers
 
 
 // Algorithm
