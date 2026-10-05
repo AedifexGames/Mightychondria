@@ -16,20 +16,20 @@ namespace AI.Controller
         private SubModel model;
         private ReplayBuffer buffer;
         IControllerInputReceiver inputReceiver;
-        ControllerInput lastControllerInput;
+        [SerializeField] ControllerInput lastControllerInput;
         float[] modelOutput;
+        [SerializeField] int rayCastRadius;
+        [SerializeField] int rayCastCount;
         List<float> translatedState;
         StateParameters stateParameters;
+        [SerializeField] bool training;
 
         private void Awake()
         {
             // Initialize Model
+            // TODO: Add sophisticated model selection logic
             model = new SubModel(modelSpec);
             Initialization.GaussianInitialization(ref model, 0.1f);
-
-            // TODO: Initialize Input Provider
-            // ! Important
-
             
             // Initialize Buffer
             buffer = new ReplayBuffer(1000);
@@ -38,8 +38,8 @@ namespace AI.Controller
             stateParameters = new StateParameters
             {
                 player = GetComponent<Rigidbody>(),
-                radius = 10,
-                edgeCount = 16 // TODO: Don't hardcode these
+                radius = rayCastRadius,
+                edgeCount = rayCastCount
             };
             State currentState = ObservationManager.GetState(stateParameters);
             translatedState = ObservationManager.TranslateState(currentState);
@@ -76,7 +76,10 @@ namespace AI.Controller
             // Cleanup for next iteration
             translatedState = nextTranslatedState;
 
-            // TODO: Check for training
+            if (training)
+            {
+                // TODO: 
+            }
         }
     }
 }
