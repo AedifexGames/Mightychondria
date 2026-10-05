@@ -68,7 +68,7 @@ namespace AI.Controller
             {
                 translatedState_t = translatedState,
                 action_t = modelOutput,
-                reward = Reward.CalculateReward(translatedState, modelOutput),
+                reward = 0f,
                 translatedState_t_plus_1 = nextTranslatedState
             };
             buffer.Add(sample);

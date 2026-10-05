@@ -4,6 +4,10 @@ using System.Collections.Generic;
 
 namespace AI.Observation
 {
+    public struct RewardBuffer
+    {
+        public int numCoins;
+    }
     public struct State
     {
         public EndoInterface.EndoObservations endoObservation;
@@ -27,7 +31,7 @@ namespace AI.Observation
             {
                 endoObservation = EndoInterface.GetEndoObservations(stateParameters.player),
                 exoObservations = ExoInterface.GetExoObservations(stateParameters.player),
-                environmentObservations = EnvironmentInterface.GetEnvironmentalObservations(stateParameters.player, stateParameters.radius, stateParameters.edgeCount)
+                environmentObservations = EnvironmentInterface.GetEnvironmentalObservations(stateParameters.player, stateParameters.radius, stateParameters.edgeCount),
             };
         }
 
@@ -66,6 +70,21 @@ namespace AI.Observation
             List<float> translatedStateActionPair = new List<float>(translatedState);
             translatedStateActionPair.AddRange(action);
             return translatedStateActionPair;
+        }
+
+        public static RewardBuffer GetRewardBuffer()
+        {
+            return new RewardBuffer{
+                numCoins = ExoInterface.GetNumCoins()
+            };
+        }
+
+        public static (float, RewardBuffer) CalculateReward(RewardBuffer rewardBuffer)
+        {
+            // TODO: Implement reward calculation logic here
+            RewardBuffer newRewardBuffer = GetRewardBuffer();
+            float coinReward = (float)(rewardBuffer.numCoins - newRewardBuffer.numCoins);
+            return (coinReward, newRewardBuffer);
         }
     }
 }

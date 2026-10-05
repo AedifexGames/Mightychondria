@@ -61,5 +61,13 @@ namespace AI.Observation
             }
             return minDist;
         }
+
+        public static int GetNumCoins()
+        {
+            return BigCoin.Instance.Count;
+        }
+
+        // TODO: Use BigX to track additional entities in the environment
+        // TODO: Detect when a specific event happens to those entities (death, collection, etc) to give a reward signal
     }
 }

@@ -39,6 +39,7 @@ namespace AI.Controller
         [SerializeField] int rayCastCount;
         List<float> translatedState;
         StateParameters stateParameters;
+        RewardBuffer rewardBuffer;
 
 
         // Start is called once before the first execution of Update after the MonoBehaviour is created
@@ -56,6 +57,7 @@ namespace AI.Controller
 
             // Initialize Buffer
             buffer = new ReplayBuffer(1000);
+            rewardBuffer = ObservationManager.GetRewardBuffer();
 
             // Get initial state
             stateParameters = new StateParameters
@@ -89,11 +91,13 @@ namespace AI.Controller
 
             // Save to Buffer
             // TODO: Construct reward signals
+            (float reward, RewardBuffer newRewardBuffer) = ObservationManager.CalculateReward(rewardBuffer);
+            rewardBuffer = newRewardBuffer;
             Sample sample = new Sample
             {
                 translatedState_t = translatedState,
                 action_t = modelOutput,
-                reward = Reward.CalculateReward(translatedState, modelOutput),
+                reward = reward, // ? min(Q_function_1(translatedState, modelOutput), Q_function_2(translatedState, modelOutput)),
                 translatedState_t_plus_1 = nextTranslatedState
             };
             buffer.Add(sample);
