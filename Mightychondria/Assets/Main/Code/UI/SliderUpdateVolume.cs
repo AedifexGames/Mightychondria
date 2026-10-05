@@ -19,4 +19,9 @@ public class SliderUpdateVolume : MonoBehaviour
     {
         SettingsManager.instance.settingsConfig.SetSFXVolume(slider.normalizedValue);
     }
+
+    public void UpdateMasterVolume()
+    {
+        SettingsManager.instance.settingsConfig.SetMasterVolume(slider.normalizedValue);
+    }
 }
