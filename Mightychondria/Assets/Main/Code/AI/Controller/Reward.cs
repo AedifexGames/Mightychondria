@@ -7,7 +7,7 @@ namespace AI.Controller
 {
     public static class Reward
     {
-        public static float CalculateReward(State state, ControllerInput action)
+        public static float CalculateReward(List<float> translatedState, float[] rawAction)
         {
             // TODO: Implement reward calculation logic here
             return 0f;

@@ -4,16 +4,16 @@ using System.Collections.Generic;
 using Unity.Collections;
 namespace AI.Saving
 {
+    public struct Sample
+    {
+        public List<float> translatedState_t;
+        public float[] action_t; 
+        public float reward;
+        public List<float> translatedState_t_plus_1;
+    }
+
     public class ReplayBuffer
     {
-        public struct Sample
-        {
-            public State state_t;
-            public NativeSlice<float> action_t; 
-            public float reward;
-            public State state_t_plus_1;
-        }
-
         private readonly int capacity;
         private readonly List<Sample> buffer;
 

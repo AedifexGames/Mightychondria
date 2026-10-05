@@ -1,7 +1,7 @@
 using UnityEngine;
 using System;
 using Unity.Jobs;
-using Assets.Main.Code.AI.Calculation;
+using AI.Calculation;
 
 namespace AI.Controller
 {

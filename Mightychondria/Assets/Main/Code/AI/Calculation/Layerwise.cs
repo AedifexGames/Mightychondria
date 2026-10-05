@@ -5,7 +5,7 @@ using Unity.Collections;
 using System.Linq;
 using Unity.Jobs;
 
-namespace Assets.Main.Code.AI.Calculation
+namespace AI.Calculation
 {
     public static partial class Common
     {

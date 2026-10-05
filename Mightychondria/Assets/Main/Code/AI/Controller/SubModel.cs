@@ -81,9 +81,9 @@ namespace AI.Controller
             if (biasGrads.IsCreated) biasGrads.Dispose();
         }
 
-        public void Input(NativeSlice<float> inputs)
+        public void Input(List<float> inputs)
         {
-            if (inputs.Length != layerSizes[0]) {UnityEngine.Debug.LogError("Input size mismatch"); return;}
+            if (inputs.Count != layerSizes[0]) {UnityEngine.Debug.LogError("Input size mismatch"); return;}
             for (int i = 0; i < layerSizes[0]; i++) { activations[i] = inputs[i]; }
         }
 

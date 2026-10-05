@@ -1,7 +1,7 @@
 using UnityEngine;
 using System.Collections.Generic;
 using Unity.Collections;
-using Assets.Main.Code.AI.Calculation;
+using AI.Calculation;
 using System.Linq;
 
 namespace AI.Controller
@@ -9,7 +9,7 @@ namespace AI.Controller
     public partial struct SubModel
     {
         public void ForwardPass(
-            NativeArray<float> inputs
+            List<float> inputs
             )
         {
             Input(inputs);

@@ -1,5 +1,6 @@
 using UnityEngine;
 using Unity.Collections;
+using System.Collections.Generic;
 
 namespace AI.Controller
 {
@@ -24,27 +25,26 @@ namespace AI.Controller
         //     public Vector3 lastEmbeddingVector;
         // }
 
-        public static ControllerInput GetControllerInput(SubModel model)
+        public static ControllerInput GetControllerInput(float[] modelOutput, string modelName)
         {
-            NativeSlice<float> lastLayer = model.Output();
-            switch ((string)model.name)
+            switch (modelName)
             {
                 case "SAC":
                     return new ControllerInput
                     {
                         movement = new Vector2(
-                                lastLayer[0], 
-                                lastLayer[1]
+                                modelOutput[0], 
+                                modelOutput[1]
                             ).normalized // direction
-                            * ((lastLayer[2] > 0f) 
-                                ? Mathf.Abs(lastLayer[2]) // magnitude
+                            * ((modelOutput[2] > 0f) 
+                                ? Mathf.Abs(modelOutput[2]) // magnitude
                                 : 0f // negative means stop
                             ),
-                        buttonA = lastLayer[3] > 0f, // positive means pressed, negative means not pressed
-                        buttonB = lastLayer[4] > 0f // positive means pressed, negative means not pressed
+                        buttonA = modelOutput[3] > 0f, // positive means pressed, negative means not pressed
+                        buttonB = modelOutput[4] > 0f // positive means pressed, negative means not pressed
                     };
                 default:
-                    Debug.LogError("[ERROR] Unknown model name: " + (string)model.name);
+                    Debug.LogError("[ERROR] Unknown model name: " + modelName);
                     return new ControllerInput(); // Return a default value to satisfy the method's return type
             }
         }
@@ -70,5 +70,10 @@ namespace AI.Controller
                         : 1 // newly pressed
             };
         }
+    }
+
+    public interface IControllerInputReceiver
+    {
+        public abstract void InputControls(ref ControllerInput input, ref ControllerDelta delta);
     }
 }

@@ -11,7 +11,7 @@ using System.Collections.Generic;
 using NUnit.Framework.Constraints;
 using AI.Controller;
 
-namespace Assets.Main.Code.AI.Calculation
+namespace AI.Calculation
 {
     public static partial class Common
     {

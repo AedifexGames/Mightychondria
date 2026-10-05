@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using Unity.Collections;
 using UnityEngine;
-using Assets.Main.Code.AI.Calculation;
+using AI.Calculation;
 
 namespace AI.Controller
 {

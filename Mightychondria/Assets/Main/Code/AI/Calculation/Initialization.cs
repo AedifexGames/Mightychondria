@@ -8,7 +8,7 @@ using UnityEngine.UIElements;
 using Unity.Collections;
 using AI.Controller;
 
-namespace Assets.Main.Code.AI.Calculation
+namespace AI.Calculation
 {
     public static class Initialization
     {
@@ -22,14 +22,27 @@ namespace Assets.Main.Code.AI.Calculation
             // TODO: Implementation for Xavier initialization
         }
 
-        public static void GaussianInitialization() //ref SubModel mlp, float stdDev = 0.1f)
-        {
-            // TODO:
-            // // Could be parallelized
-            // for (int i = 0; i < mlp.numWeights; i++)
-            // {
-            //     mlp.weights[i] = RandomGaussian(0f, stdDev);
-            // }
+        public static void GaussianInitialization(ref SubModel model, float stdDev = 0.1f)
+        {   
+            for (int layerIndex = 0; layerIndex < model.layerSizes.Count; layerIndex++)
+            {
+                int numBiases = model.layerSizes[layerIndex];
+                int numWeights = model.weightSizes[layerIndex];
+
+                // Allocate memory for weights and biases
+                model.weights = new NativeArray<float>(numWeights, Allocator.Persistent);
+                model.biases = new NativeArray<float>(numBiases, Allocator.Persistent);
+
+                // Initialize weights and biases with Gaussian distribution
+                for (int i = 0; i < numWeights; i++)
+                {
+                    model.weights[i] = RandomGaussian(0f, stdDev);
+                }
+                for (int i = 0; i < numBiases; i++)
+                {
+                    model.biases[i] = RandomGaussian(0f, stdDev);
+                }
+            }
         }
 
         public static void HeInitialization() // ref SubModel mlp)

@@ -3,7 +3,7 @@ using Unity.Collections;
 using Unity.Jobs;
 using UnityEngine;
 
-namespace Assets.Main.Code.AI.Calculation
+namespace AI.Calculation
 {
     public static class Head
     {

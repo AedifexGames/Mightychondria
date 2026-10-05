@@ -12,7 +12,7 @@ namespace AI.Observation
             // Relative to the player
             public Vector3 position;
             // public Vector3 velocity;
-            // public List<float> powerupEmbedding;
+            // public float[] powerupEmbedding;
             // public (int, int, int) entityTypeID;
             // public float dangerRating;
         }
@@ -46,6 +46,7 @@ namespace AI.Observation
 
         private static Vector3 GetDistanceToClosestCoin(Rigidbody player)
         {
+            // TODO: Add nearest N tracking
             Vector3 minDist = Vector3.zero;
             float minDistanceSqr = float.MaxValue;
             foreach (BigCoin coin in BigCoin.Instance)
