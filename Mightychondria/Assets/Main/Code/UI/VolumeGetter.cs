@@ -18,7 +18,7 @@ public class VolumeGetter : SingletonBehaviour<VolumeGetter>
     public void UpdateVolume()
     {
         SettingsSO _ = SettingsManager.instance.settingsConfig;
-        if (volumeID == 0) audioSource.volume = _.MusicVolume;
-        else audioSource.volume = _.SFXVolume;
+        if (volumeID == 0) audioSource.volume = _.MusicVolume * _.MasterVolume;
+        else audioSource.volume = _.SFXVolume * _.MasterVolume;
     }
 }
