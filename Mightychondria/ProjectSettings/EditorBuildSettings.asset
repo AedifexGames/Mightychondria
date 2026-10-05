@@ -23,6 +23,5 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Menus/ResultsMenu.unity
     guid: b26a21758b07c4a4ba706e75311e7f9e
-  m_configObjects:
-    com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 9199d71d925301a4bab4302f4233ec16, type: 3}
+  m_configObjects: {}
   m_UseUCBPForAssetBundles: 0
