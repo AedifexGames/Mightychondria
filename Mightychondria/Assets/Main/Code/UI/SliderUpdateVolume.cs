@@ -5,9 +5,26 @@ using UnityEngine.UI;
 public class SliderUpdateVolume : MonoBehaviour
 {
     private Slider slider;
+    /// <summary>
+    /// 0 = Master
+    /// 1 = Music
+    /// 2 = SFX
+    /// </summary>
+    [SerializeField] private int id;
     private void Start()
     {
         slider = GetComponent<Slider>();
+        switch (id)
+        {
+            case 0:
+                slider.value = SettingsManager.instance.settingsConfig.MasterVolume; break;
+            case 1:
+                slider.value = SettingsManager.instance.settingsConfig.MusicVolume; break;
+            case 2:
+                slider.value = SettingsManager.instance.settingsConfig.SFXVolume; break;
+            default:
+                slider.value = 0f; break;
+        }
     }
 
     public void UpdateMusicVolume()

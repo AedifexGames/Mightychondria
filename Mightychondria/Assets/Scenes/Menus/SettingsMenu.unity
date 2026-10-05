@@ -1379,6 +1379,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0f6814b53c23a6b45868e04c8ca77953, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SliderUpdateVolume
+  id: 1
 --- !u!1 &770270670
 GameObject:
   m_ObjectHideFlags: 0
@@ -1494,6 +1495,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0f6814b53c23a6b45868e04c8ca77953, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SliderUpdateVolume
+  id: 2
 --- !u!1 &800534691
 GameObject:
   m_ObjectHideFlags: 0
@@ -2844,6 +2846,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0f6814b53c23a6b45868e04c8ca77953, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SliderUpdateVolume
+  id: 0
 --- !u!1 &2072693974
 GameObject:
   m_ObjectHideFlags: 0
