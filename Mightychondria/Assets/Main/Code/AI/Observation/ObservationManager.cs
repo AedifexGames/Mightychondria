@@ -86,5 +86,11 @@ namespace AI.Observation
             float coinReward = (float)(rewardBuffer.numCoins - newRewardBuffer.numCoins);
             return (coinReward, newRewardBuffer);
         }
+
+        public static bool IsDone(State state)
+        {
+            // TODO: Implement logic to determine if the state is terminal
+            return false;
+        }
     }
 }

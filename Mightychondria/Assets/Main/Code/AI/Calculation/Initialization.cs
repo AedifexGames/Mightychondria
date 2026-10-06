@@ -50,10 +50,22 @@ namespace AI.Calculation
             // TODO: Implementation for He initialization
         }
 
-        public static void ExponentialMovingAverage(ref SubModel source, ref SubModel target, float tau)
+        public static void ExponentialMovingAverage(ref SubModel target, ref SubModel chase, float tau)
         {
-            // TODO: Implementation for exponential moving average of model weights
-            // ? Would the source or the target be considered moving?
+            for (int layerIndex = 0; layerIndex < target.layerSizes.Count; layerIndex++)
+            {
+                int numBiases = target.layerSizes[layerIndex];
+                int numWeights = target.weightSizes[layerIndex];
+
+                for (int i = 0; i < numWeights; i++)
+                {
+                    target.weights[i] = tau * chase.weights[i] + (1 - tau) * target.weights[i];
+                }
+                for (int i = 0; i < numBiases; i++)
+                {
+                    target.biases[i] = tau * chase.biases[i] + (1 - tau) * target.biases[i];
+                }
+            }
         }
 
         private static float RandomGaussian(float mean, float stdDev)

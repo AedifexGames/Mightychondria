@@ -168,6 +168,11 @@ namespace AI.Calculation
             }
         }
 
+        public float CalcMSEGrad(float estimate, float target)
+        {
+            return 2f * (estimate - target);
+        }
+
         /// <summary>
         /// Cross-entropy gradient with softmax
         /// dL/dO[i] = softmaxOut[i] - oneHotTarget[i].

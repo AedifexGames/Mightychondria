@@ -69,7 +69,8 @@ namespace AI.Controller
                 translatedState_t = translatedState,
                 action_t = modelOutput,
                 reward = 0f,
-                translatedState_t_plus_1 = nextTranslatedState
+                translatedState_t_plus_1 = nextTranslatedState,
+                done = ObservationManager.IsDone(nextState)
             };
             buffer.Add(sample);
 
@@ -78,7 +79,7 @@ namespace AI.Controller
 
             if (training)
             {
-                // TODO: 
+                
             }
         }
     }

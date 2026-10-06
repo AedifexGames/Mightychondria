@@ -18,17 +18,20 @@ namespace AI.Controller
         private SubModel policy;
         private SubModel Q_function_1;
         private SubModel Q_function_2;
+        private SubModel V_function;
+        private SubModel V_function_EMA;
 
-        // ! V function estimated as min(Q_function_1, Q_function_2) - alpha*log(policy(action|state))
+        // ! V function can be estimated as min(Q_function_1, Q_function_2) - alpha*log(policy(action|state))
 
         // TODO: Add these to the model spec
         [SerializeField] float tau = 0.1f; // Exponential moving average coefficient
         [SerializeField] float alpha = 0.2f; // Entropy coefficient
         [SerializeField] float gamma = 0.99f; // Discount factor for future rewards
         [SerializeField] float replay_buffer_size = 1000; // Size of the replay buffer
-        [SerializeField] float batch_size = 64; // Size of the mini-batch for gradient updates
+        [SerializeField] float batchSize = 64; // Size of the mini-batch for gradient updates
         [SerializeField] bool training;
         [SerializeField] int numSteps = 1;
+        private int stepCount = 0;
 
         // Replay buffer, input handling, and state translation
         private ReplayBuffer buffer;
@@ -75,45 +78,105 @@ namespace AI.Controller
         {
             if (frameCounter % framesPerInference != 0) {frameCounter++; return;} else {frameCounter = 0;}
 
-            // Run Inference
-            policy.ForwardPass(ObservationManager.StateActionPair(translatedState, modelOutput));
-            modelOutput = policy.Output().ToArray();
-
-            // Connect to Input Provider
-            // ? Do I need to use ref here?
-            ControllerInput input = Mediator.GetControllerInput(modelOutput, policy.name);
-            ControllerDelta delta = Mediator.GetInputDelta(ref lastControllerInput, ref input);
-            inputReceiver.InputControls(ref input, ref delta);
-
-            // Get next state
-            State nextState = ObservationManager.GetState(stateParameters);
-            List<float> nextTranslatedState = ObservationManager.TranslateState(nextState);
-
-            // Save to Buffer
-            // TODO: Construct reward signals
-            (float reward, RewardBuffer newRewardBuffer) = ObservationManager.CalculateReward(rewardBuffer);
-            rewardBuffer = newRewardBuffer;
-            Sample sample = new Sample
+            if (stepCount < numSteps)
             {
-                translatedState_t = translatedState,
-                action_t = modelOutput,
-                reward = reward, // ? min(Q_function_1(translatedState, modelOutput), Q_function_2(translatedState, modelOutput)),
-                translatedState_t_plus_1 = nextTranslatedState
-            };
-            buffer.Add(sample);
+                // Run Inference
+                policy.ForwardPass(ObservationManager.StateActionPair(translatedState, modelOutput));
+                modelOutput = policy.Output().ToArray();
 
-            // Cleanup for next iteration
-            translatedState = nextTranslatedState;
+                // Connect to Input Provider
+                // ? Do I need to use ref here?
+                ControllerInput input = Mediator.GetControllerInput(modelOutput, policy.name);
+                ControllerDelta delta = Mediator.GetInputDelta(ref lastControllerInput, ref input);
+                inputReceiver.InputControls(ref input, ref delta);
 
-            if (training)
-            {
-                // TODO: Mini batching & replay buffer sampling. Add done flag
-                // TODO: Exponential moving average of model weights
-                // TODO: Unique losses
-                // TODO: Optimizers
-                // TODO: Multi-model control
-            }
+                // Get next state
+                State nextState = ObservationManager.GetState(stateParameters);
+                List<float> nextTranslatedState = ObservationManager.TranslateState(nextState);
+
+                // Save to Buffer
+                (float reward, RewardBuffer newRewardBuffer) = ObservationManager.CalculateReward(rewardBuffer);
+                rewardBuffer = newRewardBuffer;
+                Sample sample = new Sample
+                {
+                    translatedState_t = translatedState,
+                    action_t = modelOutput,
+                    reward = reward, // ? min(Q_function_1(translatedState, modelOutput), Q_function_2(translatedState, modelOutput)),
+                    translatedState_t_plus_1 = nextTranslatedState,
+                    done = ObservationManager.IsDone(nextState)
+                };
+                buffer.Add(sample);
+
+                // Cleanup for next iteration
+                translatedState = nextTranslatedState;
+
+                stepCount++;
+            } 
+            // else {
+            //     stepCount = 0; // Reset step count if the limit is reached
+
+            //     if (training)
+            //     {
+            //         for (int i = 0; i < numSteps; i++)
+            //         // TODO: Handle done flag
+            //         List<Sample> miniBatch = GetMiniBatch();
+            //         // TODO: Unique losses
+            //     }
+            // }
         }
+
+        public List<Sample> GetMiniBatch()
+        {
+            // Sample replay buffer uniformally without replacement
+            List<Sample> batch = new List<Sample>();
+            List<int> usedIndices = new List<int>();
+            while (batch.Count < batchSize)
+            {
+                int index;
+                do
+                {
+                    index = UnityEngine.Random.Range(0, buffer.Count());
+                } while (usedIndices.Contains(index));
+                usedIndices.Add(index);
+                batch.Add(buffer.GetSample(index));
+            }
+            usedIndices.Clear();
+            return batch;
+        }
+
+        // public float GetMiniBatchLoss(ref SubModel model)
+        // {
+        //     // Compute predictions for each sample under current model parameters
+        //     // Compute the mean loss for the batch
+        //     // Return loss for the gradients to be computed
+        // }
+
+        // Losses
+
+        // Soft Value Function Loss = E[1/2 * (V(s) - E[Q(s,a) - log pi(a|s)] ^ 2]
+        // = Expectation over a distribution of states from the replay buffer of the following squared residual error:
+        // 1/2 * (predicted state-action value - Expectation over a distribution actions from the current policy (on the replay buffer states) of [predicted action value - log probability that the policy takes that action given the state])^2
+        // Gradient = abla V(s) * (V(s) - Q(s,a) + log pi(a|s))
+        // = the gradient with respect to the parameters of the value function (to propagate the error) * (predicted state-action value - prediction action value + log probability that the policy takes that action given the state)
+
+        // Soft Q Function Loss = E[1/2 * (Q(s,a) - Q^(s,a))^2]
+        // = Expectation over the distribution of state-action pairs from the replay buffer of the following soft Bellman residual error:
+        // 1/2 * (predicted action value - target action value)^2
+        // Where the target action value Q^(s,a) = r(s,a) + gamma * E[V^(s')]
+        // = reward signal at state-action pair (s,a) + discount factor * expectation over the transition probability distribution (result of MDP) of [exponential moving average prediction of the next state's value]
+        // Gradient = abla Q(s,a) * (Q(s,a) - r(s,a) + gamma * V^(s'))
+        // = the gradient with respect to the parameters of the Q function (to propagate the error) * (predicted action value - reward signal at state-action pair + discount factor * exponential moving average prediction of the next state's value)
+        
+        // Policy Loss = E[DKL(pi(.|s) || exp(Q(s,.))/Z(s))]
+        // = Expectation over the distribution of states from the replay buffer of the following KL divergence:
+        // DKL(pi(.|s) || exp(Q(s,.))/Z(s))
+        // = KL divergence between the current policy and the distribution proportional to the exponential of the Q function, normalized by Z(s)
+        // ! Redefined using a_t = f_phi(epsilon_t; s_t) where epsilon_t is a random noise sample and f_phi is the policy network parameterized by phi.
+        // = E[log pi(f(epsilon; s) | s) - Q(s, f(epsilon; s))]
+        // = Expectation over the distribution of states from the replay buffer, epsilon a random noise sample of N(0,1), of the following:
+        // the log probability of the action generated by the policy given the state minus the predicted action value of that action.
+        // Gradient = abla_phi log pi(a,s) + (abla_a_t log pi(a,s) - abla_a_t Q(s,a)) * abla_phi f_phi(epsilon; s)
+        // = the gradient with respect to the parameters of the policy network (to propagate the error) * (the derivative of the log probability of the action with respect to the action minus the derivative of the Q function with respect to the action) * (the derivative of the action with respect to the policy parameters)
     }
 }
 

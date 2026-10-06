@@ -10,6 +10,7 @@ namespace AI.Saving
         public float[] action_t; 
         public float reward;
         public List<float> translatedState_t_plus_1;
+        public bool done;
     }
 
     public class ReplayBuffer
@@ -36,6 +37,21 @@ namespace AI.Saving
         public List<Sample> GetBuffer()
         {
             return new List<Sample>(buffer);
+        }
+
+        public int Count()
+        {
+            return buffer.Count;
+        }
+
+        public Sample GetSample(int index)
+        {
+            if (index < 0 || index >= buffer.Count)
+            {
+                Debug.LogError("[ERROR] Index out of bounds.");
+                return default(Sample);
+            }
+            return buffer[index];
         }
     }
 }

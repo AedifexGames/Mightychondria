@@ -18,7 +18,7 @@ namespace AI.Controller
             using var layer = reverseLayerTypes.GetEnumerator();
             using var activation = reverseLayerActivations.GetEnumerator();
 
-            // TODO: split targets based on batch
+            // TODO: split targets based on batch?
 
             while (layer.MoveNext() && activation.MoveNext())
             {
