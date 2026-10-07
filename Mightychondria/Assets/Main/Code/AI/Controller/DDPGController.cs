@@ -13,7 +13,6 @@ namespace AI.Controller
         private int frameCounter = 0;
 
         // Model specification, initialization, and training parameters
-        // TODO: Add sophisticated model selection logic
         [SerializeField] private ModelSpecAsset modelSpec;
         private SubModel targetPolicy;
         private SubModel policy;
@@ -23,50 +22,51 @@ namespace AI.Controller
         // ! V function can be estimated as min(Q_function_1, Q_function_2) - alpha*log(policy(action|state))
 
         // TODO: Add these to the model spec
-        [SerializeField] float tau = 0.1f; // Exponential moving average coefficient
-        // [SerializeField] float alpha = 0.2f; // Entropy coefficient
-        [SerializeField] float gamma = 0.99f; // Discount factor for future rewards
-        [SerializeField] float explorationMu = 0.15f; // Exploration threshold
-        [SerializeField] float explorationSigma = 0.2f; // Exploration standard deviation
-        [SerializeField] float explorationDecay = 0.97f; // Exploration decay rate
-        [SerializeField] int replay_buffer_size = 1000; // Size of the replay buffer
-        [SerializeField] int batchSize = 64; // Size of the mini-batch for gradient updates
-        [SerializeField] bool training;
-        [SerializeField] int numSteps = 1;
+        private float tau = 0.1f; // Exponential moving average coefficient
+        private float alpha = 0.2f; // Entropy coefficient
+        private float gamma = 0.99f; // Discount factor for future rewards
+        private float mu = 0.15f; // Exploration threshold
+        private float sigma = 0.2f; // Exploration standard deviation
+        private float epsilon = 0.001f; // Exploration decay rate
+        private int replayBufferSize = 1000; // Size of the replay buffer
+        private int batchSize = 64; // Size of the mini-batch for gradient updates
+        private bool training = true;
+        private int numSteps = 1;
         private int stepCount = 0;
 
         // Replay buffer, input handling, and state translation
         private ReplayBuffer buffer;
-        List<Sample> miniBatch;
-        [SerializeField] int bufferFillLevel = 100;
-        IControllerInputReceiver inputReceiver;
-        [SerializeField] ControllerInput lastControllerInput;
-        float[] modelOutput;
-        [SerializeField] int rayCastRadius;
-        [SerializeField] int rayCastCount;
-        List<float> translatedState;
-        StateParameters stateParameters;
-        RewardBuffer rewardBuffer;
-
+        private List<Sample> miniBatch;
+        [SerializeField] private int bufferFillLevel = 100;
+        private IControllerInputReceiver inputReceiver;
+        private ControllerInput lastControllerInput;
+        private float[] modelOutput;
+        [SerializeField] private int rayCastRadius;
+        [SerializeField] private int rayCastCount;
+        private List<float> translatedState;
+        private StateParameters stateParameters;
+        private RewardBuffer rewardBuffer;
 
         // Start is called once before the first execution of Update after the MonoBehaviour is created
         void Start()
         {
             // TODO: He initialization 
-            targetPolicy = new SubModel(modelSpec);
+            GetParameters();
+
+            targetPolicy = new SubModel(modelSpec, "actor");
             Initialization.GaussianInitialization(ref targetPolicy);
 
-            policy = new SubModel(modelSpec);
+            policy = new SubModel(modelSpec, "actor");
             Initialization.GaussianInitialization(ref policy);
 
-            targetQFunction = new SubModel(modelSpec);
+            targetQFunction = new SubModel(modelSpec, "critic");
             Initialization.GaussianInitialization(ref targetQFunction);
 
-            QFunction = new SubModel(modelSpec);
+            QFunction = new SubModel(modelSpec, "critic");
             Initialization.GaussianInitialization(ref QFunction);
 
             // Initialize Buffer
-            buffer = new ReplayBuffer(replay_buffer_size);
+            buffer = new ReplayBuffer(replayBufferSize);
             rewardBuffer = ObservationManager.GetRewardBuffer();
 
             // Get initial state
@@ -92,8 +92,9 @@ namespace AI.Controller
                 modelOutput = policy.Output().ToArray();
                 for (int i = 0; i < modelOutput.Length; i++)
                 {
-                    modelOutput[i] += MSC.GetNoise(explorationMu, explorationSigma);
+                    modelOutput[i] += MSC.GetNoise(mu, sigma);
                 }
+                mu *= 1 - epsilon;
 
                 // Connect to Input Provider
                 // ? Do I need to use ref here?
@@ -191,6 +192,23 @@ namespace AI.Controller
             }
             usedIndices.Clear();
             return batch;
+        }
+
+        public void GetParameters()
+        {
+            // TODO: Make more flexible
+            sigma = modelSpec.HyperParameters[0].optimizerArgs.sigma;
+            // delta = modelSpec.HyperParameters[0].optimizerArgs.delta;
+            alpha = modelSpec.HyperParameters[0].optimizerArgs.alpha;
+            gamma = modelSpec.HyperParameters[0].optimizerArgs.gamma;
+            tau = modelSpec.HyperParameters[0].optimizerArgs.tau;
+            epsilon = modelSpec.HyperParameters[0].optimizerArgs.epsilon;
+            // beta = modelSpec.HyperParameters[0].optimizerArgs.beta;
+            // lambda = modelSpec.HyperParameters[0].optimizerArgs.lambda;
+            mu = modelSpec.HyperParameters[0].optimizerArgs.mu;
+            replayBufferSize = modelSpec.HyperParameters[0].ReplayBufferSize;
+            batchSize = modelSpec.HyperParameters[0].BatchSize;
+            numSteps = modelSpec.HyperParameters[0].NumStepsPerIteration;
         }
     }
 }

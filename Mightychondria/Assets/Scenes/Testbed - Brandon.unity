@@ -1031,19 +1031,11 @@ PrefabInstance:
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 9201465658495670530, guid: 4e9af2a3de83cc441b25a18781daa875, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 1039450127}
-    - targetCorrespondingSourceObject: {fileID: 9201465658495670530, guid: 4e9af2a3de83cc441b25a18781daa875, type: 3}
-      insertIndex: -1
       addedObject: {fileID: 1039450126}
   m_SourcePrefab: {fileID: 100100000, guid: 4e9af2a3de83cc441b25a18781daa875, type: 3}
 --- !u!1 &1039450124 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 9201465658495670530, guid: 4e9af2a3de83cc441b25a18781daa875, type: 3}
-  m_PrefabInstance: {fileID: 1039450123}
-  m_PrefabAsset: {fileID: 0}
---- !u!4 &1039450125 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 5462698517657249656, guid: 4e9af2a3de83cc441b25a18781daa875, type: 3}
   m_PrefabInstance: {fileID: 1039450123}
   m_PrefabAsset: {fileID: 0}
 --- !u!114 &1039450126
@@ -1055,27 +1047,23 @@ MonoBehaviour:
   m_GameObject: {fileID: 1039450124}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 35414d578075f0744bb435a9f9c2dbdd, type: 3}
+  m_Script: {fileID: 11500000, guid: 1a4e44d0de6d40a4d99fd6246f433d4d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::mlpEnvInterface
-  player: {fileID: 1039450125}
-  coin: {fileID: 1742337719}
---- !u!114 &1039450127
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1039450124}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 628b02b84267ba348af9c76e7260e5c0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::MLPManager
-  interval: 10
-  updateInterval: 1000
-  speed: 5
-  envInterface: {fileID: 1039450126}
+  framesPerInference: 10
+  modelSpec: {fileID: 0}
+  tau: 0.1
+  gamma: 0.99
+  explorationMu: 0.15
+  explorationSigma: 0.2
+  explorationDecay: 0.97
+  replay_buffer_size: 1000
+  batchSize: 64
+  training: 0
+  numSteps: 1
+  bufferFillLevel: 100
+  rayCastRadius: 0
+  rayCastCount: 0
 --- !u!1 &1040203657
 GameObject:
   m_ObjectHideFlags: 0
@@ -1634,11 +1622,6 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 13962407f4fa4fd4a8dc83d431823c9e, type: 3}
---- !u!4 &1742337719 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 6778220827449878497, guid: 13962407f4fa4fd4a8dc83d431823c9e, type: 3}
-  m_PrefabInstance: {fileID: 1742337718}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1911628333
 GameObject:
   m_ObjectHideFlags: 0

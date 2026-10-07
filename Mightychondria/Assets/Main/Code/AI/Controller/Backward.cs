@@ -18,8 +18,6 @@ namespace AI.Controller
             using var layer = reverseLayerTypes.GetEnumerator();
             using var activation = reverseLayerActivations.GetEnumerator();
 
-            // TODO: split targets based on batch?
-
             while (layer.MoveNext() && activation.MoveNext())
             {
                 // Loss
@@ -71,8 +69,6 @@ namespace AI.Controller
             int layerIndex = layerTypes.Count - 1;
             using var layer = reverseLayerTypes.GetEnumerator();
             using var activation = reverseLayerActivations.GetEnumerator();
-
-            // TODO: split targets based on batch?
 
             while (layer.MoveNext() && activation.MoveNext())
             {

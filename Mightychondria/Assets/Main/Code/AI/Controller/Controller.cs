@@ -11,7 +11,6 @@ namespace AI.Controller
     {
         [SerializeField] private int framesPerInference = 10;
         private int frameCounter = 0;
-        // TODO: Add sophisticated model selection logic
         [SerializeField] private ModelSpecAsset modelSpec;
         private SubModel model;
         private ReplayBuffer buffer;

@@ -18,10 +18,12 @@ namespace AI.Controller
         public int epochs;
         public string lossType;
         public string optimizer;
-        public List<float> optimizerArgs;
+        public greekValues optimizerArgs;
        
         // Layer Information
         public List<int> layerSizes;
+        public int replayBufferSize;
+        public int numSteps;
         public List<int> layerStartIndices;
         public List<int> weightSizes;
         public List<int> weightStartIndices;
@@ -38,13 +40,14 @@ namespace AI.Controller
         public NativeArray<float> weightGrads;
         public NativeArray<float> biasGrads;
 
-        public SubModel(ModelSpecAsset spec, Allocator allocator = Allocator.Persistent)
+        public SubModel(ModelSpecAsset spec, string subName, Allocator allocator = Allocator.Persistent)
         {
-            name = spec.Versioning.Name;
+            name = subName;
             version = spec.Versioning.Value;
             description = spec.Versioning.ExperimentDescription;
             learningRate = batchSize = epochs = 0;
             lossType = optimizer = "";
+            replayBufferSize = numSteps = 0;
             optimizerArgs = new();
             layerSizes = new();
             layerStartIndices = new();
@@ -83,7 +86,7 @@ namespace AI.Controller
 
         public void Input(List<float> inputs)
         {
-            if (inputs.Count != layerSizes[0]) {UnityEngine.Debug.LogError("Input size mismatch"); return;}
+            if (inputs.Count() != layerSizes[0]) {UnityEngine.Debug.LogError("Input size mismatch"); return;}
             for (int i = 0; i < layerSizes[0]; i++) { activations[i] = inputs[i]; }
         }
 

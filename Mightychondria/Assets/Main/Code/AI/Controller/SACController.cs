@@ -13,7 +13,6 @@ namespace AI.Controller
         private int frameCounter = 0;
 
         // Model specification, initialization, and training parameters
-        // TODO: Add sophisticated model selection logic
         [SerializeField] private ModelSpecAsset modelSpec;
         private SubModel policy;
         private SubModel Q_function_1;
@@ -48,7 +47,6 @@ namespace AI.Controller
         // Start is called once before the first execution of Update after the MonoBehaviour is created
         void Start()
         {
-            // TODO: He initialization 
             policy = new SubModel(modelSpec);
             Initialization.GaussianInitialization(ref policy);
 

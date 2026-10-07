@@ -24,6 +24,20 @@ namespace AI.Controller
     }
 
     [Serializable]
+    public struct greekValues
+    {
+        public float tau;
+        public float alpha;
+        public float gamma;
+        public float epsilon;
+        public float beta;
+        public float delta;
+        public float sigma;
+        public float mu;
+        public float lambda;
+    }
+
+    [Serializable]
     public struct HyperParametersStruct
     {
         public string SubModelName;
@@ -32,7 +46,9 @@ namespace AI.Controller
         public int Epochs;
         public string LossType;
         public string Optimizer;
-        public List<float> optimizerArgs;
+        public int ReplayBufferSize;
+        public int NumStepsPerIteration;
+        public greekValues optimizerArgs;
     }
 
     [Serializable]

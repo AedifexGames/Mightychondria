@@ -46,11 +46,14 @@ namespace AI.Controller
                     model.epochs = hyperParameterSet.Epochs;
                     model.lossType = hyperParameterSet.LossType;
                     model.optimizer = hyperParameterSet.Optimizer;
-                    model.optimizerArgs = hyperParameterSet.optimizerArgs;
+                    model.replayBufferSize = hyperParameterSet.ReplayBufferSize;
+                    model.numSteps = hyperParameterSet.NumStepsPerIteration;
                     break;
                 }
             }
         }
+
+        // TODO: Get observations mask
 
         public static void AllocateMemory(ref SubModel model, Allocator allocator = Allocator.Persistent)
         {

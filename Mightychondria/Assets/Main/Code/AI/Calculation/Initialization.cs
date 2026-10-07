@@ -50,6 +50,24 @@ namespace AI.Calculation
             // TODO: Implementation for He initialization
         }
 
+        public static void CopyWeightsAndBiases(ref SubModel target, ref SubModel source)
+        {
+            for (int layerIndex = 0; layerIndex < target.layerSizes.Count; layerIndex++)
+            {
+                int numBiases = target.layerSizes[layerIndex];
+                int numWeights = target.weightSizes[layerIndex];
+
+                for (int i = 0; i < numWeights; i++)
+                {
+                    target.weights[i] = source.weights[i];
+                }
+                for (int i = 0; i < numBiases; i++)
+                {
+                    target.biases[i] = source.biases[i];
+                }
+            }
+        }
+
         public static void ExponentialMovingAverage(ref SubModel target, ref SubModel source, float tau)
         {
             for (int layerIndex = 0; layerIndex < target.layerSizes.Count; layerIndex++)
