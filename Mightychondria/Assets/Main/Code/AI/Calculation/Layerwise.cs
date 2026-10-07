@@ -4,6 +4,7 @@ using AI.Controller;
 using Unity.Collections;
 using System.Linq;
 using Unity.Jobs;
+using System.Collections.Generic;
 
 namespace AI.Calculation
 {
@@ -120,19 +121,19 @@ namespace AI.Calculation
         public static void CopyLossGrads(ref SubModel model, object lossGrad)
         {
             if (lossGrad is null) {Debug.LogWarning("[WARNING] No Loss Gradient Provided."); return;}
-            if (lossGrad is float) { lossGrad = (float)lossGrad; 
-            for (int i = 0; i < model.layerSizes[model.layerSizes.Count - 1]; i++)
+            if (lossGrad is float) { float lossGradf = (float)lossGrad; 
+            for (int i = 0; i < model.layerSizes[model.layerSizes.Count() - 1]; i++)
                 {
-                    model.activationGrads[model.layerStartIndices[model.layerSizes.Count - 1] + i] = lossGrad;
+                    model.activationGrads[model.layerStartIndices[model.layerSizes.Count() - 1] + i] = lossGradf;
                 }
             }
             else if (lossGrad is List<float>)
             {
-                if (lossGradList.Count != model.layerSizes[model.layerSizes.Count - 1]) {Debug.LogWarning("[WARNING] Loss Gradient list length mismatch."); return;}
                 List<float> lossGradList = (List<float>)lossGrad;
-                for (int i = 0; i < model.layerSizes[model.layerSizes.Count - 1]; i++)
+                if (lossGradList.Count() != model.layerSizes[model.layerSizes.Count - 1]) {Debug.LogWarning("[WARNING] Loss Gradient list length mismatch."); return;}
+                for (int i = 0; i < model.layerSizes[model.layerSizes.Count() - 1]; i++)
                 {
-                    model.activationGrads[model.layerStartIndices[model.layerSizes.Count - 1] + i] = lossGradList[i];
+                    model.activationGrads[model.layerStartIndices[model.layerSizes.Count() - 1] + i] = lossGradList[i];
                 }
             } else {Debug.LogWarning("[WARNING] Loss Gradient type not supported.");}
         }

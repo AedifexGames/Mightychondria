@@ -1,5 +1,7 @@
 using System;
 using UnityEngine;
+using Unity.Collections;
+using System.Collections.Generic;
 
 namespace AI.Calculation
 {
@@ -25,7 +27,7 @@ namespace AI.Calculation
             return dotProduct / (magnitudeA * magnitudeB);
         }
 
-        public float[] NativeArrayToFloatArray(NativeArray<float> nativeArray)
+        public static float[] NativeArrayToFloatArray(NativeArray<float> nativeArray)
         {
             float[] array = new float[nativeArray.Length];
             for (int i = 0; i < nativeArray.Length; i++)
@@ -35,7 +37,7 @@ namespace AI.Calculation
             return array;
         }
 
-        public List<float> NativeArrayToList(NativeArray<float> nativeArray)
+        public static List<float> NativeArrayToList(NativeArray<float> nativeArray)
         {
             List<float> list = new List<float>(nativeArray.Length);
             for (int i = 0; i < nativeArray.Length; i++)
@@ -71,6 +73,12 @@ namespace AI.Calculation
                 }
             }
             return combinedList;
+        }
+
+        public static float GetNoise(float mean, float std)
+        {
+            // Gaussian noise sample given mean explorationTheta and standard deviation explorationSigma
+            return UnityEngine.Random.value * std + mean;
         }
     }
 }

@@ -35,6 +35,8 @@ namespace AI.Observation
             };
         }
 
+        // TODO: Handle done flag --> Env reset
+
         public static List<float> TranslateState(State state)
         {
             List<float> translatedState = new List<float>();

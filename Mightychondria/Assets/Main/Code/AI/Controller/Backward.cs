@@ -26,7 +26,7 @@ namespace AI.Controller
                 if (layerIndex == layerTypes.Count - 1) {
                     if (lossGrad != null) {
                         Common.CopyLossGrads(ref this, lossGrad);
-                    } else {nativeTargets = new NativeArray<float>(targets.ToArray(), Allocator.Temp);
+                    } else {NativeArray<float> nativeTargets = new NativeArray<float>(targets.ToArray(), Allocator.Temp);
                         Common.CalcLossGrads(ref this, nativeTargets); 
                         nativeTargets.Dispose();
                     }
@@ -80,7 +80,7 @@ namespace AI.Controller
                 if (layerIndex == layerTypes.Count - 1) {
                     if (lossGrad != null) {
                         Common.CopyLossGrads(ref this, lossGrad);
-                    } else {nativeTargets = new NativeArray<float>(targets.ToArray(), Allocator.Temp);
+                    } else {NativeArray<float> nativeTargets = new NativeArray<float>(targets.ToArray(), Allocator.Temp);
                         Common.CalcLossGrads(ref this, nativeTargets); 
                         nativeTargets.Dispose();
                     }
@@ -106,9 +106,14 @@ namespace AI.Controller
             }
         }
 
-        public NativeSlice<float> GetInputGrads()
+        public List<float> GetInputGrads()
         {
-            return prevActivationsT = new NativeSlice<float>(model.activationGrads, model.layerStartIndices[0], model.layerSizes[0]);
+            List<float> inputGrads = new List<float>();
+            for (int i = 0; i < layerSizes[0]; i++)
+            {
+                inputGrads.Add(activationGrads[layerStartIndices[0] + i]);
+            }
+            return inputGrads;
         }
     }
 }

@@ -168,7 +168,7 @@ namespace AI.Calculation
             }
         }
 
-        public float CalcMSEGrad(float estimate, float target)
+        public static float CalcMSEGrad(float estimate, float target)
         {
             return 2f * (estimate - target);
         }
