@@ -46,7 +46,7 @@ namespace AI.Observation
                 );
 
                 EnvironmentEdge edge = new EnvironmentEdge();
-                RaycastHit2D hit = Physics2D.Raycast(center, direction, radius);
+                RaycastHit3D hit = Physics3D.Raycast(center, direction, radius);
                 edge.distance = hit.distance > 0 ? hit.distance / radius : 1f;
                 edges.Add(edge);
             }

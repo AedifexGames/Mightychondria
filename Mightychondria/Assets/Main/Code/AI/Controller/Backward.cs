@@ -7,7 +7,7 @@ namespace AI.Controller
 {
     public partial struct SubModel
     {
-        public void BackPass(NativeArray<float> targets)
+        public void BackPass(List<float> targets, object lossGrad = null)
         {
             List<string> reverseLayerTypes = new(layerTypes);
             reverseLayerTypes.Reverse();
@@ -23,34 +23,92 @@ namespace AI.Controller
             while (layer.MoveNext() && activation.MoveNext())
             {
                 // Loss
-                if (layerIndex == layerTypes.Count - 1) {Common.CalcLossGrads(ref this, targets);}
+                if (layerIndex == layerTypes.Count - 1) {
+                    if (lossGrad != null) {
+                        Common.CopyLossGrads(ref this, lossGrad);
+                    } else {nativeTargets = new NativeArray<float>(targets.ToArray(), Allocator.Temp);
+                        Common.CalcLossGrads(ref this, nativeTargets); 
+                        nativeTargets.Dispose();
+                    }
+                }
                 // Activation
-                else {Common.CalcLayerActivationGrads(ref this, layerIndex);}
-                // Pre-Activation
-                switch (activation.Current.ToLower()){
-                    case "relu":
-                        Common.CalcReLUGrads(ref this, layerIndex);
-                        break;
-                    case "tanh":
-                        Common.CalcTanhGrads(ref this, layerIndex);
-                        break;
-                    case "softmax":
-                        Common.CalcSoftmaxGrads(ref this, layerIndex);
-                        break;
-                    case "bernoulli":
-                        break;
+                else {Common.CalcLayerActivationGrads(ref this, layerIndex);
+                    // Pre-Activation
+                    switch (activation.Current.ToLower()){
+                        case "relu":
+                            Common.CalcReLUGrads(ref this, layerIndex);
+                            break;
+                        case "tanh":
+                            Common.CalcTanhGrads(ref this, layerIndex);
+                            break;
+                        case "softmax":
+                            Common.CalcSoftmaxGrads(ref this, layerIndex);
+                            break;
+                        case "bernoulli":
+                            break;
+                    }
+                    // Weight & Bias
+                    switch (layer.Current.ToLower()) {
+                        case "linear":
+                            Common.CalcLayerWeightGrads(ref this, layerIndex);
+                            if (layerIndex > 0) {Common.CalcLayerBiasGrads(ref this, layerIndex);}
+                            break;
+                        case "head":
+                            break;
+                    }
+                    layerIndex--;
                 }
-                // Weight & Bias
-                switch (layer.Current.ToLower()) {
-                    case "linear":
-                        Common.CalcLayerWeightGrads(ref this, layerIndex);
-                        if (layerIndex > 0) {Common.CalcLayerBiasGrads(ref this, layerIndex);}
-                        break;
-                    case "head":
-                        break;
-                }
-                layerIndex--;
             }
+        }
+
+        public void NarrowBackPass(List<float> targets, object lossGrad = null)
+        {
+            List<string> reverseLayerTypes = new(layerTypes);
+            reverseLayerTypes.Reverse();
+            List<string> reverseLayerActivations = new(layerActivations);
+            reverseLayerActivations.Reverse();
+
+            int layerIndex = layerTypes.Count - 1;
+            using var layer = reverseLayerTypes.GetEnumerator();
+            using var activation = reverseLayerActivations.GetEnumerator();
+
+            // TODO: split targets based on batch?
+
+            while (layer.MoveNext() && activation.MoveNext())
+            {
+                // Loss
+                if (layerIndex == layerTypes.Count - 1) {
+                    if (lossGrad != null) {
+                        Common.CopyLossGrads(ref this, lossGrad);
+                    } else {nativeTargets = new NativeArray<float>(targets.ToArray(), Allocator.Temp);
+                        Common.CalcLossGrads(ref this, nativeTargets); 
+                        nativeTargets.Dispose();
+                    }
+                }
+                // Activation
+                else {Common.CalcLayerActivationGrads(ref this, layerIndex);
+                    // Pre-Activation
+                    switch (activation.Current.ToLower()){
+                        case "relu":
+                            Common.CalcReLUGrads(ref this, layerIndex);
+                            break;
+                        case "tanh":
+                            Common.CalcTanhGrads(ref this, layerIndex);
+                            break;
+                        case "softmax":
+                            Common.CalcSoftmaxGrads(ref this, layerIndex);
+                            break;
+                        case "bernoulli":
+                            break;
+                    }
+                    layerIndex--;
+                }
+            }
+        }
+
+        public NativeSlice<float> GetInputGrads()
+        {
+            return prevActivationsT = new NativeSlice<float>(model.activationGrads, model.layerStartIndices[0], model.layerSizes[0]);
         }
     }
 }

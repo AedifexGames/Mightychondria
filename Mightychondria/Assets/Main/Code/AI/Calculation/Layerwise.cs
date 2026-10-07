@@ -117,6 +117,26 @@ namespace AI.Calculation
             }
         }
 
+        public static void CopyLossGrads(ref SubModel model, object lossGrad)
+        {
+            if (lossGrad is null) {Debug.LogWarning("[WARNING] No Loss Gradient Provided."); return;}
+            if (lossGrad is float) { lossGrad = (float)lossGrad; 
+            for (int i = 0; i < model.layerSizes[model.layerSizes.Count - 1]; i++)
+                {
+                    model.activationGrads[model.layerStartIndices[model.layerSizes.Count - 1] + i] = lossGrad;
+                }
+            }
+            else if (lossGrad is List<float>)
+            {
+                if (lossGradList.Count != model.layerSizes[model.layerSizes.Count - 1]) {Debug.LogWarning("[WARNING] Loss Gradient list length mismatch."); return;}
+                List<float> lossGradList = (List<float>)lossGrad;
+                for (int i = 0; i < model.layerSizes[model.layerSizes.Count - 1]; i++)
+                {
+                    model.activationGrads[model.layerStartIndices[model.layerSizes.Count - 1] + i] = lossGradList[i];
+                }
+            } else {Debug.LogWarning("[WARNING] Loss Gradient type not supported.");}
+        }
+
         public static void CalcLayerPreActivationGrads(ref SubModel model, int layerIndex)
         {
             switch (model.layerActivations[layerIndex].ToLower())
@@ -186,13 +206,13 @@ namespace AI.Calculation
             Gradient.LayerActivationGradJob gradJob = new()
             {
                 W = new NativeSlice<float>(model.weights, model.weightStartIndices[layerIndex], model.weightSizes[layerIndex]), // NxM
-                dNextLayer = new NativeSlice<float>(model.activationGrads, model.layerStartIndices[layerIndex + 1], model.layerSizes[layerIndex + 1]), // Nx1
+                dNextLayer = new NativeSlice<float>(model.preActivationGrads, model.layerStartIndices[layerIndex + 1], model.layerSizes[layerIndex + 1]), // Nx1
                 dPrevLayer = new NativeSlice<float>(model.activationGrads, model.layerStartIndices[layerIndex], model.layerSizes[layerIndex]), // Mx1
                 rowsW = model.layerSizes[layerIndex + 1], // N
                 colsW = model.layerSizes[layerIndex] // M
             };
 
-            int numOutputItems = model.weightSizes[layerIndex];
+            int numOutputItems = model.layerSizes[layerIndex];
             JobHandle handle = gradJob.Schedule(numOutputItems, CalcBatchCount(numOutputItems));
             handle.Complete();
         }

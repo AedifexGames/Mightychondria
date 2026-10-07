@@ -50,7 +50,7 @@ namespace AI.Calculation
             // TODO: Implementation for He initialization
         }
 
-        public static void ExponentialMovingAverage(ref SubModel target, ref SubModel chase, float tau)
+        public static void ExponentialMovingAverage(ref SubModel target, ref SubModel source, float tau)
         {
             for (int layerIndex = 0; layerIndex < target.layerSizes.Count; layerIndex++)
             {
@@ -59,11 +59,11 @@ namespace AI.Calculation
 
                 for (int i = 0; i < numWeights; i++)
                 {
-                    target.weights[i] = tau * chase.weights[i] + (1 - tau) * target.weights[i];
+                    target.weights[i] = tau * source.weights[i] + (1 - tau) * target.weights[i];
                 }
                 for (int i = 0; i < numBiases; i++)
                 {
-                    target.biases[i] = tau * chase.biases[i] + (1 - tau) * target.biases[i];
+                    target.biases[i] = tau * source.biases[i] + (1 - tau) * target.biases[i];
                 }
             }
         }

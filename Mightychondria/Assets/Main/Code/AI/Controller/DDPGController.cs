@@ -24,7 +24,7 @@ namespace AI.Controller
 
         // TODO: Add these to the model spec
         [SerializeField] float tau = 0.1f; // Exponential moving average coefficient
-        [SerializeField] float alpha = 0.2f; // Entropy coefficient
+        // [SerializeField] float alpha = 0.2f; // Entropy coefficient
         [SerializeField] float gamma = 0.99f; // Discount factor for future rewards
         [SerializeField] float replay_buffer_size = 1000; // Size of the replay buffer
         [SerializeField] float batchSize = 64; // Size of the mini-batch for gradient updates
@@ -123,21 +123,43 @@ namespace AI.Controller
                     for (int i = 0; i < numSteps; i++)
                     // TODO: Handle done flag --> Env reset
                     List<Sample> miniBatch = GetMiniBatch();
-                    float lossSum = 0;
+                    float criticLossSum = 0;
+                    float criticLossGradSum = 0;
                     foreach (Sample sample in miniBatch)
                     {
-                        float target = sample.reward + (sample.done ? 0f : gamma * targetQFunction.ForwardPass(sample.translatedState_t_plus_1), targetPolicy(sample.translatedState_t_plus_1));
-                        float estimate = QFunction.ForwardPass(sample.translatedState_t, sample.action_t);
-                        lossSum += Math.Pow(target - estimate, 2);
-                        lossGradSum += Gradient.CalcMSEGrad(estimate, target);
+                        targetPolicy.ForwardPass(sample.translatedState_t_plus_1);
+                        targetQFunction.ForwardPass(Common.CombineLists(sample.translatedState_t_plus_1, targetPolicy.Output()));
+                        float target = sample.reward + (sample.done ? 0f : gamma * targetQFunction.Output()[0]);
+                        QFunction.ForwardPass(Common.CombineLists(sample.translatedState_t, sample.action_t));
+                        float estimate = QFunction.Output()[0];
+                        criticLossSum += Math.Pow(target - estimate, 2);
+                        criticLossGradSum += Gradient.CalcMSEGrad(estimate, target);
                     }
                     int N = min(miniBatch.Count, batchSize);
-                    float loss = lossSum / N; // For graphing
-                    float lossGrad = lossGradSum / N;
+                    float criticLoss = criticLossSum / N; // For graphing
+                    float criticLossGrad = criticLossGradSum / N;
 
-                    QFunction.BackwardPass(lossGrad);
+                    QFunction.BackwardPass(targets = NativeArray<float>.Null, criticLossGrad);
 
+                    float actorLossSum = 0;
+                    List<float> actorLossGrads = new();
+                    for (int i = 0; i < sample.action_t.Length; i++) {actorLossGrads.Add(0f);}
+                    foreach (Sample sample in miniBatch)
+                    {
+                        policy.ForwardPass(sample.translatedState_t);
+                        QFunction.ForwardPass(Common.CombineLists(sample.translatedState_t, policy.Output()));
+                        QFunction.NarrowBackPass(targets = List<float>.Null, 1f);
+                        List<float> inputGrads = QFunction.GetInputGrads();
+                        List<float> actionGrads = inputGrads.Skip(inputGrads.Count - sample.action_t.Length).ToList();
+                        actorLossSum += QFunction.Output()[0];
+                        for (int i = 0; i < actionGrads.Count; i++) {actorLossGrads[i] += actionGrads[i];}
+                    }
+                    for (int i = 0; i < actorLossGrads.Count; i++) {actorLossGrads[i] /= -N;}
+                    float actorLoss = actorLossSum / N; // For graphing
 
+                    policy.BackwardPass(targets = NativeArray<float>.Null, actorLossGrads);
+
+                    Initialization.ExponentialMovingAverage(ref targetQFunction, ref QFunction, tau);
                 }
             }
         }
