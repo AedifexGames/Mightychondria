@@ -11,6 +11,7 @@ public class DeathManager : MonoBehaviour
         {
             score--;
             transform.position = respawnPoint.position;
+            LevelResetter.instance.ResetLevel();
         }
     }
 }
