@@ -10,7 +10,7 @@ namespace Candelum
         private void Awake()
         {
             DontDestroyOnLoad(gameObject);
-            AXGlobal[] globals = FindObjectsOfType<AXGlobal>();
+            AXGlobal[] globals = FindObjectsByType<AXGlobal>(FindObjectsSortMode.None);
             for (int i = 0; i < globals.Length; i++)
             {
                 if (globals[i].gameObject.name == gameObject.name && globals[i] != this)
