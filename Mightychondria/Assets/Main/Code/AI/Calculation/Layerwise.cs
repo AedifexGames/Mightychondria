@@ -320,7 +320,7 @@ namespace AI.Calculation
 
         public static void SGDWeightsUpdate(ref SubModel model, int layerIndex)
         {
-            UnityEngine.Debug.Log($"SGD weights update of model type {model.name} for layer {layerIndex} started.");
+            UnityEngine.Debug.Log($"SGD weights update of model type {model.name} for layer {layerIndex} started. \nWeight start & size: {model.weightStartIndices[layerIndex]}, {model.weightSizes[layerIndex]}, \nBias start & size: {model.layerStartIndices[layerIndex]}, {model.layerSizes[layerIndex]}");
             if (model.optimizerArgs.lambda == 0) {Debug.LogWarning("[WARNING] Missing gradmax argument for SGD update. Disabling clamping.");}
             Optimizers.SGDUpdateJob updateJob = new()
             {

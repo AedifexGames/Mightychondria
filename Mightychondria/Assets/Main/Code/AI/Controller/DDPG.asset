@@ -29,7 +29,7 @@ MonoBehaviour:
       tau: 0.1
       alpha: 0.2
       gamma: 0.99
-      epsilon: 0.001
+      epsilon: 0.05
       beta: 0
       delta: 0
       sigma: 1

@@ -26,11 +26,11 @@ namespace AI.Calculation
         {
             for (int i = 0; i < model.weights.Length; i++)
             {
-                model.weights[i] = MSC.RandomGaussian(1f, stdDev);
+                model.weights[i] = MSC.RandomGaussian(0f, stdDev);
             }
             for (int i = 0; i < model.biases.Length; i++)
             {
-                model.biases[i] = MSC.RandomGaussian(1f, stdDev);
+                model.biases[i] = MSC.RandomGaussian(0f, stdDev);
             }
         }
 
@@ -56,15 +56,18 @@ namespace AI.Calculation
             for (int layerIndex = 0; layerIndex < target.layerSizes.Count; layerIndex++)
             {
                 int numBiases = target.layerSizes[layerIndex];
-                int numWeights = target.weightSizes[layerIndex];
-
-                for (int i = 0; i < numWeights; i++)
-                {
-                    target.weights[i] = tau * source.weights[i] + (1 - tau) * target.weights[i];
-                }
                 for (int i = 0; i < numBiases; i++)
                 {
                     target.biases[i] = tau * source.biases[i] + (1 - tau) * target.biases[i];
+                }
+
+                if (layerIndex < target.weightSizes.Count - 1)
+                {
+                    int numWeights = target.weightSizes[layerIndex];
+                    for (int i = 0; i < numWeights; i++)
+                    {
+                        target.weights[i] = tau * source.weights[i] + (1 - tau) * target.weights[i];
+                    }
                 }
             }
         }

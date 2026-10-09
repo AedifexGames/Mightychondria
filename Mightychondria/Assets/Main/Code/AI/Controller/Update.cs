@@ -29,11 +29,11 @@ namespace AI.Controller
             }
 
             int layerIndex = 0;
-            using var layer = layerTypes.GetEnumerator();
-            using var activation = layerActivations.GetEnumerator();
-            while (layer.MoveNext() && activation.MoveNext())
+            // using var layer = layerTypes.GetEnumerator();
+            // using var activation = layerActivations.GetEnumerator();
+            while (layerIndex < layerTypes.Count - 1)
             {
-                switch (layer.Current.ToLower()) {
+                switch (layerTypes[layerIndex].ToLower()) {
                     case "linear":
                         OptimizeWeights(ref this, layerIndex);
                         OptimizeBiases(ref this, layerIndex + 1);
@@ -41,6 +41,7 @@ namespace AI.Controller
                     case "head":
                         break;
                 }
+                // layer.MoveNext(); activation.MoveNext();
                 layerIndex++;
             }
 
