@@ -8,14 +8,14 @@ namespace AI.Controller
     {
         public Vector2 movement;
         public bool buttonA;
-        public bool buttonB;
+        // public bool buttonB;
     }
 
     public struct ControllerDelta
     {
         public int movementDelta;
         public int buttonADelta;
-        public int buttonBDelta;
+        // public int buttonBDelta;
     }
     
     public static class Mediator
@@ -29,7 +29,7 @@ namespace AI.Controller
         {
             switch (modelName)
             {
-                case "SAC":
+                case "actor":
                     return new ControllerInput
                     {
                         movement = new Vector2(
@@ -41,7 +41,7 @@ namespace AI.Controller
                                 : 0f // negative means stop
                             ),
                         buttonA = modelOutput[3] > 0f, // positive means pressed, negative means not pressed
-                        buttonB = modelOutput[4] > 0f // positive means pressed, negative means not pressed
+                        // buttonB = modelOutput[4] > 0f // positive means pressed, negative means not pressed
                     };
                 default:
                     Debug.LogError("[ERROR] Unknown model name: " + modelName);
@@ -51,11 +51,11 @@ namespace AI.Controller
 
         public static ControllerDelta GetInputDelta(ref ControllerInput previous, ref ControllerInput current)
         {
-            return new ControllerDelta
+            ControllerDelta delta = new ControllerDelta
             {
-                movementDelta = (current.movement == Vector2.zero) == (previous.movement == Vector2.zero)
+                movementDelta = (previous.movement == Vector2.zero) == (current.movement == Vector2.zero)
                     ? 0
-                    : current.movement == Vector2.zero 
+                    : previous.movement == Vector2.zero 
                         ? 1 
                         : -1,
                 buttonADelta = (current.buttonA == previous.buttonA) 
@@ -63,12 +63,16 @@ namespace AI.Controller
                     : previous.buttonA
                         ? -1 // newly released
                         : 1, // newly pressed
-                buttonBDelta = (current.buttonB == previous.buttonB) 
-                    ? 0 // no change
-                    : previous.buttonB
-                        ? -1 // newly released
-                        : 1 // newly pressed
+                // buttonBDelta = (current.buttonB == previous.buttonB) 
+                //     ? 0 // no change
+                //     : previous.buttonB
+                //         ? -1 // newly released
+                //         : 1 // newly pressed
             };
+            UnityEngine.Debug.Log($"Movement delta: {delta.movementDelta} from {previous.movement} to {current.movement} \nObserver: Vector2.zero = {Vector2.zero}, \nBool comparisons: {previous.movement == Vector2.zero}, {current.movement == Vector2.zero}, and {(previous.movement == Vector2.zero) == (current.movement == Vector2.zero)}");
+
+            return delta;
+
         }
     }
 

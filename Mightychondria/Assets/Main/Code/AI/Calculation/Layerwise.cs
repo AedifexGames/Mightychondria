@@ -26,6 +26,7 @@ namespace AI.Calculation
 
         public static void CalcLayerPreactivations(ref SubModel model, int layerIndex)
         {
+            UnityEngine.Debug.Log($"Calculating layer preactivations for layer {layerIndex}. Array sizes: {model.layerSizes[layerIndex]}, {model.layerSizes[layerIndex + 1]}, {model.weightSizes[layerIndex]}, {model.weightStartIndices[layerIndex]}: {model.weightStartIndices[layerIndex]}");
             MatMulVecAddVecJob matMulAddJob = new()
             {
                 W = new NativeSlice<float>(model.weights, model.weightStartIndices[layerIndex], model.weightSizes[layerIndex]),
@@ -112,6 +113,8 @@ namespace AI.Calculation
                 case "scaled reward":
                     CalcScaledRewardLoss(ref model, targets);
                     break;
+                case "given":
+                    break;
                 default:
                     Debug.LogError("[ERROR] loss type mismatch.");
                     break;
@@ -122,6 +125,7 @@ namespace AI.Calculation
         {
             if (lossGrad is null) {Debug.LogWarning("[WARNING] No Loss Gradient Provided."); return;}
             if (lossGrad is float) { float lossGradf = (float)lossGrad; 
+            UnityEngine.Debug.Log($"Copying loss gradient of type float with value {lossGradf} to model.");
             for (int i = 0; i < model.layerSizes[model.layerSizes.Count() - 1]; i++)
                 {
                     model.activationGrads[model.layerStartIndices[model.layerSizes.Count() - 1] + i] = lossGradf;
@@ -131,6 +135,7 @@ namespace AI.Calculation
             {
                 List<float> lossGradList = (List<float>)lossGrad;
                 if (lossGradList.Count() != model.layerSizes[model.layerSizes.Count - 1]) {Debug.LogWarning("[WARNING] Loss Gradient list length mismatch."); return;}
+                UnityEngine.Debug.Log($"Copying loss gradient of type List<float> with {string.Join(", ", lossGradList)} elements to model.");
                 for (int i = 0; i < model.layerSizes[model.layerSizes.Count() - 1]; i++)
                 {
                     model.activationGrads[model.layerStartIndices[model.layerSizes.Count() - 1] + i] = lossGradList[i];
@@ -298,13 +303,14 @@ namespace AI.Calculation
 
         public static void SGDBiasUpdate(ref SubModel model, int layerIndex)
         {
-            if (model.optimizerArgs.Count() != 1) {Debug.LogWarning("[WARNING] Missing gradmax argument for SGD update. Disabling clamping.");}
+            UnityEngine.Debug.Log($"SGD bias update of model type {model.name} for layer {layerIndex} started.");
+            if (model.optimizerArgs.lambda == 0) {Debug.LogWarning("[WARNING] Missing gradmax argument for SGD update. Disabling clamping.");}
             Optimizers.SGDUpdateJob updateJob = new()
             {
                 param = new NativeSlice<float>(model.biases, model.layerStartIndices[layerIndex], model.layerSizes[layerIndex]),
                 grads = new NativeSlice<float>(model.biasGrads, model.layerStartIndices[layerIndex], model.layerSizes[layerIndex]),
                 lr = model.learningRate,
-                gradmax = (model.optimizerArgs.Count() > 0) ? model.optimizerArgs[0] : 0
+                gradmax = model.optimizerArgs.lambda
             };
 
             int numOutputItems = model.layerSizes[layerIndex];
@@ -314,13 +320,14 @@ namespace AI.Calculation
 
         public static void SGDWeightsUpdate(ref SubModel model, int layerIndex)
         {
-            if (model.optimizerArgs.Count() != 1) {Debug.LogWarning("[WARNING] Missing gradmax argument for SGD update. Disabling clamping.");}
+            UnityEngine.Debug.Log($"SGD weights update of model type {model.name} for layer {layerIndex} started.");
+            if (model.optimizerArgs.lambda == 0) {Debug.LogWarning("[WARNING] Missing gradmax argument for SGD update. Disabling clamping.");}
             Optimizers.SGDUpdateJob updateJob = new()
             {
                 param = new NativeSlice<float>(model.weights, model.weightStartIndices[layerIndex], model.weightSizes[layerIndex]),
                 grads = new NativeSlice<float>(model.weightGrads, model.weightStartIndices[layerIndex], model.weightSizes[layerIndex]),
                 lr = model.learningRate,
-                gradmax = (model.optimizerArgs.Count() > 0) ? model.optimizerArgs[0] : 0
+                gradmax = model.optimizerArgs.lambda
             };
 
             int numOutputItems = model.weightSizes[layerIndex];

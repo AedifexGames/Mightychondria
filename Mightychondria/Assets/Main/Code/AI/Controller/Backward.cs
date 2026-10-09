@@ -9,6 +9,8 @@ namespace AI.Controller
     {
         public void BackPass(List<float> targets, object lossGrad = null)
         {
+            UnityEngine.Debug.Log($"Back pass of model type {this.name} started.");
+
             List<string> reverseLayerTypes = new(layerTypes);
             reverseLayerTypes.Reverse();
             List<string> reverseLayerActivations = new(layerActivations);
@@ -38,6 +40,7 @@ namespace AI.Controller
                             break;
                         case "tanh":
                             Common.CalcTanhGrads(ref this, layerIndex);
+                            UnityEngine.Debug.Log($"Applied tanh gradient to layer {layerIndex + 1}");
                             break;
                         case "softmax":
                             Common.CalcSoftmaxGrads(ref this, layerIndex);
@@ -50,6 +53,7 @@ namespace AI.Controller
                         case "linear":
                             Common.CalcLayerWeightGrads(ref this, layerIndex);
                             if (layerIndex > 0) {Common.CalcLayerBiasGrads(ref this, layerIndex);}
+                            UnityEngine.Debug.Log($"Applied weights & biases gradient to layer {layerIndex + 1}");
                             break;
                         case "head":
                             break;
@@ -61,6 +65,7 @@ namespace AI.Controller
 
         public void NarrowBackPass(List<float> targets, object lossGrad = null)
         {
+            UnityEngine.Debug.Log($"Narrow back pass of model type {this.name} started.");
             List<string> reverseLayerTypes = new(layerTypes);
             reverseLayerTypes.Reverse();
             List<string> reverseLayerActivations = new(layerActivations);
@@ -104,6 +109,7 @@ namespace AI.Controller
 
         public List<float> GetInputGrads()
         {
+            UnityEngine.Debug.Log($"Getting input gradients of model type {this.name}.");
             List<float> inputGrads = new List<float>();
             for (int i = 0; i < layerSizes[0]; i++)
             {

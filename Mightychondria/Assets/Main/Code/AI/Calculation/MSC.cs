@@ -53,8 +53,9 @@ namespace AI.Calculation
             List<float> combinedList = new List<float>();
             foreach (var array in arrays)
             {
-                if (array is NativeArray<float> nativeArray)
+                if (array is NativeSlice<float> nativeArray)
                 {
+                    UnityEngine.Debug.Log($"Combining native array of length {nativeArray.Length} into combined list");
                     for (int i = 0; i < nativeArray.Length; i++)
                     {
                         combinedList.Add(nativeArray[i]);
@@ -62,6 +63,7 @@ namespace AI.Calculation
                 }
                 else if (array is float[] floatArray)
                 {
+                    UnityEngine.Debug.Log($"Combining float array of length {floatArray.Length} into combined list");
                     foreach (float value in floatArray)
                     {
                         combinedList.Add(value);
@@ -69,16 +71,21 @@ namespace AI.Calculation
                 }
                 else if (array is List<float> list)
                 {
+                    UnityEngine.Debug.Log($"Combining float array of length {list.Count} into combined list");
                     combinedList.AddRange(list);
                 }
             }
             return combinedList;
         }
 
-        public static float GetNoise(float mean, float std)
+        public static float RandomGaussian(float mean, float stdDev)
         {
-            // Gaussian noise sample given mean explorationTheta and standard deviation explorationSigma
-            return UnityEngine.Random.value * std + mean;
+            // Can use Unity.Mathematics.Random when parallelizing for burst compilation
+            // Use Box-Muller transform to generate a Gaussian distributed random number (can't use PDF)
+            float u1 = UnityEngine.Random.value; // Uniform(0,1) random number
+            float u2 = UnityEngine.Random.value; // Uniform(0,1) random number
+            float randStdNormal = Mathf.Sqrt(-2.0f * Mathf.Log(u1)) * Mathf.Cos(2.0f * Mathf.PI * u2);
+            return mean + stdDev * randStdNormal; // Scale to the desired mean and standard deviation
         }
     }
 }

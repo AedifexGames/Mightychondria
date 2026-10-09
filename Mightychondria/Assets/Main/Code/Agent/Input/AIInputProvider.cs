@@ -11,6 +11,7 @@ namespace Agents.Input
         #region Input Callbacks
         private void OnMoveStarted(ref ControllerInput input)
         {
+            UnityEngine.Debug.Log($"OnMoveStarted: {input.movement}");
             FeedInput(new AgentInput("Movement",
                 InputState.ActiveInitial,
                 input.movement));
@@ -18,6 +19,7 @@ namespace Agents.Input
 
         private void OnMovePerformed(ref ControllerInput input)
         {
+            UnityEngine.Debug.Log($"OnMovePerformed: {input.movement}");
             FeedInput(new AgentInput("Movement",
                 InputState.Active,
                 input.movement));
@@ -25,6 +27,7 @@ namespace Agents.Input
 
         private void OnMoveCanceled()
         {
+            UnityEngine.Debug.Log($"OnMoveCanceled");
             FeedInput(new AgentInput("Movement",
                 InputState.InactiveInitial,
                 Vector2.zero));
@@ -32,6 +35,7 @@ namespace Agents.Input
 
         private void OnDashStarted()
         {
+            UnityEngine.Debug.Log($"OnDashStarted");
             FeedInput(new AgentInput("Dash",
                 InputState.ActiveInitial,
                 Vector2.zero));
@@ -39,6 +43,7 @@ namespace Agents.Input
 
         private void OnDashPerformed()
         {
+            UnityEngine.Debug.Log($"OnDashPerformed");
             FeedInput(new AgentInput("Dash",
                 InputState.Active,
                 Vector2.zero));
@@ -46,6 +51,7 @@ namespace Agents.Input
 
         private void OnDashCanceled()
         {
+            UnityEngine.Debug.Log($"OnDashCanceled");
             FeedInput(new AgentInput("Dash",
                 InputState.InactiveInitial,
                 Vector2.zero));
@@ -57,7 +63,8 @@ namespace Agents.Input
 
         public void InputControls(ref ControllerInput input, ref ControllerDelta delta)
         {
-            // Example implementation for handling input controls
+            UnityEngine.Debug.Log($"Received input controls: \nInput: {input.movement}, {input.buttonA}, \nDelta: {delta.movementDelta}, {delta.buttonADelta}");
+            
             if (delta.movementDelta == 0)
             { if (input.movement != Vector2.zero)
                 { OnMovePerformed(ref input); }
@@ -66,17 +73,21 @@ namespace Agents.Input
                     { OnMoveStarted(ref input); }
                 } if (delta.movementDelta == -1)
                     { OnMoveCanceled(); }
-            } if (delta.buttonADelta != 0)
+            } 
+
+            if (delta.buttonADelta != 0)
             { if (delta.buttonADelta == 1)
                 { OnDashStarted(); }
               if (delta.buttonADelta == -1)
                 { OnDashCanceled(); }
-            } if (delta.buttonBDelta != 0)
-            { if (delta.buttonBDelta == 1)
-                { OnDashStarted(); }
-              if (delta.buttonBDelta == -1)
-                { OnDashCanceled(); }
-            }
+            } 
+
+            // if (delta.buttonBDelta != 0)
+            // { if (delta.buttonBDelta == 1)
+            //     { OnDashStarted(); }
+            //   if (delta.buttonBDelta == -1)
+            //     { OnDashCanceled(); }
+            // }
         }
 
         #endregion

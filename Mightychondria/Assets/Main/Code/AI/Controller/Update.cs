@@ -12,6 +12,8 @@ namespace AI.Controller
 
         public void UpdatePass()
         {
+            UnityEngine.Debug.Log($"Update pass of model type {this.name} started.");
+
             WeightsUpdate OptimizeWeights;
             BiasUpdate OptimizeBiases;
             

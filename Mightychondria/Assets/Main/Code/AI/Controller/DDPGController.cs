@@ -18,6 +18,7 @@ namespace AI.Controller
         private SubModel policy;
         private SubModel targetQFunction;
         private SubModel QFunction;
+        private int epochs = 20000;
 
         // ! V function can be estimated as min(Q_function_1, Q_function_2) - alpha*log(policy(action|state))
 
@@ -38,7 +39,8 @@ namespace AI.Controller
         private ReplayBuffer buffer;
         private List<Sample> miniBatch;
         [SerializeField] private int bufferFillLevel = 100;
-        private IControllerInputReceiver inputReceiver;
+        [SerializeField] private MonoBehaviour inputProvider;
+        private IControllerInputReceiver inputReceiver => inputProvider as IControllerInputReceiver;
         private ControllerInput lastControllerInput;
         private float[] modelOutput;
         [SerializeField] private int rayCastRadius;
@@ -54,15 +56,19 @@ namespace AI.Controller
             GetParameters();
 
             targetPolicy = new SubModel(modelSpec, "actor");
+            UnityEngine.Debug.Log($"Initializing target policy: \nLayer Types: {string.Join(", ", targetPolicy.layerTypes)}, \n Nodes: {string.Join(", ", targetPolicy.layerSizes)}, \n Weights: {string.Join(", ", targetPolicy.weightSizes)}");
             Initialization.GaussianInitialization(ref targetPolicy);
 
             policy = new SubModel(modelSpec, "actor");
+            UnityEngine.Debug.Log($"Initializing policy: \nLayer Types: {string.Join(", ", policy.layerTypes)}, \n Nodes: {string.Join(", ", policy.layerSizes)}, \n Weights: {string.Join(", ", policy.weightSizes)}");
             Initialization.GaussianInitialization(ref policy);
 
             targetQFunction = new SubModel(modelSpec, "critic");
+            UnityEngine.Debug.Log($"Initializing target Q Function: \nLayer Types: {string.Join(", ", targetQFunction.layerTypes)}, \n Nodes: {string.Join(", ", targetQFunction.layerSizes)}, \n Weights: {string.Join(", ", targetQFunction.weightSizes)}");
             Initialization.GaussianInitialization(ref targetQFunction);
 
             QFunction = new SubModel(modelSpec, "critic");
+            UnityEngine.Debug.Log($"Initializing Q Function: \nLayer Types: {string.Join(", ", QFunction.layerTypes)}, \n Nodes: {string.Join(", ", QFunction.layerSizes)}, \n Weights: {string.Join(", ", QFunction.weightSizes)}");
             Initialization.GaussianInitialization(ref QFunction);
 
             // Initialize Buffer
@@ -77,6 +83,7 @@ namespace AI.Controller
                 edgeCount = rayCastCount
             };
             State currentState = ObservationManager.GetState(stateParameters);
+            UnityEngine.Debug.Log($"Initial state: Exo observations: {currentState.exoObservations.nearestEntities.Count} x 3, \n Endo observations: {(currentState.endoObservation.velocity != null)} true implies 3, \nEnv observations: {currentState.environmentObservations.localEdges.Count}");
             translatedState = ObservationManager.TranslateState(currentState);
         }
 
@@ -84,7 +91,7 @@ namespace AI.Controller
         void Update()
         {
             if (frameCounter % framesPerInference != 0 && buffer.Count() >= bufferFillLevel) {frameCounter++; return;} else {frameCounter = 0;}
-
+            UnityEngine.Debug.Log($"Buffer fill level: {buffer.Count()}");
             if (stepCount < numSteps)
             {
                 // Run Inference
@@ -92,7 +99,7 @@ namespace AI.Controller
                 modelOutput = policy.Output().ToArray();
                 for (int i = 0; i < modelOutput.Length; i++)
                 {
-                    modelOutput[i] += MSC.GetNoise(mu, sigma);
+                    modelOutput[i] += MSC.RandomGaussian(mu, sigma);
                 }
                 mu *= 1 - epsilon;
 
@@ -100,6 +107,9 @@ namespace AI.Controller
                 // ? Do I need to use ref here?
                 ControllerInput input = Mediator.GetControllerInput(modelOutput, policy.name);
                 ControllerDelta delta = Mediator.GetInputDelta(ref lastControllerInput, ref input);
+                UnityEngine.Debug.Log($"Controller input: {input}, Controller delta: {delta}");
+                UnityEngine.Debug.Log($"Input provider: {inputProvider}");
+                UnityEngine.Debug.Log($"Input receiver: {inputReceiver}");
                 inputReceiver.InputControls(ref input, ref delta);
 
                 // Get next state
@@ -136,7 +146,9 @@ namespace AI.Controller
                     foreach (Sample sample in miniBatch)
                     {
                         targetPolicy.ForwardPass(sample.translatedState_t_plus_1);
-                        targetQFunction.ForwardPass(MSC.CombineLists(sample.translatedState_t_plus_1, targetPolicy.Output()));
+                        List<float> QFunctionInput = MSC.CombineLists(sample.translatedState_t_plus_1, targetPolicy.Output());
+                        UnityEngine.Debug.Log($"Forward pass of target Q-function with state {string.Join(", ", sample.translatedState_t_plus_1)} and action {string.Join(", ", targetPolicy.Output())} \nGiven {string.Join(", ", QFunctionInput)}");
+                        targetQFunction.ForwardPass(QFunctionInput);
                         float target = sample.reward + (sample.done ? 0f : gamma * targetQFunction.Output()[0]);
                         QFunction.ForwardPass(MSC.CombineLists(sample.translatedState_t, sample.action_t));
                         float estimate = QFunction.Output()[0];
@@ -209,6 +221,7 @@ namespace AI.Controller
             replayBufferSize = modelSpec.HyperParameters[0].ReplayBufferSize;
             batchSize = modelSpec.HyperParameters[0].BatchSize;
             numSteps = modelSpec.HyperParameters[0].NumStepsPerIteration;
+            epochs = modelSpec.HyperParameters[0].Epochs;
         }
     }
 }

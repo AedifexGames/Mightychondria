@@ -367,17 +367,6 @@ MonoBehaviour:
     m_VarianceClampScale: 0.9
     m_ContrastAdaptiveSharpening: 0
   m_Version: 2
---- !u!114 &341531282 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 4775278018634937661, guid: 4e9af2a3de83cc441b25a18781daa875, type: 3}
-  m_PrefabInstance: {fileID: 1918634660966329008}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 135bf57cd3ff1d64fbca9654ef19366e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Agents.Core
 --- !u!1 &410087039
 GameObject:
   m_ObjectHideFlags: 0
@@ -625,8 +614,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 522653805}
-  - component: {fileID: 522653804}
-  - component: {fileID: 522653806}
+  - component: {fileID: 522653807}
   m_Layer: 0
   m_Name: Player Input Provider
   m_TagString: Untagged
@@ -634,20 +622,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &522653804
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 522653803}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e4fd0d702ec613a4cac88112773d2f53, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: AgentInput::Agents.Input.PlayerInputProvider
-  recipients:
-  - {fileID: 341531282}
 --- !u!4 &522653805
 Transform:
   m_ObjectHideFlags: 0
@@ -663,7 +637,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &522653806
+--- !u!114 &522653807
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -672,27 +646,11 @@ MonoBehaviour:
   m_GameObject: {fileID: 522653803}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 62899f850307741f2a39c98a8b639597, type: 3}
+  m_Script: {fileID: 11500000, guid: 5b470e81ba6fc7349aafc295eded3eea, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Unity.InputSystem::UnityEngine.InputSystem.PlayerInput
-  m_Actions: {fileID: -944628639613478452, guid: 9199d71d925301a4bab4302f4233ec16, type: 3}
-  m_NotificationBehavior: 0
-  m_UIInputModule: {fileID: 0}
-  m_DeviceLostEvent:
-    m_PersistentCalls:
-      m_Calls: []
-  m_DeviceRegainedEvent:
-    m_PersistentCalls:
-      m_Calls: []
-  m_ControlsChangedEvent:
-    m_PersistentCalls:
-      m_Calls: []
-  m_ActionEvents: []
-  m_NeverAutoSwitchControlSchemes: 0
-  m_DefaultControlScheme: 
-  m_DefaultActionMap: Gameplay
-  m_SplitScreenIndex: -1
-  m_Camera: {fileID: 0}
+  m_EditorClassIdentifier: AgentInput::Agents.Input.AIInputProvider
+  recipients:
+  - {fileID: 1039450136}
 --- !u!1 &553740005
 GameObject:
   m_ObjectHideFlags: 0
@@ -1031,14 +989,14 @@ PrefabInstance:
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 9201465658495670530, guid: 4e9af2a3de83cc441b25a18781daa875, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 1039450126}
+      addedObject: {fileID: 1039450125}
   m_SourcePrefab: {fileID: 100100000, guid: 4e9af2a3de83cc441b25a18781daa875, type: 3}
 --- !u!1 &1039450124 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 9201465658495670530, guid: 4e9af2a3de83cc441b25a18781daa875, type: 3}
   m_PrefabInstance: {fileID: 1039450123}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &1039450126
+--- !u!114 &1039450125
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1049,21 +1007,24 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1a4e44d0de6d40a4d99fd6246f433d4d, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::mlpEnvInterface
+  m_EditorClassIdentifier: AI::AI.Controller.DDPG
   framesPerInference: 10
-  modelSpec: {fileID: 0}
-  tau: 0.1
-  gamma: 0.99
-  explorationMu: 0.15
-  explorationSigma: 0.2
-  explorationDecay: 0.97
-  replay_buffer_size: 1000
-  batchSize: 64
-  training: 0
-  numSteps: 1
+  modelSpec: {fileID: 11400000, guid: 737b99035fe38764a8d57b32759e3223, type: 2}
   bufferFillLevel: 100
-  rayCastRadius: 0
-  rayCastCount: 0
+  inputProvider: {fileID: 522653807}
+  rayCastRadius: 10
+  rayCastCount: 16
+--- !u!114 &1039450136 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4775278018634937661, guid: 4e9af2a3de83cc441b25a18781daa875, type: 3}
+  m_PrefabInstance: {fileID: 1039450123}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1039450124}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 135bf57cd3ff1d64fbca9654ef19366e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Agents.Core
 --- !u!1 &1040203657
 GameObject:
   m_ObjectHideFlags: 0

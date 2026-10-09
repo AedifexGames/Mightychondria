@@ -20,10 +20,39 @@ MonoBehaviour:
   - SubModelName: actor
     LearningRate: 0.001
     BatchSize: 16
-    Epochs: 0
-    LossType: 
-    Optimizer: 
-    optimizerArgs: []
+    Epochs: 20000
+    LossType: given
+    Optimizer: sgd
+    ReplayBufferSize: 1000
+    NumStepsPerIteration: 1
+    optimizerArgs:
+      tau: 0.1
+      alpha: 0.2
+      gamma: 0.99
+      epsilon: 0.001
+      beta: 0
+      delta: 0
+      sigma: 1
+      mu: 0
+      lambda: 0
+  - SubModelName: critic
+    LearningRate: 0.001
+    BatchSize: 16
+    Epochs: 20000
+    LossType: given
+    Optimizer: sgd
+    ReplayBufferSize: 1000
+    NumStepsPerIteration: 1
+    optimizerArgs:
+      tau: 0.1
+      alpha: 0.2
+      gamma: 0.99
+      epsilon: 0.001
+      beta: 0
+      delta: 0
+      sigma: 0.2
+      mu: 0.15
+      lambda: 0
   Architecture:
   - SubModelName: actor
     Layers:
@@ -37,13 +66,13 @@ MonoBehaviour:
       Size: 128
       Activation: tanh
     - Type: linear
-      Size: 5
+      Size: 4
       Activation: tanh
     Whitsles: []
   - SubModelName: critic
     Layers:
     - Type: linear
-      Size: 22
+      Size: 26
       Activation: tanh
     - Type: linear
       Size: 128
@@ -52,12 +81,7 @@ MonoBehaviour:
       Size: 128
       Activation: tanh
     - Type: linear
-      Size: 5
+      Size: 1
       Activation: tanh
     Whitsles: []
-  Observations:
-  - SubModelName: 
-    Output: []
-    Exogenous: []
-    Endogenous: []
-    Environment: []
+  Observations: []

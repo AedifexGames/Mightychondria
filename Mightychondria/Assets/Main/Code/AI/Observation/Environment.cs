@@ -1,5 +1,6 @@
 using UnityEngine;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace AI.Observation
 {
@@ -21,6 +22,7 @@ namespace AI.Observation
 
         public static EnvironmentObservations GetEnvironmentalObservations(Rigidbody player, int radius=10, float edgeCount=16)
         {
+            // UnityEngine.Debug.Log($"Getting environmental observations for player at position {player.position} with radius {radius} and edge count {edgeCount}");
             EnvironmentObservations observations = new EnvironmentObservations
             {
                 // pathingHeuristic = GetDistanceToCoin(), // Placeholder, replace with actual pathing heuristic calculation
@@ -39,6 +41,7 @@ namespace AI.Observation
             for (int i = 0; i < edgeCount; i++)
             {
                 float angle = i * angleStep;
+                // UnityEngine.Debug.Log($"Calculating edge {i} at angle {angle}");
                 Vector3 direction = center + new Vector3(
                     radius * Mathf.Cos(angle * Mathf.Deg2Rad),
                     0f,
@@ -47,10 +50,11 @@ namespace AI.Observation
 
                 EnvironmentEdge edge = new EnvironmentEdge();
                 if (Physics.Raycast(center, direction, out RaycastHit hit, radius))
-                { edge.distance = hit.distance > 0 ? hit.distance / radius : 1f;
-                } else { edge.distance = 1f; }
+                { edge.distance = hit.distance > 0 ? hit.distance / radius : 1f; // UnityEngine.Debug.Log($"Hit detected at distance: {hit.distance}");
+                } else { edge.distance = 1f; } // UnityEngine.Debug.Log("No hit detected."); }
                 edges.Add(edge);
             }
+            // UnityEngine.Debug.Log($"Local edges: {edges.Count}, \nEdge distances: {string.Join(", ", edges.Select(e => e.distance))}");
             return edges;
         }
     }
