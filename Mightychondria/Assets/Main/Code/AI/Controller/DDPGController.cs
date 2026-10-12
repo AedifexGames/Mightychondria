@@ -97,10 +97,13 @@ namespace AI.Controller
                 // Run Inference
                 policy.ForwardPass(translatedState);
                 modelOutput = policy.Output().ToArray();
+                // if (buffer.Count() < bufferFillLevel) 
+                // {
                 for (int i = 0; i < modelOutput.Length; i++)
                 {
                     modelOutput[i] += MSC.RandomGaussian(mu, sigma);
                 }
+                // } 
                 mu *= 1 - epsilon;
 
                 // Connect to Input Provider
