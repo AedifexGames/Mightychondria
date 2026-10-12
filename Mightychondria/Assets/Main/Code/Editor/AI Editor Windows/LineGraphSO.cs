@@ -1,7 +1,7 @@
 using UnityEngine;
 
-[CreateAssetMenu(fileName = "LineGraphSO", menuName = "Scriptable Objects/LineGraphSO")]
-public class LineGraphSO : ScriptableObject
+[CreateAssetMenu(fileName = "LineGraphTest", menuName = "QuickEditor/LineGraphTest")]
+public class LineGraphTest : ScriptableObject
 {
-    
+    public Vector2[] graphData;
 }

@@ -1,24 +1,27 @@
 using UnityEditor;
 
-[CustomEditor(typeof(LineGraph))]
-public class LineGraphEditor : Editor
+namespace QuickEditor.Graphic
 {
-    private LineGraph graph;
-
-    public override void OnInspectorGUI()
+    [CustomEditor(typeof(LineGraphTest))]
+    public class LineGraphTestEditor : Editor
     {
-        base.OnInspectorGUI();
-        GraphEditor graphTest = (GraphEditor)target;
+        private LineGraph graph;
 
-        if (graph == null)
+        public override void OnInspectorGUI()
         {
-            graph = new LineGraph("test plotting graph", graphTest.);
-        }
-        else
-        {
-            graph.UpdateGraphData(graphTest.graphData);
-        }
+            base.OnInspectorGUI();
+            LineGraphTest graphTest = (LineGraphTest)target;
 
-        graph.DrawLineGraph(this);
+            if (graph == null)
+            {
+                graph = new LineGraph("test plotting graph", graphTest.graphData);
+            }
+            else
+            {
+                graph.UpdateGraphData(graphTest.graphData);
+            }
+
+            graph.DrawLineGraph(this);
+        }
     }
 }
