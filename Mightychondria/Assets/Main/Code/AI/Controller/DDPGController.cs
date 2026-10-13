@@ -11,6 +11,8 @@ namespace AI.Controller
         // Inference rate
         [SerializeField] private int framesPerInference = 10;
         private int frameCounter = 0;
+        [SerializeField] private int inferencePerDiagnosis = 50;
+        [SerializeField] private MetricsLog metricsLog;
 
         // Model specification, initialization, and training parameters
         [SerializeField] private ModelSpecAsset modelSpec;

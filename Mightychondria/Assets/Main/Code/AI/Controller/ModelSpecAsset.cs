@@ -5,7 +5,7 @@ using System.Collections.Generic;
 
 namespace AI.Controller
 {
-    [CreateAssetMenu(fileName = "NewModelSpec", menuName = "AI Model Specification", order = 0)]
+    [CreateAssetMenu(fileName = "NewModelSpec", menuName = "RL/ModelSpec", order = 0)]
     public class ModelSpecAsset : ScriptableObject 
     {
         public VersioningStruct Versioning;
