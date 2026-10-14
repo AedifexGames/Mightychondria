@@ -53,5 +53,18 @@ namespace AI.Saving
             }
             return buffer[index];
         }
+
+        public static List<Sample> GetEpisode()
+        {
+            List<Sample> episode = new();
+            if (buffer.Count == 0) return episode;
+            // ? if (buffer[^1].done != true) return episode;
+            for (int i = 1; i <= buffer.Count; i++)
+            {
+                if (buffer[^i].done && i > 1) break; 
+                episode.Add(buffer[^i]);
+            }
+            return episode;
+        }
     }
 }

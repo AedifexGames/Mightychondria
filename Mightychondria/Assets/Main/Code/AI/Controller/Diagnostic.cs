@@ -25,7 +25,7 @@ namespace AI.Controller
             return info; 
         } 
 
-        public static (List<float>, List<float>, List<float>, List<float>) GetLayerStdMeanMinMax(ref List<string> layerTypes, ref List<int> layerValue, ref List<float> layerSizes, ref List<int> layerStartIndices)
+        public static (List<float>, List<float>, List<float>, List<float>) GetLayerStdMeanMinMax(ref List<string> layerTypes, ref NativeArray<float> layerValues, ref NativeArray<float> layerSizes, ref NativeArray<float> layerStartIndices)
         {
             List<float> stds = new();
             List<float> means = new();
@@ -43,11 +43,11 @@ namespace AI.Controller
 
                 for (int j = 0; j < layerSizes[i]; j++)
                 {
-                    mean += layerValue[k + j];
-                    if (layerValue[k + j] < min)
-                        min = layerValue[k + j];
-                    if (layerValue[k + j] > max)
-                        max = layerValue[k + j];
+                    mean += layerValues[k + j];
+                    if (layerValues[k + j] < min)
+                        min = layerValues[k + j];
+                    if (layerValues[k + j] > max)
+                        max = layerValues[k + j];
                 }
                 mean /= layerSizes[i];
                 means.Add(mean);
@@ -64,7 +64,7 @@ namespace AI.Controller
             return (means, mins, maxs, stds);
         }
 
-        public static float GetBufferRewardProportion(ref List<Sample> buffer)
+        public static float GetRewardProportion(ref List<Sample> buffer)
         {
             int rewardCount = 0;
             foreach (Sample sample in buffer) 
@@ -76,7 +76,7 @@ namespace AI.Controller
             return buffer.Count == 0 ? 0 : ((float)rewardCount / buffer.Count);
         }
 
-        public static float GetAvgBufferReward(ref List<Sample> buffer)
+        public static float GetAvgReward(ref List<Sample> buffer)
         {
             float totalReward = 0;
             foreach (Sample sample in buffer)
@@ -86,9 +86,8 @@ namespace AI.Controller
             return buffer.Count == 0 ? 0 : totalReward / buffer.Count;
         }
 
-        public static float GetBufferRewardVariance(ref List<Sample> buffer)
+        public static float GetRewardVariance(ref List<Sample> buffer, float avgReward)
         {
-            float avgReward = GetAvgBufferReward(ref buffer);
             float variance = 0;
             foreach (Sample sample in buffer)
             {
@@ -97,25 +96,12 @@ namespace AI.Controller
             return buffer.Count == 0 ? 0 : variance / buffer.Count;
         }
 
-        public static List<Sample> GetBufferEpisode(ref List<Sample> buffer)
-        {
-            List<Sample> episode = new();
-            if (buffer.Count == 0) return episode;
-            // ? if (buffer[^1].done != true) return episode;
-            for (int i = 1; i <= buffer.Count; i++)
-            {
-                if (buffer[^i].done && i > 1) break; 
-                episode.Add(buffer[^i]);
-            }
-            return episode;
-        }
-
         public static float GetEpisodeLength(ref List<Sample> episode)
         {
             return episode.Count;
         }
 
-        public static (float, float) GetEpisodicReturn(ref List<Sample> episode)
+        public static (float, float) GetEpisodicReward(ref List<Sample> episode)
         {
             float totalReturn = 0;
             foreach (Sample sample in episode)

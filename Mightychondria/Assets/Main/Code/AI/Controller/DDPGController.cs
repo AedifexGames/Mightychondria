@@ -87,6 +87,9 @@ namespace AI.Controller
             State currentState = ObservationManager.GetState(stateParameters);
             UnityEngine.Debug.Log($"Initial state: Exo observations: {currentState.exoObservations.nearestEntities.Count} x 3, \n Endo observations: {(currentState.endoObservation.velocity != null)} true implies 3, \nEnv observations: {currentState.environmentObservations.localEdges.Count}");
             translatedState = ObservationManager.TranslateState(currentState);
+
+            // Empty controller input
+            lastControllerInput = new ControllerInput(movement = Vector2.zero, buttonA = false);
         }
 
         // Update is called once per frame
@@ -103,7 +106,9 @@ namespace AI.Controller
                 // {
                 for (int i = 0; i < modelOutput.Length; i++)
                 {
-                    modelOutput[i] += MSC.RandomGaussian(mu, sigma);
+                    if (inferencePerDiagnosis == 0) {metricsLog.Add("mean noise injection");}
+                    float noise = MSC.RandomGaussian(mu, sigma);
+                    modelOutput[i] += noise;
                 }
                 // } 
                 mu *= 1 - epsilon;
@@ -116,6 +121,8 @@ namespace AI.Controller
                 UnityEngine.Debug.Log($"Input provider: {inputProvider}");
                 UnityEngine.Debug.Log($"Input receiver: {inputReceiver}");
                 inputReceiver.InputControls(ref input, ref delta);
+
+                lastControllerInput = input;
 
                 // Get next state
                 State nextState = ObservationManager.GetState(stateParameters);
@@ -134,6 +141,23 @@ namespace AI.Controller
                 };
                 buffer.Add(sample);
 
+                // Check for done sample
+                if (sample.done)
+                {
+                    UnityEngine.Debug.Log($"[INFO] Done sample detected.");
+                    List<Sample> episode = ReplayBuffer.GetEpisode();
+                    int episodeLength = Diagnostic.GetEpisodeLength(episode);
+                    float totalReward, avgReward = Diagnostic.GetEpisodicReward(ref episode);
+                    float rewardVariance = Diagnostic.GetRewardVariance(ref buffer, avgReward);
+                    float rewardProportion = Diagnostic.GetRewardProportion(ref buffer);
+
+                    metricsLog.Add("[DDPG] episodic length", episodeLength);
+                    metricsLog.Add("[DDPG] episodic total reward", totalReward);
+                    metricsLog.Add("[DDPG] episodic reward average", avgReward);
+                    metricsLog.Add("[DDPG] episodic reward variance", rewardVariance);
+                    metricsLog.Add("[DDPG] episodic reward proportion", rewardProportion);
+                }
+
                 // Cleanup for next iteration
                 translatedState = nextTranslatedState;
 
@@ -144,50 +168,71 @@ namespace AI.Controller
 
                 if (training && buffer.Count() >= bufferFillLevel)
                 {
-                    for (int i = 0; i < numSteps; i++)
-                    miniBatch = GetMiniBatch();
-                    float criticLossSum = 0;
-                    float criticLossGradSum = 0;
-                    foreach (Sample sample in miniBatch)
+                    for (int i = 0; i < numSteps; i++) // ?
                     {
-                        targetPolicy.ForwardPass(sample.translatedState_t_plus_1);
-                        List<float> QFunctionInput = MSC.CombineLists(sample.translatedState_t_plus_1, targetPolicy.Output());
-                        UnityEngine.Debug.Log($"Forward pass of target Q-function with state {string.Join(", ", sample.translatedState_t_plus_1)} and action {string.Join(", ", targetPolicy.Output())} \nGiven {string.Join(", ", QFunctionInput)}");
-                        targetQFunction.ForwardPass(QFunctionInput);
-                        float target = sample.reward + (sample.done ? 0f : gamma * targetQFunction.Output()[0]);
-                        QFunction.ForwardPass(MSC.CombineLists(sample.translatedState_t, sample.action_t));
-                        float estimate = QFunction.Output()[0];
-                        criticLossSum += Mathf.Pow(target - estimate, 2);
-                        criticLossGradSum += AI.Calculation.Gradient.CalcMSEGrad(estimate, target);
+                        miniBatch = GetMiniBatch();
+
+                        if (diagnosisCounter == 0)
+                        {
+                            float avgReward = Diagnostic.GetAvgReward(ref miniBatch);
+                            float rewardVariance = Diagnostic.GetRewardVariance(ref miniBatch, avgReward);
+                            float rewardProportion = Diagnostic.GetRewardProportion(ref miniBatch);
+
+                            metricsLog.Add("[DDPG] minibatch reward average", avgReward);
+                            metricsLog.Add("[DDPG] minibatch reward variance", rewardVariance);
+                            metricsLog.Add("[DDPG] minibatch reward proportion", rewardProportion);
+                        }
+
+                        float criticLossSum = 0;
+                        float criticLossGradSum = 0;
+                        foreach (Sample sample in miniBatch)
+                        {
+                            targetPolicy.ForwardPass(sample.translatedState_t_plus_1);
+                            List<float> QFunctionInput = MSC.CombineLists(sample.translatedState_t_plus_1, targetPolicy.Output());
+                            UnityEngine.Debug.Log($"Forward pass of target Q-function with state {string.Join(", ", sample.translatedState_t_plus_1)} and action {string.Join(", ", targetPolicy.Output())} \nGiven {string.Join(", ", QFunctionInput)}");
+                            targetQFunction.ForwardPass(QFunctionInput);
+                            float target = sample.reward + (sample.done ? 0f : gamma * targetQFunction.Output()[0]);
+                            QFunction.ForwardPass(MSC.CombineLists(sample.translatedState_t, sample.action_t));
+                            float estimate = QFunction.Output()[0];
+                            criticLossSum += Mathf.Pow(target - estimate, 2);
+                            criticLossGradSum += AI.Calculation.Gradient.CalcMSEGrad(estimate, target);
+                        }
+                        int N = Mathf.Min(miniBatch.Count, batchSize);
+                        float criticLoss = criticLossSum / N; // For graphing
+                        if (diagnosisCounter == 0) { metricsLog.Add("[DDPG] critic loss (minibatch avg)", criticLoss); }
+                        float criticLossGrad = criticLossGradSum / N;
+
+                        QFunction.BackPass(null, criticLossGrad);
+                        QFunction.UpdatePass();
+                        if (diagnosisCounter == 0) RecordLayerActivity(ref QFunction, "Q function", "DDPG", metricsLog);
+
+                        float actorLossSum = 0;
+                        List<float> actorLossGrads = new();
+                        for (int i = 0; i < policy.layerSizes[policy.layerSizes.Count - 1]; i++) {actorLossGrads.Add(0f);}
+                        foreach (Sample sample in miniBatch)
+                        {
+                            policy.ForwardPass(sample.translatedState_t);
+                            QFunction.ForwardPass(MSC.CombineLists(sample.translatedState_t, policy.Output()));
+                            QFunction.NarrowBackPass(null, 1f);
+                            List<float> inputGrads = QFunction.GetInputGrads();
+                            List<float> actionGrads = new List<float>(); for (int i = 0; i < sample.action_t.Length; i++) {actionGrads.Add(inputGrads[inputGrads.Count - 1 - sample.action_t.Length + i]);}
+                            actorLossSum += QFunction.Output()[0];
+                            for (int i = 0; i < actionGrads.Count; i++) {actorLossGrads[i] += actionGrads[i];}
+                        }
+                        for (int i = 0; i < actorLossGrads.Count; i++) {actorLossGrads[i] /= -N;}
+                        float actorLoss = actorLossSum / N; // For graphing
+                        if (diagnosisCounter == 0) { metricsLog.Add("[DDPG] actor loss (minibatch avg)", actorLoss); }
+
+                        policy.BackPass(null, actorLossGrads);
+                        policy.UpdatePass();
+                        if (diagnosisCounter == 0) RecordLayerActivity(ref policy, "policy", "DDPG", metricsLog);
+
+                        Initialization.ExponentialMovingAverage(ref targetQFunction, ref QFunction, tau);
+                        if (diagnosisCounter == 0) RecordLayerActivity(ref targetQFunction, "target Q function", "DDPG", metricsLog);
+
+                        Initialization.ExponentialMovingAverage(ref targetPolicy, ref policy, tau);
+                        if (diagnosisCounter == 0) RecordLayerActivity(ref targetPolicy, "target policy", "DDPG", metricsLog);
                     }
-                    int N = Mathf.Min(miniBatch.Count, batchSize);
-                    float criticLoss = criticLossSum / N; // For graphing
-                    float criticLossGrad = criticLossGradSum / N;
-
-                    QFunction.BackPass(null, criticLossGrad);
-                    QFunction.UpdatePass();
-
-                    float actorLossSum = 0;
-                    List<float> actorLossGrads = new();
-                    for (int i = 0; i < policy.layerSizes[policy.layerSizes.Count - 1]; i++) {actorLossGrads.Add(0f);}
-                    foreach (Sample sample in miniBatch)
-                    {
-                        policy.ForwardPass(sample.translatedState_t);
-                        QFunction.ForwardPass(MSC.CombineLists(sample.translatedState_t, policy.Output()));
-                        QFunction.NarrowBackPass(null, 1f);
-                        List<float> inputGrads = QFunction.GetInputGrads();
-                        List<float> actionGrads = new List<float>(); for (int i = 0; i < sample.action_t.Length; i++) {actionGrads.Add(inputGrads[inputGrads.Count - 1 - sample.action_t.Length + i]);}
-                        actorLossSum += QFunction.Output()[0];
-                        for (int i = 0; i < actionGrads.Count; i++) {actorLossGrads[i] += actionGrads[i];}
-                    }
-                    for (int i = 0; i < actorLossGrads.Count; i++) {actorLossGrads[i] /= -N;}
-                    float actorLoss = actorLossSum / N; // For graphing
-
-                    policy.BackPass(null, actorLossGrads);
-                    policy.UpdatePass();
-
-                    Initialization.ExponentialMovingAverage(ref targetQFunction, ref QFunction, tau);
-                    Initialization.ExponentialMovingAverage(ref targetPolicy, ref policy, tau);
                 }
             }
         }
@@ -227,6 +272,43 @@ namespace AI.Controller
             batchSize = modelSpec.HyperParameters[0].BatchSize;
             numSteps = modelSpec.HyperParameters[0].NumStepsPerIteration;
             epochs = modelSpec.HyperParameters[0].Epochs;
+        }
+
+        public static void RecordLayerActivity (ref SubModel model, string name, string algorithm, MetricsLog metricsLog)
+        {
+            List<float> stds, means, mins, maxs;
+            (means, mins, maxs, stds) = Diagnostics.GetLayerStdMeanMinMax(ref model.layerTypes, ref model.activations, ref model.layerSizes, ref model.layerStartIndices);
+            for (int i = 0; i < stds.Count; i++)
+            {
+                metricsLog.Add($"[{algorithm}] {name} activations layer {i} mean", means[i]);
+                metricsLog.Add($"[{algorithm}] {name} activations layer {i} min", mins[i]);
+                metricsLog.Add($"[{algorithm}] {name} activations layer {i} max", maxs[i]);
+                metricsLog.Add($"[{algorithm}] {name} activations layer {i} std", stds[i]);
+            }
+            (means, mins, maxs, stds) = Diagnostics.GetLayerStdMeanMinMax(ref model.layerTypes, ref model.preActivations, ref model.layerSizes, ref model.layerStartIndices);
+            for (int i = 0; i < stds.Count; i++)
+            {
+                metricsLog.Add($"[{algorithm}] {name} preActivations layer {i} mean", means[i]);
+                metricsLog.Add($"[{algorithm}] {name} preActivations layer {i} min", mins[i]);
+                metricsLog.Add($"[{algorithm}] {name} preActivations layer {i} max", maxs[i]);
+                metricsLog.Add($"[{algorithm}] {name} preActivations layer {i} std", stds[i]);
+            }
+            (means, mins, maxs, stds) = Diagnostics.GetLayerStdMeanMinMax(ref model.layerTypes, ref model.biases, ref model.layerSizes, ref model.layerStartIndices);
+            for (int i = 0; i < stds.Count; i++)
+            {
+                metricsLog.Add($"[{algorithm}] {name} biases layer {i} mean", means[i]);
+                metricsLog.Add($"[{algorithm}] {name} biases layer {i} min", mins[i]);
+                metricsLog.Add($"[{algorithm}] {name} biases layer {i} max", maxs[i]);
+                metricsLog.Add($"[{algorithm}] {name} biases layer {i} std", stds[i]);
+            }
+            (means, mins, maxs, stds) = Diagnostics.GetLayerStdMeanMinMax(ref model.layerTypes, ref model.weights, ref model.weightSizes, ref model.weightStartIndices);
+            for (int i = 0; i < stds.Count; i++)
+            {
+                metricsLog.Add($"[{algorithm}] {name} weights layer {i} mean", means[i]);
+                metricsLog.Add($"[{algorithm}] {name} weights layer {i} min", mins[i]);
+                metricsLog.Add($"[{algorithm}] {name} weights layer {i} max", maxs[i]);
+                metricsLog.Add($"[{algorithm}] {name} weights layer {i} std", stds[i]);
+            }
         }
     }
 }
