@@ -6,7 +6,9 @@ public class GameManager : SingletonBehaviour<GameManager>
 {
     public GameState currentGameState;
 
-    private List<PlayerState> playerStates = new List<PlayerState>();
+    private int _currentRound = -1;
+
+    private List<PlayerState> _playerStates = new List<PlayerState>();
 
     public void OnRoundEnd()
     {
@@ -14,12 +16,15 @@ public class GameManager : SingletonBehaviour<GameManager>
         switch (victorIDs.Count)
         {
             case 0: // No winners
-
+                // Go to next round
+                _currentRound++;
                 break;
             case 1: // One winner
+                // Go to victory screen
 
                 break;
             default: // Tiebreaker
+                // Go to tiebreaker round or just do another round?
 
                 break;
         }
@@ -33,7 +38,7 @@ public class GameManager : SingletonBehaviour<GameManager>
     {
         List<Vector2Int> victors = new List<Vector2Int>();
         // If any players have won enough rounds to gain the victory, then let them win
-        foreach (PlayerState state in playerStates)
+        foreach (PlayerState state in _playerStates)
         {
             if (state.numberOfWins >= GameConfig.WinsToVictory)
             {
@@ -72,42 +77,42 @@ public class GameManager : SingletonBehaviour<GameManager>
 
     public void OnPlayerJoin(int id)
     {
-        playerStates.Add(new PlayerState(id));
+        _playerStates.Add(new PlayerState(id));
     }
 
     public void OnPlayerLeave(int id)
     {
-        foreach (PlayerState state in playerStates)
+        foreach (PlayerState state in _playerStates)
         {
             if (state.id == id)
             {
-                playerStates.Remove(state);
+                _playerStates.Remove(state);
             }
         }
     }
 
     public void UpdatePlayerSkin(int id, int skin)
     {
-        for (int i = 0; i < playerStates.Count; i++)
+        for (int i = 0; i < _playerStates.Count; i++)
         {
-            if (playerStates[i].id == id)
+            if (_playerStates[i].id == id)
             {
-                PlayerState s = playerStates[i];
+                PlayerState s = _playerStates[i];
                 s.skin = skin;
-                playerStates[i] = s;
+                _playerStates[i] = s;
             }
         }
     }
 
     public void PlayerGainPowerup(int id, PowerupSO p)
     {
-        for (int i = 0; i < playerStates.Count; i++)
+        for (int i = 0; i < _playerStates.Count; i++)
         {
-            if (playerStates[i].id == id)
+            if (_playerStates[i].id == id)
             {
-                PlayerState s = playerStates[i];
+                PlayerState s = _playerStates[i];
                 int r = s.AddPowerup(p);
-                playerStates[i] = s;
+                _playerStates[i] = s;
 
                 // If we lost a powerup
                 if (r == 1)
@@ -120,13 +125,13 @@ public class GameManager : SingletonBehaviour<GameManager>
 
     public void PlayerAddWin(int id)
     {
-        for (int i = 0; i < playerStates.Count; i++)
+        for (int i = 0; i < _playerStates.Count; i++)
         {
-            if (playerStates[i].id == id)
+            if (_playerStates[i].id == id)
             {
-                PlayerState s = playerStates[i];
+                PlayerState s = _playerStates[i];
                 s.numberOfWins++;
-                playerStates[i] = s;
+                _playerStates[i] = s;
             }
         }
     }
