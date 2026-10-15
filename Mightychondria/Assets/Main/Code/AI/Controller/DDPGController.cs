@@ -11,6 +11,8 @@ namespace AI.Controller
         // Inference rate
         [SerializeField] private int framesPerInference = 10;
         private int frameCounter = 0;
+        [SerializeField] private bool diagnosisMode = true;
+        private int diagnosisCounter = 0;
         [SerializeField] private int inferencePerDiagnosis = 50;
         [SerializeField] private MetricsLog metricsLog;
 
@@ -106,7 +108,7 @@ namespace AI.Controller
                 // {
                 for (int i = 0; i < modelOutput.Length; i++)
                 {
-                    if (inferencePerDiagnosis == 0) {metricsLog.Add("mean noise injection");}
+                    if (diagnosisCounter == 0 && diagnosisMode) {metricsLog.Add("mean noise injection");}
                     float noise = MSC.RandomGaussian(mu, sigma);
                     modelOutput[i] += noise;
                 }
@@ -142,7 +144,7 @@ namespace AI.Controller
                 buffer.Add(sample);
 
                 // Check for done sample
-                if (sample.done)
+                if (sample.done && diagnosisMode)
                 {
                     UnityEngine.Debug.Log($"[INFO] Done sample detected.");
                     List<Sample> episode = ReplayBuffer.GetEpisode();

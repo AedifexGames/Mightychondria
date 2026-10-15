@@ -1,5 +1,6 @@
 using UnityEngine;
 using System;
+using System.IO;
 using System.Collections.Generic;
 
 [CreateAssetMenu(fileName = "MetricsLog", menuName = "RL/MetricsLog")]
@@ -9,25 +10,27 @@ public class MetricsLog : ScriptableObject
     public class Metric
     {
         public string name;
+        public string graph;
         public List<float> values = new();
+        public string Tab => string.IsNullOrEmpty(graph) ? name : graph;
     }
 
+    [HideInInspector]
     public List<Metric> metrics = new();
 
-    public void Add(string metric, float value)
+    public void Add(string metricName, float value)
     {
-        var metricObj = metrics.Find(m => m.name == metric);
+        var metricObj = metrics.Find(m => m.name == metricName);
         if (metricObj == null)
         {
-            metricObj = new Metric { name = metric };
-            metrics.Add(metricObj);
+            metrics.Add(metricObj = new Metric { name = metricName, graph = graph ?? metricName });
         }
         metricObj.values.Add(value);
     }
 
-    public IReadOnlyList<float> Get(string metric)
-    {
-        var metricObj = metrics.Find(m => m.name == metric);
-        return metricObj?.values ?? new List<float>();
-    }
+    public IReadOnlyList<float> Get(string metricName)
+        => metrics.Find(m => m.name == metricName)?.values ?? new List<float>(); // Define a local variable m with attribute name and graph, and return its values if found, otherwise return an empty list.
+
+    public void Save(string path) => File.WriteAllText(path, JsonUtility.ToJson(this, true));
+    public void Load(string path) => JsonUtility.FromJsonOverwrite(File.ReadAllText(path), this);
 }
