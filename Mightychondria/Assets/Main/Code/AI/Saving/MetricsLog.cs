@@ -18,7 +18,7 @@ public class MetricsLog : ScriptableObject
     [HideInInspector]
     public List<Metric> metrics = new();
 
-    public void Add(string metricName, float value)
+    public void Add(string metricName, float value, string graph = null)
     {
         var metricObj = metrics.Find(m => m.name == metricName);
         if (metricObj == null)

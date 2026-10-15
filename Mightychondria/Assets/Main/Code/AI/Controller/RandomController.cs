@@ -58,7 +58,11 @@ namespace AI.Controller
             GetParameters();
 
             modelOutput = new float[] { 0f, 0f, 0f, 0f };
-            lastControllerInput = new ControllerInput(movement = Vector2.zero, buttonA = false);
+            lastControllerInput = new ControllerInput()
+            {
+                movement = Vector2.zero,
+                buttonA = false
+            };
 
             // Initialize Buffer
             buffer = new ReplayBuffer(replayBufferSize);
@@ -120,10 +124,10 @@ namespace AI.Controller
                 {
                     UnityEngine.Debug.Log($"[INFO] Done sample detected.");
                     List<Sample> episode = ReplayBuffer.GetEpisode();
-                    int episodeLength = Diagnostic.GetEpisodeLength(episode);
-                    float totalReward, avgReward = Diagnostic.GetEpisodicReward(ref episode);
-                    float rewardVariance = Diagnostic.GetRewardVariance(ref buffer, avgReward);
-                    float rewardProportion = Diagnostic.GetRewardProportion(ref buffer);
+                    int episodeLength = Diagnostics.GetEpisodeLength(episode);
+                    float totalReward, avgReward = Diagnostics.GetEpisodicReward(ref episode);
+                    float rewardVariance = Diagnostics.GetRewardVariance(ref buffer, avgReward);
+                    float rewardProportion = Diagnostics.GetRewardProportion(ref buffer);
 
                     metricsLog.Add("[RANDOM] episodic length", episodeLength);
                     metricsLog.Add("[RANDOM] episodic total reward", totalReward);
@@ -146,9 +150,9 @@ namespace AI.Controller
                     miniBatch = GetMiniBatch(); 
                     if (diagnosisCounter == 0)
                     {
-                        float avgReward = Diagnostic.GetAvgReward(ref miniBatch);
-                        float rewardVariance = Diagnostic.GetRewardVariance(ref miniBatch, avgReward);
-                        float rewardProportion = Diagnostic.GetRewardProportion(ref miniBatch);
+                        float avgReward = Diagnostics.GetAvgReward(ref miniBatch);
+                        float rewardVariance = Diagnostics.GetRewardVariance(ref miniBatch, avgReward);
+                        float rewardProportion = Diagnostics.GetRewardProportion(ref miniBatch);
 
                         metricsLog.Add("[RANDOM] minibatch reward average", avgReward);
                         metricsLog.Add("[RANDOM] minibatch reward variance", rewardVariance);

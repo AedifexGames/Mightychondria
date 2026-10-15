@@ -91,7 +91,9 @@ namespace AI.Controller
             translatedState = ObservationManager.TranslateState(currentState);
 
             // Empty controller input
-            lastControllerInput = new ControllerInput(movement = Vector2.zero, buttonA = false);
+            lastControllerInput = new ControllerInput() {movement = Vector2.zero, buttonA = false};
+
+            metricsLog.metrics.Clear();
         }
 
         // Update is called once per frame
@@ -108,7 +110,7 @@ namespace AI.Controller
                 // {
                 for (int i = 0; i < modelOutput.Length; i++)
                 {
-                    if (diagnosisCounter == 0 && diagnosisMode) {metricsLog.Add("mean noise injection");}
+                    if (diagnosisCounter == 0 && diagnosisMode) {metricsLog.Add("Mean Noise Injection", mu);}
                     float noise = MSC.RandomGaussian(mu, sigma);
                     modelOutput[i] += noise;
                 }
@@ -148,16 +150,16 @@ namespace AI.Controller
                 {
                     UnityEngine.Debug.Log($"[INFO] Done sample detected.");
                     List<Sample> episode = ReplayBuffer.GetEpisode();
-                    int episodeLength = Diagnostic.GetEpisodeLength(episode);
-                    float totalReward, avgReward = Diagnostic.GetEpisodicReward(ref episode);
-                    float rewardVariance = Diagnostic.GetRewardVariance(ref buffer, avgReward);
-                    float rewardProportion = Diagnostic.GetRewardProportion(ref buffer);
+                    int episodeLength = Diagnostics.GetEpisodeLength(episode);
+                    float totalReward, avgReward = Diagnostics.GetEpisodicReward(ref episode);
+                    float rewardVariance = Diagnostics.GetRewardVariance(ref buffer, avgReward);
+                    float rewardProportion = Diagnostics.GetRewardProportion(ref buffer);
 
-                    metricsLog.Add("[DDPG] episodic length", episodeLength);
-                    metricsLog.Add("[DDPG] episodic total reward", totalReward);
-                    metricsLog.Add("[DDPG] episodic reward average", avgReward);
-                    metricsLog.Add("[DDPG] episodic reward variance", rewardVariance);
-                    metricsLog.Add("[DDPG] episodic reward proportion", rewardProportion);
+                    metricsLog.Add("length", episodeLength, "[DDPG] Episode Metrics");
+                    metricsLog.Add("total reward", totalReward, "[DDPG] Episode Metrics");
+                    metricsLog.Add("reward average", avgReward, "[DDPG] Episode Metrics");
+                    metricsLog.Add("reward variance", rewardVariance, "[DDPG] Episode Metrics");
+                    metricsLog.Add("reward proportion", rewardProportion, "[DDPG] Episode Metrics");
                 }
 
                 // Cleanup for next iteration
@@ -176,13 +178,13 @@ namespace AI.Controller
 
                         if (diagnosisCounter == 0)
                         {
-                            float avgReward = Diagnostic.GetAvgReward(ref miniBatch);
-                            float rewardVariance = Diagnostic.GetRewardVariance(ref miniBatch, avgReward);
-                            float rewardProportion = Diagnostic.GetRewardProportion(ref miniBatch);
+                            float avgReward = Diagnostics.GetAvgReward(ref miniBatch);
+                            float rewardVariance = Diagnostics.GetRewardVariance(ref miniBatch, avgReward);
+                            float rewardProportion = Diagnostics.GetRewardProportion(ref miniBatch);
 
-                            metricsLog.Add("[DDPG] minibatch reward average", avgReward);
-                            metricsLog.Add("[DDPG] minibatch reward variance", rewardVariance);
-                            metricsLog.Add("[DDPG] minibatch reward proportion", rewardProportion);
+                            metricsLog.Add("average", avgReward, "[DDPG] Minibatch Reward");
+                            metricsLog.Add("variance", rewardVariance, "[DDPG] Minibatch Reward");
+                            metricsLog.Add("proportion", rewardProportion, "[DDPG] Minibatch Reward");
                         }
 
                         float criticLossSum = 0;
@@ -201,7 +203,7 @@ namespace AI.Controller
                         }
                         int N = Mathf.Min(miniBatch.Count, batchSize);
                         float criticLoss = criticLossSum / N; // For graphing
-                        if (diagnosisCounter == 0) { metricsLog.Add("[DDPG] critic loss (minibatch avg)", criticLoss); }
+                        if (diagnosisCounter == 0) { metricsLog.Add("[DDPG] Critic Loss (minibatch avg)", criticLoss); }
                         float criticLossGrad = criticLossGradSum / N;
 
                         QFunction.BackPass(null, criticLossGrad);
@@ -223,7 +225,7 @@ namespace AI.Controller
                         }
                         for (int i = 0; i < actorLossGrads.Count; i++) {actorLossGrads[i] /= -N;}
                         float actorLoss = actorLossSum / N; // For graphing
-                        if (diagnosisCounter == 0) { metricsLog.Add("[DDPG] actor loss (minibatch avg)", actorLoss); }
+                        if (diagnosisCounter == 0) { metricsLog.Add("[DDPG] Actor Loss (minibatch avg)", actorLoss); }
 
                         policy.BackPass(null, actorLossGrads);
                         policy.UpdatePass();
@@ -282,34 +284,34 @@ namespace AI.Controller
             (means, mins, maxs, stds) = Diagnostics.GetLayerStdMeanMinMax(ref model.layerTypes, ref model.activations, ref model.layerSizes, ref model.layerStartIndices);
             for (int i = 0; i < stds.Count; i++)
             {
-                metricsLog.Add($"[{algorithm}] {name} activations layer {i} mean", means[i]);
-                metricsLog.Add($"[{algorithm}] {name} activations layer {i} min", mins[i]);
-                metricsLog.Add($"[{algorithm}] {name} activations layer {i} max", maxs[i]);
-                metricsLog.Add($"[{algorithm}] {name} activations layer {i} std", stds[i]);
+                metricsLog.Add($"mean", means[i], $"[{algorithm}] {name} Activations (layer {i})");
+                metricsLog.Add($"min", mins[i], $"[{algorithm}] {name} Activations (layer {i})");
+                metricsLog.Add($"max", maxs[i], $"[{algorithm}] {name} Activations (layer {i})");
+                metricsLog.Add($"std", stds[i], $"[{algorithm}] {name} Activations (layer {i})");
             }
             (means, mins, maxs, stds) = Diagnostics.GetLayerStdMeanMinMax(ref model.layerTypes, ref model.preActivations, ref model.layerSizes, ref model.layerStartIndices);
             for (int i = 0; i < stds.Count; i++)
             {
-                metricsLog.Add($"[{algorithm}] {name} preActivations layer {i} mean", means[i]);
-                metricsLog.Add($"[{algorithm}] {name} preActivations layer {i} min", mins[i]);
-                metricsLog.Add($"[{algorithm}] {name} preActivations layer {i} max", maxs[i]);
-                metricsLog.Add($"[{algorithm}] {name} preActivations layer {i} std", stds[i]);
+                metricsLog.Add($"mean", means[i], $"[{algorithm}] {name} Pre-Activations (layer {i})");
+                metricsLog.Add($"min", mins[i], $"[{algorithm}] {name} Pre-Activations (layer {i})");
+                metricsLog.Add($"max", maxs[i], $"[{algorithm}] {name} Pre-Activations (layer {i})");
+                metricsLog.Add($"std", stds[i], $"[{algorithm}] {name} Pre-Activations (layer {i})");
             }
             (means, mins, maxs, stds) = Diagnostics.GetLayerStdMeanMinMax(ref model.layerTypes, ref model.biases, ref model.layerSizes, ref model.layerStartIndices);
             for (int i = 0; i < stds.Count; i++)
             {
-                metricsLog.Add($"[{algorithm}] {name} biases layer {i} mean", means[i]);
-                metricsLog.Add($"[{algorithm}] {name} biases layer {i} min", mins[i]);
-                metricsLog.Add($"[{algorithm}] {name} biases layer {i} max", maxs[i]);
-                metricsLog.Add($"[{algorithm}] {name} biases layer {i} std", stds[i]);
+                metricsLog.Add($"mean", means[i], $"[{algorithm}] {name} Biases (layer {i})");
+                metricsLog.Add($"min", mins[i], $"[{algorithm}] {name} Biases (layer {i})");
+                metricsLog.Add($"max", maxs[i], $"[{algorithm}] {name} Biases (layer {i})");
+                metricsLog.Add($"std", stds[i], $"[{algorithm}] {name} Biases (layer {i})");
             }
             (means, mins, maxs, stds) = Diagnostics.GetLayerStdMeanMinMax(ref model.layerTypes, ref model.weights, ref model.weightSizes, ref model.weightStartIndices);
             for (int i = 0; i < stds.Count; i++)
             {
-                metricsLog.Add($"[{algorithm}] {name} weights layer {i} mean", means[i]);
-                metricsLog.Add($"[{algorithm}] {name} weights layer {i} min", mins[i]);
-                metricsLog.Add($"[{algorithm}] {name} weights layer {i} max", maxs[i]);
-                metricsLog.Add($"[{algorithm}] {name} weights layer {i} std", stds[i]);
+                metricsLog.Add($"mean", means[i], $"[{algorithm}] {name} Weights (layer {i})");
+                metricsLog.Add($"min", mins[i], $"[{algorithm}] {name} Weights (layer {i})");
+                metricsLog.Add($"max", maxs[i], $"[{algorithm}] {name} Weights (layer {i})");
+                metricsLog.Add($"std", stds[i], $"[{algorithm}] {name} Weights (layer {i})");
             }
         }
     }

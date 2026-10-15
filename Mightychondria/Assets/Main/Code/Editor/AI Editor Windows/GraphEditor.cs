@@ -1,198 +1,91 @@
-// GraphEditor.cs
+using System.Collections.Generic;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
+using AI.Saving;
 
 public class GraphEditor : EditorWindow
 {
-    private string selectedGraph;
-    private int lastVersion = -1;
-    private bool clearOnPlay = true;
+    MetricsLog log;
+    int tab;
 
-    private static readonly Color[] Palette =
+    static readonly Color[] Colors =
     {
         new(0.30f, 0.75f, 1.00f), new(1.00f, 0.55f, 0.20f), new(0.45f, 0.90f, 0.45f),
         new(0.95f, 0.35f, 0.45f), new(0.75f, 0.55f, 1.00f), new(1.00f, 0.90f, 0.30f),
-        new(0.40f, 0.90f, 0.85f), new(0.90f, 0.60f, 0.80f),
     };
 
     [MenuItem("Window/GraphEditor")]
-    public static void ShowExample()
+    static void Open() => GetWindow<GraphEditor>("GraphEditor");
+
+    void OnInspectorUpdate() => Repaint();   // ~10x/sec, so it updates live during Play
+
+    void OnGUI()
     {
-        var wnd = GetWindow<GraphEditor>();
-        wnd.titleContent = new GUIContent("GraphEditor");
-        wnd.minSize = new Vector2(300, 200);
-    }
+        log = (MetricsLog)EditorGUILayout.ObjectField("Log", log, typeof(MetricsLog), false);
+        if (log == null) return;
 
-    private void OnEnable()
-    {
-        wantsMouseMove = true;
-        EditorApplication.playModeStateChanged += OnPlayModeChanged;
-    }
-
-    private void OnDisable()
-    {
-        EditorApplication.playModeStateChanged -= OnPlayModeChanged;
-    }
-
-    private void OnPlayModeChanged(PlayModeStateChange state)
-    {
-        if (clearOnPlay && state == PlayModeStateChange.EnteredPlayMode)
-            GraphRegistry.Clear();
-    }
-
-    // Called ~10x/second; only repaint when there is new data.
-    private void OnInspectorUpdate()
-    {
-        if (GraphRegistry.Version != lastVersion) Repaint();
-    }
-
-    private void OnGUI()
-    {
-        DrawToolbar();
-
-        var graphs = GraphRegistry.Graphs;
-        lastVersion = GraphRegistry.Version;
-
-        if (graphs.Count == 0)
-        {
-            EditorGUILayout.HelpBox(
-                "No data yet. Call GraphRegistry.Add(...) from your code.",
-                MessageType.Info);
-            return;
-        }
-
-        // Tabs, generated from whatever graphs exist (wraps onto multiple rows)
-        var names = new string[graphs.Count];
-        int selected = 0;
-        for (int i = 0; i < graphs.Count; i++)
-        {
-            names[i] = graphs[i].Name;
-            if (graphs[i].Name == selectedGraph) selected = i;
-        }
-
-        int columns = Mathf.Max(1, (int)(position.width / 110f));
-        selected = GUILayout.SelectionGrid(selected, names, columns, EditorStyles.toolbarButton);
-        selectedGraph = names[selected];
-
-        DrawGraph(graphs[selected]);
-    }
-
-    private void DrawToolbar()
-    {
-        GUILayout.BeginHorizontal(EditorStyles.toolbar);
-        if (GUILayout.Button("Clear", EditorStyles.toolbarButton, GUILayout.Width(50)))
-            GraphRegistry.Clear();
-        clearOnPlay = GUILayout.Toggle(clearOnPlay, "Clear on Play", EditorStyles.toolbarButton);
-        GUILayout.FlexibleSpace();
-        GUILayout.EndHorizontal();
-    }
-
-    private void DrawGraph(GraphRegistry.Graph graph)
-    {
-        // Legend (same layout calls on every event type)
         GUILayout.BeginHorizontal();
-        for (int s = 0; s < graph.SeriesList.Count; s++)
+        if (GUILayout.Button("Save JSON"))
         {
-            var style = new GUIStyle(EditorStyles.boldLabel);
-            style.normal.textColor = Palette[s % Palette.Length];
-            GUILayout.Label("■ " + graph.SeriesList[s].Name, style, GUILayout.ExpandWidth(false));
+            var p = EditorUtility.SaveFilePanel("Save metrics", "", log.name, "json");
+            if (p != "") log.Save(p);
+            GUIUtility.ExitGUI();
         }
+        if (GUILayout.Button("Load JSON"))
+        {
+            var p = EditorUtility.OpenFilePanel("Load metrics", "", "json");
+            if (p != "") log.Load(p);
+            GUIUtility.ExitGUI();
+        }
+        if (GUILayout.Button("Clear")) log.metrics.Clear();
         GUILayout.EndHorizontal();
 
-        Rect outer = GUILayoutUtility.GetRect(0, 10000, 0, 10000,
-            GUILayout.ExpandWidth(true), GUILayout.ExpandHeight(true));
+        // One graph per tab name; metrics sharing a tab name are drawn together
+        var graphs = log.metrics.Where(m => m.values.Count > 0).GroupBy(m => m.Tab).ToList();
+        if (graphs.Count == 0) { EditorGUILayout.HelpBox("No data yet.", MessageType.Info); return; }
 
-        if (Event.current.type == EventType.MouseMove) Repaint();
+        tab = Mathf.Clamp(tab, 0, graphs.Count - 1);
+        tab = GUILayout.SelectionGrid(tab, graphs.Select(g => g.Key).ToArray(),
+            Mathf.Max(1, (int)(position.width / 110)), EditorStyles.toolbarButton);
+
+        var series = graphs[tab].ToList();
+        DrawGraph(series);
+    }
+
+    void DrawGraph(List<MetricsLog.Metric> series)
+    {
+        var legend = string.Join("   ", series.Select((m, i) =>
+            $"<color=#{ColorUtility.ToHtmlStringRGB(Colors[i % Colors.Length])}>■ {m.name}</color>"));
+        GUILayout.Label(legend, new GUIStyle(EditorStyles.label) { richText = true });
+
+        Rect r = GUILayoutUtility.GetRect(0, 10000, 0, 10000);   // fills remaining space
         if (Event.current.type != EventType.Repaint) return;
 
-        // Data bounds across every series in this graph
-        float xMin = float.MaxValue, xMax = float.MinValue;
-        float yMin = float.MaxValue, yMax = float.MinValue;
-        foreach (var series in graph.SeriesList)
-            foreach (var p in series.Points)
-            {
-                xMin = Mathf.Min(xMin, p.x); xMax = Mathf.Max(xMax, p.x);
-                yMin = Mathf.Min(yMin, p.y); yMax = Mathf.Max(yMax, p.y);
-            }
-        if (xMin > xMax) return; // no points
+        float lo = series.Min(m => m.values.Min());
+        float hi = series.Max(m => m.values.Max());
+        if (hi == lo) hi = lo + 1;
+        int n = series.Max(m => m.values.Count);
+        int step = Mathf.Max(1, n / 1000);                       // thin out very long series
 
-        if (Mathf.Approximately(xMin, xMax)) { xMin -= 0.5f; xMax += 0.5f; }
-        if (Mathf.Approximately(yMin, yMax)) { yMin -= 0.5f; yMax += 0.5f; }
-        float yPad = (yMax - yMin) * 0.05f;
-        yMin -= yPad; yMax += yPad;
-
-        var inner = new Rect(outer.x + 55, outer.y + 10, outer.width - 70, outer.height - 35);
-        if (inner.width < 10 || inner.height < 10) return;
-
+        var inner = new Rect(r.x + 50, r.y + 5, r.width - 60, r.height - 25);
         EditorGUI.DrawRect(inner, new Color(0, 0, 0, 0.25f));
+        GUI.Label(new Rect(r.x, inner.y, 48, 16), hi.ToString("0.##"), EditorStyles.miniLabel);
+        GUI.Label(new Rect(r.x, inner.yMax - 16, 48, 16), lo.ToString("0.##"), EditorStyles.miniLabel);
+        GUI.Label(new Rect(inner.xMax - 50, inner.yMax + 2, 50, 16), n.ToString(), EditorStyles.miniLabel);
 
-        Vector2 ToScreen(Vector2 p) => new(
-            inner.x + (p.x - xMin) / (xMax - xMin) * inner.width,
-            inner.yMax - (p.y - yMin) / (yMax - yMin) * inner.height);
-
-        // Grid + axis labels
-        const int ticks = 5;
-        for (int i = 0; i <= ticks; i++)
+        for (int i = 0; i < series.Count; i++)
         {
-            float t = i / (float)ticks;
+            var v = series[i].values;
+            var pts = new List<Vector3>();
+            for (int k = 0; k < v.Count; k += step)
+                pts.Add(new Vector3(
+                    inner.x + k / (float)Mathf.Max(1, n - 1) * inner.width,
+                    inner.yMax - Mathf.InverseLerp(lo, hi, v[k]) * inner.height));
 
-            float gy = Mathf.Lerp(inner.yMax, inner.y, t);
-            EditorGUI.DrawRect(new Rect(inner.x, gy, inner.width, 1), new Color(1, 1, 1, 0.08f));
-            GUI.Label(new Rect(outer.x, gy - 8, 52, 16),
-                Mathf.Lerp(yMin, yMax, t).ToString("0.##"), EditorStyles.miniLabel);
-
-            float gx = Mathf.Lerp(inner.x, inner.xMax, t);
-            EditorGUI.DrawRect(new Rect(gx, inner.y, 1, inner.height), new Color(1, 1, 1, 0.08f));
-            GUI.Label(new Rect(gx - 25, inner.yMax + 4, 50, 16),
-                Mathf.Lerp(xMin, xMax, t).ToString("0.#"), EditorStyles.miniLabel);
+            Handles.color = Colors[i % Colors.Length];
+            if (pts.Count > 1) Handles.DrawAAPolyLine(2f, pts.ToArray());
         }
-
-        // Lines
-        for (int s = 0; s < graph.SeriesList.Count; s++)
-        {
-            var pts = graph.SeriesList[s].Points;
-            Handles.color = Palette[s % Palette.Length];
-
-            if (pts.Count == 1)
-            {
-                var sp = ToScreen(pts[0]);
-                EditorGUI.DrawRect(new Rect(sp.x - 2, sp.y - 2, 4, 4), Handles.color);
-                continue;
-            }
-
-            var line = new Vector3[pts.Count];
-            for (int i = 0; i < pts.Count; i++) line[i] = ToScreen(pts[i]);
-            Handles.DrawAAPolyLine(2f, line);
-        }
-
-        // Hover: nearest point within 12 px
-        Vector2 mouse = Event.current.mousePosition;
-        if (inner.Contains(mouse))
-        {
-            float best = 12f;
-            Vector2 bestScreen = default, bestValue = default;
-            int bestSeries = -1;
-
-            for (int s = 0; s < graph.SeriesList.Count; s++)
-                foreach (var p in graph.SeriesList[s].Points)
-                {
-                    var sp = ToScreen(p);
-                    float d = Vector2.Distance(sp, mouse);
-                    if (d < best) { best = d; bestScreen = sp; bestValue = p; bestSeries = s; }
-                }
-
-            if (bestSeries >= 0)
-            {
-                EditorGUI.DrawRect(new Rect(bestScreen.x - 4, bestScreen.y - 4, 8, 8), Color.white);
-                string text = $"{graph.SeriesList[bestSeries].Name}: ({bestValue.x:0.##}, {bestValue.y:0.##})";
-                var size = EditorStyles.helpBox.CalcSize(new GUIContent(text));
-                var box = new Rect(
-                    Mathf.Min(bestScreen.x + 10, outer.xMax - size.x),
-                    Mathf.Max(bestScreen.y - size.y - 6, inner.y), size.x, size.y);
-                GUI.Box(box, text, EditorStyles.helpBox);
-            }
-        }
-
         Handles.color = Color.white;
     }
 }

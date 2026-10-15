@@ -2,6 +2,7 @@ using System.Xml.Linq;
 using UnityEngine;
 using System.Collections.Generic;
 using AI.Saving;
+using Unity.Collections;
 
 namespace AI.Controller
 {
