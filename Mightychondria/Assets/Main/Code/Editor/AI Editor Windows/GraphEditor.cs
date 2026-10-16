@@ -45,9 +45,17 @@ public class GraphEditor : EditorWindow
         var graphs = log.metrics.Where(m => m.values.Count > 0).GroupBy(m => m.Tab).ToList();
         if (graphs.Count == 0) { EditorGUILayout.HelpBox("No data yet.", MessageType.Info); return; }
 
-        tab = Mathf.Clamp(tab, 0, graphs.Count - 1);
-        tab = GUILayout.SelectionGrid(tab, graphs.Select(g => g.Key).ToArray(),
-            Mathf.Max(1, (int)(position.width / 110)), EditorStyles.toolbarButton);
+        var names = graphs.Select(g => g.Key).ToArray();
+        tab = Mathf.Clamp(tab, 0, names.Length - 1);
+        tab = EditorGUILayout.Popup(tab, names);
+
+        GUILayout.BeginHorizontal();
+        if (GUILayout.Button("<", GUILayout.Width(25))) tab = (tab - 1 + names.Length) % names.Length;
+        tab = EditorGUILayout.Popup(tab, names);
+        if (GUILayout.Button(">", GUILayout.Width(25))) tab = (tab + 1) % names.Length;
+        GUILayout.EndHorizontal();
+
+        GUILayout.Label(names[tab], new GUIStyle(EditorStyles.boldLabel) { wordWrap = true });
 
         var series = graphs[tab].ToList();
         DrawGraph(series);

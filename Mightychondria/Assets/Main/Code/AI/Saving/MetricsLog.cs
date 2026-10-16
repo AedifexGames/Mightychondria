@@ -20,16 +20,17 @@ public class MetricsLog : ScriptableObject
 
     public void Add(string metricName, float value, string graph = null)
     {
-        var metricObj = metrics.Find(m => m.name == metricName);
+        graph ??= metricName; // If graph is null, use metricName as the graph name
+        var metricObj = metrics.Find(m => m.name == metricName && m.Tab == graph);
         if (metricObj == null)
         {
-            metrics.Add(metricObj = new Metric { name = metricName, graph = graph ?? metricName });
+            metrics.Add(metricObj = new Metric { name = metricName, graph = graph });
         }
         metricObj.values.Add(value);
     }
 
-    public IReadOnlyList<float> Get(string metricName)
-        => metrics.Find(m => m.name == metricName)?.values ?? new List<float>(); // Define a local variable m with attribute name and graph, and return its values if found, otherwise return an empty list.
+    public IReadOnlyList<float> Get(string metricName, string graph = null)
+        => metrics.Find(m => m.name == metricName && m.Tab == (graph ?? metricName))?.values ?? new List<float>(); // Define a local variable m with attribute name and graph, and return its values if found, otherwise return an empty list.
 
     public void Save(string path) => File.WriteAllText(path, JsonUtility.ToJson(this, true));
     public void Load(string path) => JsonUtility.FromJsonOverwrite(File.ReadAllText(path), this);
