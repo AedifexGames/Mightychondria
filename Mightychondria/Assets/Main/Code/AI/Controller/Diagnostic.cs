@@ -26,13 +26,13 @@ namespace AI.Controller
             return info; 
         } 
 
-        public static (List<float>, List<float>, List<float>, List<float>) GetLayerStdMeanMinMax(ref List<string> layerTypes, ref NativeArray<float> layerValues, ref NativeArray<float> layerSizes, ref NativeArray<float> layerStartIndices)
+        public static (List<float>, List<float>, List<float>, List<float>) GetLayerStdMeanMinMax(ref List<string> layerTypes, ref NativeArray<float> layerValues, ref List<int> layerSizes, ref List<int> layerStartIndices)
         {
             List<float> stds = new();
             List<float> means = new();
             List<float> mins = new();
             List<float> maxs = new();
-            for (int i = 0; i < layerTypes.Count; i++)
+            for (int i = 0; i < layerTypes.Count - 1; i++)
             {
                 if (layerTypes[i].ToLower() != "linear") continue;
                 float std = 0;
@@ -57,7 +57,7 @@ namespace AI.Controller
 
                 for (int j = 0; j < layerSizes[i]; j++)
                 {
-                    std += (layerValue[k + j] - mean) * (layerValue[k + j] - mean);
+                    std += (layerValues[k + j] - mean) * (layerValues[k + j] - mean);
                 }
                 std = Mathf.Sqrt(std / layerSizes[i]);
                 stds.Add(std); // You might want to also add mean, min, max if needed
@@ -97,7 +97,7 @@ namespace AI.Controller
             return buffer.Count == 0 ? 0 : variance / buffer.Count;
         }
 
-        public static float GetEpisodeLength(ref List<Sample> episode)
+        public static int GetEpisodeLength(ref List<Sample> episode)
         {
             return episode.Count;
         }

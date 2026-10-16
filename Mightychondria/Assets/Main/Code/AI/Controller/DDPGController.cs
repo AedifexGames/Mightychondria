@@ -149,11 +149,11 @@ namespace AI.Controller
                 if (sample.done && diagnosisMode)
                 {
                     UnityEngine.Debug.Log($"[INFO] Done sample detected.");
-                    List<Sample> episode = ReplayBuffer.GetEpisode();
-                    int episodeLength = Diagnostics.GetEpisodeLength(episode);
-                    float totalReward, avgReward = Diagnostics.GetEpisodicReward(ref episode);
-                    float rewardVariance = Diagnostics.GetRewardVariance(ref buffer, avgReward);
-                    float rewardProportion = Diagnostics.GetRewardProportion(ref buffer);
+                    List<Sample> episode = buffer.GetEpisode();
+                    int episodeLength = Diagnostics.GetEpisodeLength(ref episode);
+                    (float totalReward, float avgReward) = Diagnostics.GetEpisodicReward(ref episode);
+                    float rewardVariance = Diagnostics.GetRewardVariance(ref episode, avgReward);
+                    float rewardProportion = Diagnostics.GetRewardProportion(ref episode);
 
                     metricsLog.Add("length", episodeLength, "[DDPG] Episode Metrics");
                     metricsLog.Add("total reward", totalReward, "[DDPG] Episode Metrics");
@@ -212,18 +212,18 @@ namespace AI.Controller
 
                         float actorLossSum = 0;
                         List<float> actorLossGrads = new();
-                        for (int i = 0; i < policy.layerSizes[policy.layerSizes.Count - 1]; i++) {actorLossGrads.Add(0f);}
+                        for (int j = 0; j < policy.layerSizes[policy.layerSizes.Count - 1]; j++) {actorLossGrads.Add(0f);}
                         foreach (Sample sample in miniBatch)
                         {
                             policy.ForwardPass(sample.translatedState_t);
                             QFunction.ForwardPass(MSC.CombineLists(sample.translatedState_t, policy.Output()));
                             QFunction.NarrowBackPass(null, 1f);
                             List<float> inputGrads = QFunction.GetInputGrads();
-                            List<float> actionGrads = new List<float>(); for (int i = 0; i < sample.action_t.Length; i++) {actionGrads.Add(inputGrads[inputGrads.Count - 1 - sample.action_t.Length + i]);}
+                            List<float> actionGrads = new List<float>(); for (int j = 0; j < sample.action_t.Length; j++) {actionGrads.Add(inputGrads[inputGrads.Count - 1 - sample.action_t.Length + j]);}
                             actorLossSum += QFunction.Output()[0];
-                            for (int i = 0; i < actionGrads.Count; i++) {actorLossGrads[i] += actionGrads[i];}
+                            for (int j = 0; j < actionGrads.Count; j++) {actorLossGrads[j] += actionGrads[j];}
                         }
-                        for (int i = 0; i < actorLossGrads.Count; i++) {actorLossGrads[i] /= -N;}
+                        for (int j = 0; j < actorLossGrads.Count; j++) {actorLossGrads[j] /= -N;}
                         float actorLoss = actorLossSum / N; // For graphing
                         if (diagnosisCounter == 0) { metricsLog.Add("[DDPG] Actor Loss (minibatch avg)", actorLoss); }
 

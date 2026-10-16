@@ -44,7 +44,7 @@ namespace AI.Saving
             return buffer.Count;
         }
 
-        public Sample GetSample(ref List<Sample> buffer, int index)
+        public Sample GetSample(int index)
         {
             if (index < 0 || index >= buffer.Count)
             {
@@ -54,7 +54,7 @@ namespace AI.Saving
             return buffer[index];
         }
 
-        public static List<Sample> GetEpisode(ref List<Sample> buffer)
+        public List<Sample> GetEpisode()
         {
             List<Sample> episode = new();
             if (buffer.Count == 0) return episode;

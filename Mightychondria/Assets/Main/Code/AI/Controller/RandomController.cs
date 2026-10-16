@@ -123,17 +123,17 @@ namespace AI.Controller
                 if (sample.done)
                 {
                     UnityEngine.Debug.Log($"[INFO] Done sample detected.");
-                    List<Sample> episode = ReplayBuffer.GetEpisode();
-                    int episodeLength = Diagnostics.GetEpisodeLength(episode);
-                    float totalReward, avgReward = Diagnostics.GetEpisodicReward(ref episode);
-                    float rewardVariance = Diagnostics.GetRewardVariance(ref buffer, avgReward);
-                    float rewardProportion = Diagnostics.GetRewardProportion(ref buffer);
+                    List<Sample> episode = buffer.GetEpisode();
+                    int episodeLength = Diagnostics.GetEpisodeLength(ref episode);
+                    (float totalReward, float avgReward) = Diagnostics.GetEpisodicReward(ref episode);
+                    float rewardVariance = Diagnostics.GetRewardVariance(ref episode, avgReward);
+                    float rewardProportion = Diagnostics.GetRewardProportion(ref episode);
 
-                    metricsLog.Add("[RANDOM] episodic length", episodeLength);
-                    metricsLog.Add("[RANDOM] episodic total reward", totalReward);
-                    metricsLog.Add("[RANDOM] episodic reward average", avgReward);
-                    metricsLog.Add("[RANDOM] episodic reward variance", rewardVariance);
-                    metricsLog.Add("[RANDOM] episodic reward proportion", rewardProportion);
+                    metricsLog.Add("length", episodeLength, "[RANDOM] Episode Metrics");
+                    metricsLog.Add("total reward", totalReward, "[RANDOM] Episode Metrics");
+                    metricsLog.Add("average reward", avgReward, "[RANDOM] Episode Metrics");
+                    metricsLog.Add("reward variance", rewardVariance, "[RANDOM] Episode Metrics");
+                    metricsLog.Add("reward proportion", rewardProportion, "[RANDOM] Episode Metrics");
                 }
 
                 // Cleanup for next iteration
@@ -154,9 +154,9 @@ namespace AI.Controller
                         float rewardVariance = Diagnostics.GetRewardVariance(ref miniBatch, avgReward);
                         float rewardProportion = Diagnostics.GetRewardProportion(ref miniBatch);
 
-                        metricsLog.Add("[RANDOM] minibatch reward average", avgReward);
-                        metricsLog.Add("[RANDOM] minibatch reward variance", rewardVariance);
-                        metricsLog.Add("[RANDOM] minibatch reward proportion", rewardProportion);
+                        metricsLog.Add("average", avgReward, "[RANDOM] Minibatch Reward");
+                        metricsLog.Add("variance", rewardVariance, "[RANDOM] Minibatch Reward");
+                        metricsLog.Add("proportion", rewardProportion, "[RANDOM] Minibatch Reward");
                     }
                 }
             }
