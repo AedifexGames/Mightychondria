@@ -55,7 +55,7 @@ namespace AI.Calculation
             {
                 if (array is NativeSlice<float> nativeArray)
                 {
-                    UnityEngine.Debug.Log($"Combining native array of length {nativeArray.Length} into combined list");
+                    // if (debug) UnityEngine.Debug.Log($"Combining native array of length {nativeArray.Length} into combined list");
                     for (int i = 0; i < nativeArray.Length; i++)
                     {
                         combinedList.Add(nativeArray[i]);
@@ -63,7 +63,7 @@ namespace AI.Calculation
                 }
                 else if (array is float[] floatArray)
                 {
-                    UnityEngine.Debug.Log($"Combining float array of length {floatArray.Length} into combined list");
+                    // if (debug) UnityEngine.Debug.Log($"Combining float array of length {floatArray.Length} into combined list");
                     foreach (float value in floatArray)
                     {
                         combinedList.Add(value);
@@ -71,7 +71,7 @@ namespace AI.Calculation
                 }
                 else if (array is List<float> list)
                 {
-                    UnityEngine.Debug.Log($"Combining float array of length {list.Count} into combined list");
+                    // if (debug) UnityEngine.Debug.Log($"Combining float array of length {list.Count} into combined list");
                     combinedList.AddRange(list);
                 }
             }

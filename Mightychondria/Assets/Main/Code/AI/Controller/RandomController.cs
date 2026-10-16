@@ -8,6 +8,7 @@ namespace AI.Controller
 {
     public class RandomBaseline : MonoBehaviour
     {
+        [SerializeField] private bool debug = false;
         // Inference rate
         [SerializeField] private int framesPerInference = 10;
         private int frameCounter = 0;
@@ -76,7 +77,7 @@ namespace AI.Controller
                 edgeCount = rayCastCount
             };
             State currentState = ObservationManager.GetState(stateParameters);
-            UnityEngine.Debug.Log($"Initial state: Exo observations: {currentState.exoObservations.nearestEntities.Count} x 3, \n Endo observations: {(currentState.endoObservation.velocity != null)} true implies 3, \nEnv observations: {currentState.environmentObservations.localEdges.Count}");
+            if (debug) UnityEngine.Debug.Log($"Initial state: Exo observations: {currentState.exoObservations.nearestEntities.Count} x 3, \n Endo observations: {(currentState.endoObservation.velocity != null)} true implies 3, \nEnv observations: {currentState.environmentObservations.localEdges.Count}");
             translatedState = ObservationManager.TranslateState(currentState);
         }
 
@@ -85,7 +86,7 @@ namespace AI.Controller
         {
             if (frameCounter % framesPerInference != 0 && buffer.Count() >= bufferFillLevel) {frameCounter++; return;} else {frameCounter = 0;}
             if (diagnosisCounter % inferencePerDiagnosis != 0) {diagnosisCounter++;} else {diagnosisCounter = 0;}
-            UnityEngine.Debug.Log($"Buffer fill level: {buffer.Count()}");
+            if (debug) UnityEngine.Debug.Log($"Buffer fill level: {buffer.Count()}");
             if (stepCount < numSteps)
             {
                 for (int i = 0; i < 4; i++)
@@ -96,10 +97,10 @@ namespace AI.Controller
                 // Connect to Input Provider
                 // ? Do I need to use ref here?
                 ControllerInput input = Mediator.GetControllerInput(modelOutput, "actor");
-                ControllerDelta delta = Mediator.GetInputDelta(ref lastControllerInput, ref input);
-                UnityEngine.Debug.Log($"Controller input: {input}, Controller delta: {delta}");
-                UnityEngine.Debug.Log($"Input provider: {inputProvider}");
-                UnityEngine.Debug.Log($"Input receiver: {inputReceiver}");
+                ControllerDelta delta = Mediator.GetInputDelta(ref lastControllerInput, ref input, debug);
+                if (debug) UnityEngine.Debug.Log($"Controller input: {input}, Controller delta: {delta}");
+                if (debug) UnityEngine.Debug.Log($"Input provider: {inputProvider}");
+                if (debug) UnityEngine.Debug.Log($"Input receiver: {inputReceiver}");
                 inputReceiver.InputControls(ref input, ref delta);
 
                 // Get next state
@@ -122,7 +123,7 @@ namespace AI.Controller
                 // Check for done sample
                 if (sample.done)
                 {
-                    UnityEngine.Debug.Log($"[INFO] Done sample detected.");
+                    if (debug) UnityEngine.Debug.Log($"[INFO] Done sample detected.");
                     List<Sample> episode = buffer.GetEpisode();
                     int episodeLength = Diagnostics.GetEpisodeLength(ref episode);
                     (float totalReward, float avgReward) = Diagnostics.GetEpisodicReward(ref episode);

@@ -7,9 +7,9 @@ namespace AI.Controller
 {
     public partial struct SubModel
     {
-        public void BackPass(List<float> targets, object lossGrad = null)
+        public void BackPass(List<float> targets, object lossGrad = null, bool debug = false)
         {
-            UnityEngine.Debug.Log($"Back pass of model type {this.name} started.");
+            if (debug) UnityEngine.Debug.Log($"[INFO] Back pass of model type {this.name} started.");
 
             List<string> reverseLayerTypes = new(layerTypes);
             reverseLayerTypes.Reverse();
@@ -26,9 +26,26 @@ namespace AI.Controller
                 if (layerIndex == layerTypes.Count - 1) {
                     if (lossGrad != null) {
                         Common.CopyLossGrads(ref this, lossGrad);
+                        if (debug) UnityEngine.Debug.Log($"[INFO] Copied loss gradients {string.Join(", ", lossGrad)} for model type {this.name}.");
                     } else {NativeArray<float> nativeTargets = new NativeArray<float>(targets.ToArray(), Allocator.Temp);
                         Common.CalcLossGrads(ref this, nativeTargets); 
                         nativeTargets.Dispose();
+                        if (debug) UnityEngine.Debug.Log($"[INFO] Calculated loss gradients {string.Join(", ", GetInputGrads())} for model type {this.name}.");
+                    }
+                    // Pre-Activation
+                    switch (activation.Current.ToLower()){
+                        case "relu":
+                            Common.CalcReLUGrads(ref this, layerIndex);
+                            break;
+                        case "tanh":
+                            Common.CalcTanhGrads(ref this, layerIndex);
+                            if (debug) UnityEngine.Debug.Log($"[INFO] Applied tanh gradient to layer {layerIndex + 1}");
+                            break;
+                        case "softmax":
+                            Common.CalcSoftmaxGrads(ref this, layerIndex);
+                            break;
+                        case "bernoulli":
+                            break;
                     }
                 }
                 // Activation
@@ -40,7 +57,7 @@ namespace AI.Controller
                             break;
                         case "tanh":
                             Common.CalcTanhGrads(ref this, layerIndex);
-                            UnityEngine.Debug.Log($"Applied tanh gradient to layer {layerIndex + 1}");
+                            if (debug) UnityEngine.Debug.Log($"[INFO] Applied tanh gradient to layer {layerIndex + 1}");
                             break;
                         case "softmax":
                             Common.CalcSoftmaxGrads(ref this, layerIndex);
@@ -53,7 +70,7 @@ namespace AI.Controller
                         case "linear":
                             Common.CalcLayerWeightGrads(ref this, layerIndex);
                             if (layerIndex > 0) {Common.CalcLayerBiasGrads(ref this, layerIndex);}
-                            UnityEngine.Debug.Log($"Applied weights & biases gradient to layer {layerIndex + 1}");
+                            if (debug) UnityEngine.Debug.Log($"[INFO] Applied weights & biases gradient to layer {layerIndex + 1}");
                             break;
                         case "head":
                             break;
@@ -63,9 +80,9 @@ namespace AI.Controller
             }
         }
 
-        public void NarrowBackPass(List<float> targets, object lossGrad = null)
+        public void NarrowBackPass(List<float> targets, object lossGrad = null, bool debug = false)
         {
-            UnityEngine.Debug.Log($"Narrow back pass of model type {this.name} started.");
+            if (debug) UnityEngine.Debug.Log($"[INFO] [A] Narrow back pass of model type {this.name} started.");
             List<string> reverseLayerTypes = new(layerTypes);
             reverseLayerTypes.Reverse();
             List<string> reverseLayerActivations = new(layerActivations);
@@ -77,17 +94,17 @@ namespace AI.Controller
 
             while (layer.MoveNext() && activation.MoveNext())
             {
+                if (debug) UnityEngine.Debug.Log($"[INFO] [A] Back pass at layer index {layerIndex}");
                 // Loss
                 if (layerIndex == layerTypes.Count - 1) {
                     if (lossGrad != null) {
                         Common.CopyLossGrads(ref this, lossGrad);
+                        if (debug) UnityEngine.Debug.Log($"[INFO] [A] Copied loss gradients {string.Join(", ", lossGrad)} for model type {this.name}.");
                     } else {NativeArray<float> nativeTargets = new NativeArray<float>(targets.ToArray(), Allocator.Temp);
                         Common.CalcLossGrads(ref this, nativeTargets); 
                         nativeTargets.Dispose();
+                        if (debug) UnityEngine.Debug.Log($"[INFO] [A] Calculated loss gradients {string.Join(", ", GetInputGrads())} for model type {this.name}.");
                     }
-                }
-                // Activation
-                else {Common.CalcLayerActivationGrads(ref this, layerIndex);
                     // Pre-Activation
                     switch (activation.Current.ToLower()){
                         case "relu":
@@ -95,6 +112,7 @@ namespace AI.Controller
                             break;
                         case "tanh":
                             Common.CalcTanhGrads(ref this, layerIndex);
+                            if (debug) UnityEngine.Debug.Log($"[INFO] Applied tanh gradient to layer {layerIndex + 1}");
                             break;
                         case "softmax":
                             Common.CalcSoftmaxGrads(ref this, layerIndex);
@@ -102,14 +120,39 @@ namespace AI.Controller
                         case "bernoulli":
                             break;
                     }
-                    layerIndex--;
                 }
+                // Activation
+                else {Common.CalcLayerActivationGrads(ref this, layerIndex);
+
+                    List<float> activationGradsList = new();
+                    for (int i = layerStartIndices[layerIndex]; i < layerStartIndices[layerIndex] + layerSizes[layerIndex]; i++)
+                    {
+                        activationGradsList.Add(activationGrads[i]);
+                    }
+
+                    if (debug) UnityEngine.Debug.Log($"[INFO] [A] Calculated activation gradients {string.Join(", ", activationGradsList)} for model type {this.name} at layer index {layerIndex}.");
+                    // Pre-Activation
+                    switch (activation.Current.ToLower()){
+                        case "relu":
+                            Common.CalcReLUGrads(ref this, layerIndex);
+                            break;
+                        case "tanh":
+                            Common.CalcTanhGrads(ref this, layerIndex);
+                            if (debug) UnityEngine.Debug.Log($"[INFO] Applied tanh gradient to layer {layerIndex + 1}");
+                            break;
+                        case "softmax":
+                            Common.CalcSoftmaxGrads(ref this, layerIndex);
+                            break;
+                        case "bernoulli":
+                            break;
+                    }
+                }
+                layerIndex--;
             }
         }
 
         public List<float> GetInputGrads()
         {
-            UnityEngine.Debug.Log($"Getting input gradients of model type {this.name}.");
             List<float> inputGrads = new List<float>();
             for (int i = 0; i < layerSizes[0]; i++)
             {

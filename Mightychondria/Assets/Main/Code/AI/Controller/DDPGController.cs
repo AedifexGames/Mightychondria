@@ -1,6 +1,7 @@
 using UnityEngine;
 using AI.Calculation;
 using System.Collections.Generic;
+using Unity.Collections;
 using AI.Observation;
 using AI.Saving;
 
@@ -8,6 +9,7 @@ namespace AI.Controller
 {
     public class DDPG : MonoBehaviour
     {
+        [SerializeField] private bool debug = false;
         // Inference rate
         [SerializeField] private int framesPerInference = 10;
         private int frameCounter = 0;
@@ -60,19 +62,19 @@ namespace AI.Controller
             GetParameters();
 
             targetPolicy = new SubModel(modelSpec, "actor");
-            UnityEngine.Debug.Log($"Initializing target policy: \nLayer Types: {string.Join(", ", targetPolicy.layerTypes)}, \n Nodes: {string.Join(", ", targetPolicy.layerSizes)}, \n Weights: {string.Join(", ", targetPolicy.weightSizes)}");
-            Initialization.GaussianInitialization(ref targetPolicy);
+            if (debug) UnityEngine.Debug.Log($"Initializing target policy: \nLayer Types: {string.Join(", ", targetPolicy.layerTypes)}, \n Nodes: {string.Join(", ", targetPolicy.layerSizes)}, \n Weights: {string.Join(", ", targetPolicy.weightSizes)}");
+            Initialization.GaussianInitialization(ref targetPolicy, 0.15f);
 
             policy = new SubModel(modelSpec, "actor");
-            UnityEngine.Debug.Log($"Initializing policy: \nLayer Types: {string.Join(", ", policy.layerTypes)}, \n Nodes: {string.Join(", ", policy.layerSizes)}, \n Weights: {string.Join(", ", policy.weightSizes)}");
-            Initialization.GaussianInitialization(ref policy);
+            if (debug) UnityEngine.Debug.Log($"Initializing policy: \nLayer Types: {string.Join(", ", policy.layerTypes)}, \n Nodes: {string.Join(", ", policy.layerSizes)}, \n Weights: {string.Join(", ", policy.weightSizes)}");
+            Initialization.GaussianInitialization(ref policy, 0.15f);
 
             targetQFunction = new SubModel(modelSpec, "critic");
-            UnityEngine.Debug.Log($"Initializing target Q Function: \nLayer Types: {string.Join(", ", targetQFunction.layerTypes)}, \n Nodes: {string.Join(", ", targetQFunction.layerSizes)}, \n Weights: {string.Join(", ", targetQFunction.weightSizes)}");
-            Initialization.GaussianInitialization(ref targetQFunction);
+            if (debug) UnityEngine.Debug.Log($"Initializing target Q Function: \nLayer Types: {string.Join(", ", targetQFunction.layerTypes)}, \n Nodes: {string.Join(", ", targetQFunction.layerSizes)}, \n Weights: {string.Join(", ", targetQFunction.weightSizes)}");
+            Initialization.GaussianInitialization(ref targetQFunction, 0.15f);
 
             QFunction = new SubModel(modelSpec, "critic");
-            UnityEngine.Debug.Log($"Initializing Q Function: \nLayer Types: {string.Join(", ", QFunction.layerTypes)}, \n Nodes: {string.Join(", ", QFunction.layerSizes)}, \n Weights: {string.Join(", ", QFunction.weightSizes)}");
+            if (debug) UnityEngine.Debug.Log($"Initializing Q Function: \nLayer Types: {string.Join(", ", QFunction.layerTypes)}, \n Nodes: {string.Join(", ", QFunction.layerSizes)}, \n Weights: {string.Join(", ", QFunction.weightSizes)}");
             Initialization.GaussianInitialization(ref QFunction);
 
             // Initialize Buffer
@@ -87,7 +89,7 @@ namespace AI.Controller
                 edgeCount = rayCastCount
             };
             State currentState = ObservationManager.GetState(stateParameters);
-            UnityEngine.Debug.Log($"Initial state: Exo observations: {currentState.exoObservations.nearestEntities.Count} x 3, \n Endo observations: {(currentState.endoObservation.velocity != null)} true implies 3, \nEnv observations: {currentState.environmentObservations.localEdges.Count}");
+            if (debug) UnityEngine.Debug.Log($"Initial state: Exo observations: {currentState.exoObservations.nearestEntities.Count} x 3, \n Endo observations: {(currentState.endoObservation.velocity != null)} true implies 3, \nEnv observations: {currentState.environmentObservations.localEdges.Count}");
             translatedState = ObservationManager.TranslateState(currentState);
 
             // Empty controller input
@@ -100,7 +102,8 @@ namespace AI.Controller
         void Update()
         {
             if (frameCounter % framesPerInference != 0 && buffer.Count() >= bufferFillLevel) {frameCounter++; return;} else {frameCounter = 0;}
-            UnityEngine.Debug.Log($"Buffer fill level: {buffer.Count()}");
+            if (diagnosisCounter % inferencePerDiagnosis != 0) {diagnosisCounter++;} else {diagnosisCounter = 0;}
+            if (debug) UnityEngine.Debug.Log($"Buffer fill level: {buffer.Count()}");
             if (stepCount < numSteps)
             {
                 // Run Inference
@@ -121,9 +124,9 @@ namespace AI.Controller
                 // ? Do I need to use ref here?
                 ControllerInput input = Mediator.GetControllerInput(modelOutput, policy.name);
                 ControllerDelta delta = Mediator.GetInputDelta(ref lastControllerInput, ref input);
-                UnityEngine.Debug.Log($"Controller input: {input}, Controller delta: {delta}");
-                UnityEngine.Debug.Log($"Input provider: {inputProvider}");
-                UnityEngine.Debug.Log($"Input receiver: {inputReceiver}");
+                if (debug) UnityEngine.Debug.Log($"Controller input: {input}, Controller delta: {delta}");
+                if (debug) UnityEngine.Debug.Log($"Input provider: {inputProvider}");
+                if (debug) UnityEngine.Debug.Log($"Input receiver: {inputReceiver}");
                 inputReceiver.InputControls(ref input, ref delta);
 
                 lastControllerInput = input;
@@ -148,7 +151,7 @@ namespace AI.Controller
                 // Check for done sample
                 if (sample.done && diagnosisMode)
                 {
-                    UnityEngine.Debug.Log($"[INFO] Done sample detected.");
+                    if (debug) UnityEngine.Debug.Log($"[INFO] Done sample detected.");
                     List<Sample> episode = buffer.GetEpisode();
                     int episodeLength = Diagnostics.GetEpisodeLength(ref episode);
                     (float totalReward, float avgReward) = Diagnostics.GetEpisodicReward(ref episode);
@@ -193,9 +196,10 @@ namespace AI.Controller
                         {
                             targetPolicy.ForwardPass(sample.translatedState_t_plus_1);
                             List<float> QFunctionInput = MSC.CombineLists(sample.translatedState_t_plus_1, targetPolicy.Output());
-                            UnityEngine.Debug.Log($"Forward pass of target Q-function with state {string.Join(", ", sample.translatedState_t_plus_1)} and action {string.Join(", ", targetPolicy.Output())} \nGiven {string.Join(", ", QFunctionInput)}");
+                            if (debug) UnityEngine.Debug.Log($"[INFO] Forward pass of target Q-function with state {string.Join(", ", sample.translatedState_t_plus_1)} and action {string.Join(", ", targetPolicy.Output())} \nGiven {string.Join(", ", QFunctionInput)}");
                             targetQFunction.ForwardPass(QFunctionInput);
                             float target = sample.reward + (sample.done ? 0f : gamma * targetQFunction.Output()[0]);
+                            if (debug)  UnityEngine.Debug.Log($"[INFO] Target Q value: {target} for sample with reward {sample.reward} and done {sample.done}");
                             QFunction.ForwardPass(MSC.CombineLists(sample.translatedState_t, sample.action_t));
                             float estimate = QFunction.Output()[0];
                             criticLossSum += Mathf.Pow(target - estimate, 2);
@@ -207,8 +211,13 @@ namespace AI.Controller
                         float criticLossGrad = criticLossGradSum / N;
 
                         QFunction.BackPass(null, criticLossGrad);
+                        if (debug) UnityEngine.Debug.Log($"[INFO] Q Function backpass on gradients {string.Join(", ", criticLossGrad)}");
                         QFunction.UpdatePass();
-                        if (diagnosisCounter == 0) RecordLayerActivity(ref QFunction, "Q function", "DDPG", metricsLog);
+                        if (diagnosisCounter == 0) 
+                        {
+                            RecordLayerActivity(ref QFunction, "Q function", "DDPG", metricsLog);
+                            RecordLayerGradActivity(ref QFunction, "Q function Grad", "DDPG", metricsLog);
+                        }
 
                         float actorLossSum = 0;
                         List<float> actorLossGrads = new();
@@ -217,8 +226,10 @@ namespace AI.Controller
                         {
                             policy.ForwardPass(sample.translatedState_t);
                             QFunction.ForwardPass(MSC.CombineLists(sample.translatedState_t, policy.Output()));
-                            QFunction.NarrowBackPass(null, 1f);
+                            QFunction.NarrowBackPass(null, QFunction.Output()[0]);
+                            if (debug) UnityEngine.Debug.Log($"[INFO] [A] Forward pass of Q function with state {string.Join(", ", sample.translatedState_t)} and action {string.Join(", ", policy.Output())} \nGiven {string.Join(", ", MSC.CombineLists(sample.translatedState_t, policy.Output()))}");
                             List<float> inputGrads = QFunction.GetInputGrads();
+                            if (debug) UnityEngine.Debug.Log($"[INFO] [A] Back pass of Q function with {QFunction.Output()[0]} gives gradients {string.Join(", ", inputGrads)}");
                             List<float> actionGrads = new List<float>(); for (int j = 0; j < sample.action_t.Length; j++) {actionGrads.Add(inputGrads[inputGrads.Count - 1 - sample.action_t.Length + j]);}
                             actorLossSum += QFunction.Output()[0];
                             for (int j = 0; j < actionGrads.Count; j++) {actorLossGrads[j] += actionGrads[j];}
@@ -228,14 +239,25 @@ namespace AI.Controller
                         if (diagnosisCounter == 0) { metricsLog.Add("[DDPG] Actor Loss (minibatch avg)", actorLoss); }
 
                         policy.BackPass(null, actorLossGrads);
+                        if (debug) UnityEngine.Debug.Log($"[INFO] [A] Policy backpass on gradients {string.Join(", ", actorLossGrads)}");
                         policy.UpdatePass();
-                        if (diagnosisCounter == 0) RecordLayerActivity(ref policy, "policy", "DDPG", metricsLog);
+                        if (diagnosisCounter == 0) 
+                        {
+                            RecordLayerActivity(ref policy, "policy", "DDPG", metricsLog);
+                            RecordLayerGradActivity(ref policy, "policy Grad", "DDPG", metricsLog);
+                        }
 
                         Initialization.ExponentialMovingAverage(ref targetQFunction, ref QFunction, tau);
-                        if (diagnosisCounter == 0) RecordLayerActivity(ref targetQFunction, "target Q function", "DDPG", metricsLog);
+                        if (diagnosisCounter == 0) 
+                        {
+                            RecordLayerActivity(ref targetQFunction, "target Q function", "DDPG", metricsLog);
+                        }
 
                         Initialization.ExponentialMovingAverage(ref targetPolicy, ref policy, tau);
-                        if (diagnosisCounter == 0) RecordLayerActivity(ref targetPolicy, "target policy", "DDPG", metricsLog);
+                        if (diagnosisCounter == 0) 
+                        {
+                            RecordLayerActivity(ref targetPolicy, "target policy", "DDPG", metricsLog);
+                        }
                     }
                 }
             }
@@ -280,8 +302,18 @@ namespace AI.Controller
 
         public static void RecordLayerActivity (ref SubModel model, string name, string algorithm, MetricsLog metricsLog)
         {
+            MeanMinMaxStd(ref model, (model.activations, model.preActivations, model.biases, model.weights), name, algorithm, metricsLog);
+        }
+
+        public static void RecordLayerGradActivity (ref SubModel model, string name, string algorithm, MetricsLog metricsLog)
+        {
+            MeanMinMaxStd(ref model, (model.activationGrads, model.preActivationGrads, model.biasGrads, model.weightGrads), name, algorithm, metricsLog);
+        }
+
+        public static void MeanMinMaxStd (ref SubModel model, (NativeArray<float> activations, NativeArray<float> preActivations, NativeArray<float> biases, NativeArray<float> weights) values, string name, string algorithm, MetricsLog metricsLog)
+        {
             List<float> stds, means, mins, maxs;
-            (means, mins, maxs, stds) = Diagnostics.GetLayerStdMeanMinMax(ref model.layerTypes, ref model.activations, ref model.layerSizes, ref model.layerStartIndices);
+            (means, mins, maxs, stds) = Diagnostics.GetLayerStdMeanMinMax(ref model.layerTypes, ref values.activations, ref model.layerSizes, ref model.layerStartIndices);
             for (int i = 0; i < stds.Count; i++)
             {
                 metricsLog.Add($"mean", means[i], $"[{algorithm}] {name} Activations (layer {i})");
@@ -289,7 +321,7 @@ namespace AI.Controller
                 metricsLog.Add($"max", maxs[i], $"[{algorithm}] {name} Activations (layer {i})");
                 metricsLog.Add($"std", stds[i], $"[{algorithm}] {name} Activations (layer {i})");
             }
-            (means, mins, maxs, stds) = Diagnostics.GetLayerStdMeanMinMax(ref model.layerTypes, ref model.preActivations, ref model.layerSizes, ref model.layerStartIndices);
+            (means, mins, maxs, stds) = Diagnostics.GetLayerStdMeanMinMax(ref model.layerTypes, ref values.preActivations, ref model.layerSizes, ref model.layerStartIndices);
             for (int i = 0; i < stds.Count; i++)
             {
                 metricsLog.Add($"mean", means[i], $"[{algorithm}] {name} Pre-Activations (layer {i})");
@@ -297,7 +329,7 @@ namespace AI.Controller
                 metricsLog.Add($"max", maxs[i], $"[{algorithm}] {name} Pre-Activations (layer {i})");
                 metricsLog.Add($"std", stds[i], $"[{algorithm}] {name} Pre-Activations (layer {i})");
             }
-            (means, mins, maxs, stds) = Diagnostics.GetLayerStdMeanMinMax(ref model.layerTypes, ref model.biases, ref model.layerSizes, ref model.layerStartIndices);
+            (means, mins, maxs, stds) = Diagnostics.GetLayerStdMeanMinMax(ref model.layerTypes, ref values.biases, ref model.layerSizes, ref model.layerStartIndices);
             for (int i = 0; i < stds.Count; i++)
             {
                 metricsLog.Add($"mean", means[i], $"[{algorithm}] {name} Biases (layer {i})");
@@ -305,7 +337,7 @@ namespace AI.Controller
                 metricsLog.Add($"max", maxs[i], $"[{algorithm}] {name} Biases (layer {i})");
                 metricsLog.Add($"std", stds[i], $"[{algorithm}] {name} Biases (layer {i})");
             }
-            (means, mins, maxs, stds) = Diagnostics.GetLayerStdMeanMinMax(ref model.layerTypes, ref model.weights, ref model.weightSizes, ref model.weightStartIndices);
+            (means, mins, maxs, stds) = Diagnostics.GetLayerStdMeanMinMax(ref model.layerTypes, ref values.weights, ref model.weightSizes, ref model.weightStartIndices);
             for (int i = 0; i < stds.Count; i++)
             {
                 metricsLog.Add($"mean", means[i], $"[{algorithm}] {name} Weights (layer {i})");

@@ -7,13 +7,11 @@ namespace AI.Controller
 {
     public partial struct SubModel
     {
-        public delegate void BiasUpdate(ref SubModel model, int layerIndex);
-        public delegate void WeightsUpdate(ref SubModel model, int layerIndex);
+        public delegate void BiasUpdate(ref SubModel model, int layerIndex, bool debug = false);
+        public delegate void WeightsUpdate(ref SubModel model, int layerIndex, bool debug = false);
 
         public void UpdatePass()
         {
-            UnityEngine.Debug.Log($"Update pass of model type {this.name} started.");
-
             WeightsUpdate OptimizeWeights;
             BiasUpdate OptimizeBiases;
             

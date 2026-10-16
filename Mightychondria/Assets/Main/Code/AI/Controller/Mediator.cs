@@ -49,7 +49,7 @@ namespace AI.Controller
             }
         }
 
-        public static ControllerDelta GetInputDelta(ref ControllerInput previous, ref ControllerInput current)
+        public static ControllerDelta GetInputDelta(ref ControllerInput previous, ref ControllerInput current, bool debug = false)
         {
             ControllerDelta delta = new ControllerDelta
             {
@@ -69,7 +69,7 @@ namespace AI.Controller
                 //         ? -1 // newly released
                 //         : 1 // newly pressed
             };
-            UnityEngine.Debug.Log($"Movement delta: {delta.movementDelta} from {previous.movement} to {current.movement} \nObserver: Vector2.zero = {Vector2.zero}, \nBool comparisons: {previous.movement == Vector2.zero}, {current.movement == Vector2.zero}, and {(previous.movement == Vector2.zero) == (current.movement == Vector2.zero)}");
+            if (debug) UnityEngine.Debug.Log($"Movement delta: {delta.movementDelta} from {previous.movement} to {current.movement} \nObserver: Vector2.zero = {Vector2.zero}, \nBool comparisons: {previous.movement == Vector2.zero}, {current.movement == Vector2.zero}, and {(previous.movement == Vector2.zero) == (current.movement == Vector2.zero)}");
 
             return delta;
 

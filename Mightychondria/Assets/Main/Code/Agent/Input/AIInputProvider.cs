@@ -8,10 +8,11 @@ namespace Agents.Input
 {
     public class AIInputProvider : InputProvider, IControllerInputReceiver
     {
+        [SerializeField] private bool debug = false;
         #region Input Callbacks
         private void OnMoveStarted(ref ControllerInput input)
         {
-            UnityEngine.Debug.Log($"OnMoveStarted: {input.movement}");
+            if (debug) UnityEngine.Debug.Log($"OnMoveStarted: {input.movement}");
             FeedInput(new AgentInput("Movement",
                 InputState.ActiveInitial,
                 input.movement));
@@ -19,7 +20,7 @@ namespace Agents.Input
 
         private void OnMovePerformed(ref ControllerInput input)
         {
-            UnityEngine.Debug.Log($"OnMovePerformed: {input.movement}");
+            if (debug) UnityEngine.Debug.Log($"OnMovePerformed: {input.movement}");
             FeedInput(new AgentInput("Movement",
                 InputState.Active,
                 input.movement));
@@ -27,7 +28,7 @@ namespace Agents.Input
 
         private void OnMoveCanceled()
         {
-            UnityEngine.Debug.Log($"OnMoveCanceled");
+            if (debug) UnityEngine.Debug.Log($"OnMoveCanceled");
             FeedInput(new AgentInput("Movement",
                 InputState.InactiveInitial,
                 Vector2.zero));
@@ -35,7 +36,7 @@ namespace Agents.Input
 
         private void OnDashStarted()
         {
-            UnityEngine.Debug.Log($"OnDashStarted");
+            if (debug) UnityEngine.Debug.Log($"OnDashStarted");
             FeedInput(new AgentInput("Dash",
                 InputState.ActiveInitial,
                 Vector2.zero));
@@ -43,7 +44,7 @@ namespace Agents.Input
 
         private void OnDashPerformed()
         {
-            UnityEngine.Debug.Log($"OnDashPerformed");
+            if (debug) UnityEngine.Debug.Log($"OnDashPerformed");
             FeedInput(new AgentInput("Dash",
                 InputState.Active,
                 Vector2.zero));
@@ -51,7 +52,7 @@ namespace Agents.Input
 
         private void OnDashCanceled()
         {
-            UnityEngine.Debug.Log($"OnDashCanceled");
+            if (debug) UnityEngine.Debug.Log($"OnDashCanceled");
             FeedInput(new AgentInput("Dash",
                 InputState.InactiveInitial,
                 Vector2.zero));
@@ -63,7 +64,7 @@ namespace Agents.Input
 
         public void InputControls(ref ControllerInput input, ref ControllerDelta delta)
         {
-            UnityEngine.Debug.Log($"Received input controls: \nInput: {input.movement}, {input.buttonA}, \nDelta: {delta.movementDelta}, {delta.buttonADelta}");
+            if (debug) UnityEngine.Debug.Log($"Received input controls: \nInput: {input.movement}, {input.buttonA}, \nDelta: {delta.movementDelta}, {delta.buttonADelta}");
             
             if (delta.movementDelta == 0)
             { if (input.movement != Vector2.zero)
