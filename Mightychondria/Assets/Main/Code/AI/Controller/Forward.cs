@@ -39,6 +39,9 @@ namespace AI.Controller
                         Common.CalcTanhActivations(ref this, layerIndex + 1);
                         if (debug) UnityEngine.Debug.Log($"Applied tanh activation to layer {layerIndex + 1}");
                         break;
+                    case "linear":
+                        Common.CalcLinearActivations(ref this, layerIndex + 1);
+                        break;
                     case "softmax":
                         Common.CalcSoftmaxHead(ref this, layerIndex + 1, 0.1f);
                         break;

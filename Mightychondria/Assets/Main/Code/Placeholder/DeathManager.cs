@@ -9,9 +9,9 @@ public class DeathManager : MonoBehaviour
     {
         if ((hazardMask.value & (1 << collision.collider.gameObject.layer)) != 0)
         {
-            score--;
+            score++;
             transform.position = respawnPoint.position;
-            LevelResetter.instance.ResetLevel();
+            // LevelResetter.instance.ResetLevel();
         }
     }
 }

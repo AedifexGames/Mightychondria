@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public class LevelResetter : SingletonBehaviour<LevelResetter>
+public class LevelResetter : SingletonBehaviourClone<LevelResetter>
 {
     private List<Transform> children = new List<Transform>();
     private List<Vector3> initialPositions = new List<Vector3>();

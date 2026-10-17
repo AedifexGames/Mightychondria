@@ -25,10 +25,8 @@ namespace AI.Controller
         private SubModel targetQFunction;
         private SubModel QFunction;
         private int epochs = 20000;
+        [SerializeField] private float rewardScale;
 
-        // ! V function can be estimated as min(Q_function_1, Q_function_2) - alpha*log(policy(action|state))
-
-        // TODO: Add these to the model spec
         private float tau = 0.1f; // Exponential moving average coefficient
         private float alpha = 0.2f; // Entropy coefficient
         private float gamma = 0.99f; // Discount factor for future rewards
@@ -54,6 +52,9 @@ namespace AI.Controller
         private List<float> translatedState;
         private StateParameters stateParameters;
         private RewardBuffer rewardBuffer;
+        private LevelResetter levelResetter;
+        private CollectableManager collectableManager;
+        private DeathManager deathManager;
 
         // Start is called once before the first execution of Update after the MonoBehaviour is created
         void Start()
@@ -63,31 +64,40 @@ namespace AI.Controller
 
             targetPolicy = new SubModel(modelSpec, "actor");
             if (debug) UnityEngine.Debug.Log($"Initializing target policy: \nLayer Types: {string.Join(", ", targetPolicy.layerTypes)}, \n Nodes: {string.Join(", ", targetPolicy.layerSizes)}, \n Weights: {string.Join(", ", targetPolicy.weightSizes)}");
-            Initialization.GaussianInitialization(ref targetPolicy, 0.15f);
+            Initialization.GaussianInitialization(ref targetPolicy, 0.05f);
 
             policy = new SubModel(modelSpec, "actor");
             if (debug) UnityEngine.Debug.Log($"Initializing policy: \nLayer Types: {string.Join(", ", policy.layerTypes)}, \n Nodes: {string.Join(", ", policy.layerSizes)}, \n Weights: {string.Join(", ", policy.weightSizes)}");
-            Initialization.GaussianInitialization(ref policy, 0.15f);
+            Initialization.GaussianInitialization(ref policy, 0.05f);
 
             targetQFunction = new SubModel(modelSpec, "critic");
             if (debug) UnityEngine.Debug.Log($"Initializing target Q Function: \nLayer Types: {string.Join(", ", targetQFunction.layerTypes)}, \n Nodes: {string.Join(", ", targetQFunction.layerSizes)}, \n Weights: {string.Join(", ", targetQFunction.weightSizes)}");
-            Initialization.GaussianInitialization(ref targetQFunction, 0.15f);
+            Initialization.GaussianInitialization(ref targetQFunction, 0.05f);
 
             QFunction = new SubModel(modelSpec, "critic");
             if (debug) UnityEngine.Debug.Log($"Initializing Q Function: \nLayer Types: {string.Join(", ", QFunction.layerTypes)}, \n Nodes: {string.Join(", ", QFunction.layerSizes)}, \n Weights: {string.Join(", ", QFunction.weightSizes)}");
-            Initialization.GaussianInitialization(ref QFunction);
+            Initialization.GaussianInitialization(ref QFunction, 0.05f);
 
-            // Initialize Buffer
-            buffer = new ReplayBuffer(replayBufferSize);
-            rewardBuffer = ObservationManager.GetRewardBuffer();
+            // Get important components
+            levelResetter = transform.parent.GetComponent<LevelResetter>();
+            collectableManager = GetComponent<CollectableManager>();
+            deathManager = GetComponent<DeathManager>();
 
             // Get initial state
             stateParameters = new StateParameters
             {
                 player = GetComponent<Rigidbody>(),
                 radius = rayCastRadius,
-                edgeCount = rayCastCount
+                edgeCount = rayCastCount,
+                levelResetter = levelResetter,
+                collectableManager = collectableManager,
+                deathManager = deathManager,
             };
+
+            // Initialize Buffer
+            buffer = new ReplayBuffer(replayBufferSize);
+            rewardBuffer = ObservationManager.GetRewardBuffer(stateParameters);
+
             State currentState = ObservationManager.GetState(stateParameters);
             if (debug) UnityEngine.Debug.Log($"Initial state: Exo observations: {currentState.exoObservations.nearestEntities.Count} x 3, \n Endo observations: {(currentState.endoObservation.velocity != null)} true implies 3, \nEnv observations: {currentState.environmentObservations.localEdges.Count}");
             translatedState = ObservationManager.TranslateState(currentState);
@@ -136,15 +146,15 @@ namespace AI.Controller
                 List<float> nextTranslatedState = ObservationManager.TranslateState(nextState);
 
                 // Save to Buffer
-                (float reward, RewardBuffer newRewardBuffer) = ObservationManager.CalculateReward(rewardBuffer);
+                (float reward, RewardBuffer newRewardBuffer, bool deathFlag) = ObservationManager.CalculateReward(rewardBuffer, stateParameters);
                 rewardBuffer = newRewardBuffer;
                 Sample sample = new Sample
                 {
                     translatedState_t = translatedState,
                     action_t = modelOutput,
-                    reward = reward,
+                    reward = reward * rewardScale,
                     translatedState_t_plus_1 = nextTranslatedState,
-                    done = ObservationManager.IsDone(nextState)
+                    done = ObservationManager.IsDone(deathFlag, stateParameters)
                 };
                 buffer.Add(sample);
 
@@ -158,7 +168,7 @@ namespace AI.Controller
                     float rewardVariance = Diagnostics.GetRewardVariance(ref episode, avgReward);
                     float rewardProportion = Diagnostics.GetRewardProportion(ref episode);
 
-                    metricsLog.Add("length", episodeLength, "[DDPG] Episode Metrics");
+                    metricsLog.Add("length", episodeLength, "[DDPG] Episode Lengths");
                     metricsLog.Add("total reward", totalReward, "[DDPG] Episode Metrics");
                     metricsLog.Add("reward average", avgReward, "[DDPG] Episode Metrics");
                     metricsLog.Add("reward variance", rewardVariance, "[DDPG] Episode Metrics");

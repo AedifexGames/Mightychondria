@@ -32,7 +32,7 @@ namespace AI.Controller
                         nativeTargets.Dispose();
                         if (debug) UnityEngine.Debug.Log($"[INFO] Calculated loss gradients {string.Join(", ", GetInputGrads())} for model type {this.name}.");
                     }
-                    // Pre-Activation
+                    // Pre-Activation // TODO: remove repeated code
                     switch (activation.Current.ToLower()){
                         case "relu":
                             Common.CalcReLUGrads(ref this, layerIndex);
@@ -40,6 +40,9 @@ namespace AI.Controller
                         case "tanh":
                             Common.CalcTanhGrads(ref this, layerIndex);
                             if (debug) UnityEngine.Debug.Log($"[INFO] Applied tanh gradient to layer {layerIndex + 1}");
+                            break;
+                        case "linear":
+                            Common.CalcLinearGrads(ref this, layerIndex);
                             break;
                         case "softmax":
                             Common.CalcSoftmaxGrads(ref this, layerIndex);
@@ -59,6 +62,9 @@ namespace AI.Controller
                             Common.CalcTanhGrads(ref this, layerIndex);
                             if (debug) UnityEngine.Debug.Log($"[INFO] Applied tanh gradient to layer {layerIndex + 1}");
                             break;
+                        case "linear":
+                            Common.CalcLinearGrads(ref this, layerIndex);
+                            break;
                         case "softmax":
                             Common.CalcSoftmaxGrads(ref this, layerIndex);
                             break;
@@ -66,17 +72,17 @@ namespace AI.Controller
                             break;
                     }
                     // Weight & Bias
+                    UnityEngine.Debug.Log($"[INFO] [B] Calculating weight & bias grads for {layer.Current.ToLower()}");
                     switch (layer.Current.ToLower()) {
                         case "linear":
                             Common.CalcLayerWeightGrads(ref this, layerIndex);
                             if (layerIndex > 0) {Common.CalcLayerBiasGrads(ref this, layerIndex);}
-                            if (debug) UnityEngine.Debug.Log($"[INFO] Applied weights & biases gradient to layer {layerIndex + 1}");
                             break;
                         case "head":
                             break;
                     }
-                    layerIndex--;
                 }
+                layerIndex--;
             }
         }
 
@@ -114,6 +120,9 @@ namespace AI.Controller
                             Common.CalcTanhGrads(ref this, layerIndex);
                             if (debug) UnityEngine.Debug.Log($"[INFO] Applied tanh gradient to layer {layerIndex + 1}");
                             break;
+                        case "linear":
+                            Common.CalcLinearGrads(ref this, layerIndex);
+                            break;
                         case "softmax":
                             Common.CalcSoftmaxGrads(ref this, layerIndex);
                             break;
@@ -139,6 +148,9 @@ namespace AI.Controller
                         case "tanh":
                             Common.CalcTanhGrads(ref this, layerIndex);
                             if (debug) UnityEngine.Debug.Log($"[INFO] Applied tanh gradient to layer {layerIndex + 1}");
+                            break;
+                        case "linear":
+                            Common.CalcLinearGrads(ref this, layerIndex);
                             break;
                         case "softmax":
                             Common.CalcSoftmaxGrads(ref this, layerIndex);

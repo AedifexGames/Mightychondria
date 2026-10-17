@@ -52,6 +52,9 @@ namespace AI.Controller
         private List<float> translatedState;
         private StateParameters stateParameters;
         private RewardBuffer rewardBuffer;
+        private LevelResetter levelResetter;
+        private CollectableManager collectableManager;
+        private DeathManager deathManager;
 
         // Start is called once before the first execution of Update after the MonoBehaviour is created
         void Start()
@@ -65,17 +68,26 @@ namespace AI.Controller
                 buttonA = false
             };
 
-            // Initialize Buffer
-            buffer = new ReplayBuffer(replayBufferSize);
-            rewardBuffer = ObservationManager.GetRewardBuffer();
+            // Get important components
+            levelResetter = transform.parent.GetComponent<LevelResetter>();
+            collectableManager = GetComponent<CollectableManager>();
+            deathManager = GetComponent<DeathManager>();
 
-            // Get initial state
             stateParameters = new StateParameters
             {
                 player = GetComponent<Rigidbody>(),
                 radius = rayCastRadius,
-                edgeCount = rayCastCount
+                edgeCount = rayCastCount,
+                levelResetter = levelResetter,
+                collectableManager = collectableManager,
+                deathManager = deathManager,
             };
+
+            // Initialize Buffer
+            buffer = new ReplayBuffer(replayBufferSize);
+            rewardBuffer = ObservationManager.GetRewardBuffer(stateParameters);
+
+            // Get initial state
             State currentState = ObservationManager.GetState(stateParameters);
             if (debug) UnityEngine.Debug.Log($"Initial state: Exo observations: {currentState.exoObservations.nearestEntities.Count} x 3, \n Endo observations: {(currentState.endoObservation.velocity != null)} true implies 3, \nEnv observations: {currentState.environmentObservations.localEdges.Count}");
             translatedState = ObservationManager.TranslateState(currentState);
@@ -108,7 +120,7 @@ namespace AI.Controller
                 List<float> nextTranslatedState = ObservationManager.TranslateState(nextState);
 
                 // Save to Buffer
-                (float reward, RewardBuffer newRewardBuffer) = ObservationManager.CalculateReward(rewardBuffer);
+                (float reward, RewardBuffer newRewardBuffer, bool doneFlag) = ObservationManager.CalculateReward(rewardBuffer, stateParameters);
                 rewardBuffer = newRewardBuffer;
                 Sample sample = new Sample
                 {
@@ -116,7 +128,7 @@ namespace AI.Controller
                     action_t = modelOutput,
                     reward = reward,
                     translatedState_t_plus_1 = nextTranslatedState,
-                    done = ObservationManager.IsDone(nextState)
+                    done = ObservationManager.IsDone(doneFlag, stateParameters)
                 };
                 buffer.Add(sample);
 

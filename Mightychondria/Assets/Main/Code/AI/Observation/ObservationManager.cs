@@ -7,6 +7,7 @@ namespace AI.Observation
     public struct RewardBuffer
     {
         public int numCoins;
+        public int numDeath;
     }
     public struct State
     {
@@ -22,6 +23,9 @@ namespace AI.Observation
         public float edgeCount;
         // public int numTopEntities;
         // public int powerupEmbeddingSize;
+        public LevelResetter levelResetter;
+        public CollectableManager collectableManager;
+        public DeathManager deathManager;
     }
     public static class ObservationManager
     {
@@ -74,25 +78,33 @@ namespace AI.Observation
             return translatedStateActionPair;
         }
 
-        public static RewardBuffer GetRewardBuffer()
+        public static RewardBuffer GetRewardBuffer(StateParameters stateParameters)
         {
+            // Record current metrics
             return new RewardBuffer{
-                numCoins = ExoInterface.GetNumCoins()
+                numCoins = stateParameters.collectableManager.score,
+                numDeath = stateParameters.deathManager.score
             };
         }
 
-        public static (float, RewardBuffer) CalculateReward(RewardBuffer rewardBuffer)
+        public static (float, RewardBuffer, bool) CalculateReward(RewardBuffer rewardBuffer, StateParameters stateParameters)
         {
-            // TODO: Implement reward calculation logic here
-            RewardBuffer newRewardBuffer = GetRewardBuffer();
-            float coinReward = (float)(rewardBuffer.numCoins - newRewardBuffer.numCoins);
-            return (coinReward, newRewardBuffer);
+            RewardBuffer newRewardBuffer = GetRewardBuffer(stateParameters);
+            float coinReward = (float)(newRewardBuffer.numCoins - rewardBuffer.numCoins);
+            bool coinFlag = coinReward != 0;
+            float deathReward = (float)(rewardBuffer.numDeath - newRewardBuffer.numDeath); // ! arbitrary scalar
+            bool deathFlag = deathReward != 0;
+            float totalReward = deathFlag ? -ExoInterface.GetNumCoins() : coinReward + deathReward;
+            bool doneFlag = deathFlag;
+            if (coinFlag || doneFlag) UnityEngine.Debug.Log($"[INFO] [B] Reward values: \ncoinReward = {coinReward}, \ncoins = {ExoInterface.GetNumCoins()}, \ndeathReward = {deathReward}, \ntotalReward = {totalReward}, \ndoneFlag = {doneFlag}");
+            return (totalReward, newRewardBuffer, doneFlag);
         }
 
-        public static bool IsDone(State state)
+        public static bool IsDone(bool doneFlag, StateParameters stateParameters)
         {
-            // TODO: Implement logic to determine if the state is terminal
-            return false;
+            if (doneFlag) stateParameters.levelResetter.ResetLevel();
+            else if (ExoInterface.GetNumCoins() == 0) {doneFlag = true; stateParameters.levelResetter.ResetLevel();}
+            return doneFlag;
         }
     }
 }

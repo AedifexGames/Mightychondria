@@ -10,7 +10,6 @@ public class CollectableManager : MonoBehaviour
         {
             score++;
             collision.gameObject.SetActive(false);
-            LevelResetter.instance.ResetLevel(); // TODO: is this right?
         }
     }
     private void OnTriggerEnter(Collider other)
@@ -19,7 +18,6 @@ public class CollectableManager : MonoBehaviour
         {
             score++;
             other.gameObject.SetActive(false);
-            LevelResetter.instance.ResetLevel(); // TODO: is this right?
         }
     }
 }
