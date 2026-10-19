@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Assets.Main.Code.AI.Saving
+namespace AI.Saving
 {
     public static class Directory
     {
@@ -12,5 +12,12 @@ namespace Assets.Main.Code.AI.Saving
                 Debug.Log("[INFO] Created directory at path: " + path);
             }
         }
+
+        // Convert SubModel to JSON string
+        // public static string SubModelToJSON(SubModel subModel)
+        // {
+        //     // Discard grads, activations, etc
+
+        // }
     }
 }

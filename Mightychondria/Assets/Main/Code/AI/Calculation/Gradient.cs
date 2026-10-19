@@ -5,7 +5,7 @@ using Unity.Collections.LowLevel.Unsafe;
 using Unity.Jobs;
 using UnityEngine;
 
-namespace Assets.Main.Code.AI.Calculation
+namespace AI.Calculation
 {
     public static class Gradient
     {
@@ -166,6 +166,11 @@ namespace Assets.Main.Code.AI.Calculation
                 float invN = 1f / length; 
                 gradients[i] = 2f * invN * (estimates[i] - targets[i]); // Compute gradient for each output
             }
+        }
+
+        public static float CalcMSEGrad(float estimate, float target)
+        {
+            return 2f * (estimate - target);
         }
 
         /// <summary>

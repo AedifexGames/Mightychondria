@@ -1,0 +1,83 @@
+using UnityEngine;
+using Unity.Collections;
+using System.Collections.Generic;
+
+namespace AI.Controller
+{
+    public struct ControllerInput
+    {
+        public Vector2 movement;
+        public bool buttonA;
+        // public bool buttonB;
+    }
+
+    public struct ControllerDelta
+    {
+        public int movementDelta;
+        public int buttonADelta;
+        // public int buttonBDelta;
+    }
+    
+    public static class Mediator
+    {
+        // public struct EmbeddingOutput
+        // {
+        //     public Vector3 lastEmbeddingVector;
+        // }
+
+        public static ControllerInput GetControllerInput(float[] modelOutput, string modelName)
+        {
+            switch (modelName)
+            {
+                case "actor":
+                    return new ControllerInput
+                    {
+                        movement = new Vector2(
+                                modelOutput[0], 
+                                modelOutput[1]
+                            ).normalized // direction
+                            * ((modelOutput[2] > 0f) 
+                                ? Mathf.Abs(modelOutput[2]) // magnitude
+                                : 0f // negative means stop
+                            ),
+                        buttonA = modelOutput[3] > 0f, // positive means pressed, negative means not pressed
+                        // buttonB = modelOutput[4] > 0f // positive means pressed, negative means not pressed
+                    };
+                default:
+                    Debug.LogError("[ERROR] Unknown model name: " + modelName);
+                    return new ControllerInput(); // Return a default value to satisfy the method's return type
+            }
+        }
+
+        public static ControllerDelta GetInputDelta(ref ControllerInput previous, ref ControllerInput current)
+        {
+            ControllerDelta delta = new ControllerDelta
+            {
+                movementDelta = (previous.movement == Vector2.zero) == (current.movement == Vector2.zero)
+                    ? 0
+                    : previous.movement == Vector2.zero 
+                        ? 1 
+                        : -1,
+                buttonADelta = (current.buttonA == previous.buttonA) 
+                    ? 0 // no change
+                    : previous.buttonA
+                        ? -1 // newly released
+                        : 1, // newly pressed
+                // buttonBDelta = (current.buttonB == previous.buttonB) 
+                //     ? 0 // no change
+                //     : previous.buttonB
+                //         ? -1 // newly released
+                //         : 1 // newly pressed
+            };
+            UnityEngine.Debug.Log($"Movement delta: {delta.movementDelta} from {previous.movement} to {current.movement} \nObserver: Vector2.zero = {Vector2.zero}, \nBool comparisons: {previous.movement == Vector2.zero}, {current.movement == Vector2.zero}, and {(previous.movement == Vector2.zero) == (current.movement == Vector2.zero)}");
+
+            return delta;
+
+        }
+    }
+
+    public interface IControllerInputReceiver
+    {
+        public abstract void InputControls(ref ControllerInput input, ref ControllerDelta delta);
+    }
+}

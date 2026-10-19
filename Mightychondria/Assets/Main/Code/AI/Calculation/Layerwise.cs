@@ -1,11 +1,12 @@
 using UnityEngine;
 using System;
-using Assets.Main.Code.AI.Controller;
+using AI.Controller;
 using Unity.Collections;
 using System.Linq;
 using Unity.Jobs;
+using System.Collections.Generic;
 
-namespace Assets.Main.Code.AI.Calculation
+namespace AI.Calculation
 {
     public static partial class Common
     {
@@ -25,6 +26,7 @@ namespace Assets.Main.Code.AI.Calculation
 
         public static void CalcLayerPreactivations(ref SubModel model, int layerIndex)
         {
+            UnityEngine.Debug.Log($"Calculating layer preactivations for layer {layerIndex}. Array sizes: {model.layerSizes[layerIndex]}, {model.layerSizes[layerIndex + 1]}, {model.weightSizes[layerIndex]}, {model.weightStartIndices[layerIndex]}: {model.weightStartIndices[layerIndex]}");
             MatMulVecAddVecJob matMulAddJob = new()
             {
                 W = new NativeSlice<float>(model.weights, model.weightStartIndices[layerIndex], model.weightSizes[layerIndex]),
@@ -111,10 +113,34 @@ namespace Assets.Main.Code.AI.Calculation
                 case "scaled reward":
                     CalcScaledRewardLoss(ref model, targets);
                     break;
+                case "given":
+                    break;
                 default:
                     Debug.LogError("[ERROR] loss type mismatch.");
                     break;
             }
+        }
+
+        public static void CopyLossGrads(ref SubModel model, object lossGrad)
+        {
+            if (lossGrad is null) {Debug.LogWarning("[WARNING] No Loss Gradient Provided."); return;}
+            if (lossGrad is float) { float lossGradf = (float)lossGrad; 
+            UnityEngine.Debug.Log($"Copying loss gradient of type float with value {lossGradf} to model.");
+            for (int i = 0; i < model.layerSizes[model.layerSizes.Count() - 1]; i++)
+                {
+                    model.activationGrads[model.layerStartIndices[model.layerSizes.Count() - 1] + i] = lossGradf;
+                }
+            }
+            else if (lossGrad is List<float>)
+            {
+                List<float> lossGradList = (List<float>)lossGrad;
+                if (lossGradList.Count() != model.layerSizes[model.layerSizes.Count - 1]) {Debug.LogWarning("[WARNING] Loss Gradient list length mismatch."); return;}
+                UnityEngine.Debug.Log($"Copying loss gradient of type List<float> with {string.Join(", ", lossGradList)} elements to model.");
+                for (int i = 0; i < model.layerSizes[model.layerSizes.Count() - 1]; i++)
+                {
+                    model.activationGrads[model.layerStartIndices[model.layerSizes.Count() - 1] + i] = lossGradList[i];
+                }
+            } else {Debug.LogWarning("[WARNING] Loss Gradient type not supported.");}
         }
 
         public static void CalcLayerPreActivationGrads(ref SubModel model, int layerIndex)
@@ -186,13 +212,13 @@ namespace Assets.Main.Code.AI.Calculation
             Gradient.LayerActivationGradJob gradJob = new()
             {
                 W = new NativeSlice<float>(model.weights, model.weightStartIndices[layerIndex], model.weightSizes[layerIndex]), // NxM
-                dNextLayer = new NativeSlice<float>(model.activationGrads, model.layerStartIndices[layerIndex + 1], model.layerSizes[layerIndex + 1]), // Nx1
+                dNextLayer = new NativeSlice<float>(model.preActivationGrads, model.layerStartIndices[layerIndex + 1], model.layerSizes[layerIndex + 1]), // Nx1
                 dPrevLayer = new NativeSlice<float>(model.activationGrads, model.layerStartIndices[layerIndex], model.layerSizes[layerIndex]), // Mx1
                 rowsW = model.layerSizes[layerIndex + 1], // N
                 colsW = model.layerSizes[layerIndex] // M
             };
 
-            int numOutputItems = model.weightSizes[layerIndex];
+            int numOutputItems = model.layerSizes[layerIndex];
             JobHandle handle = gradJob.Schedule(numOutputItems, CalcBatchCount(numOutputItems));
             handle.Complete();
         }
@@ -233,7 +259,7 @@ namespace Assets.Main.Code.AI.Calculation
                 estimates = model.Output(lastIndex),
                 targets = targets,
                 gradients = new NativeSlice<float>(model.activationGrads, model.layerStartIndices[^lastIndex], model.layerSizes[^lastIndex]),
-                length = targets.Count()
+                length = targets.Length
             };
 
             int numOutputItems = model.layerSizes[^lastIndex];
@@ -277,13 +303,14 @@ namespace Assets.Main.Code.AI.Calculation
 
         public static void SGDBiasUpdate(ref SubModel model, int layerIndex)
         {
-            if (model.optimizerArgs.Count() != 1) {Debug.LogWarning("[WARNING] Missing gradmax argument for SGD update. Disabling clamping.");}
+            UnityEngine.Debug.Log($"SGD bias update of model type {model.name} for layer {layerIndex} started.");
+            if (model.optimizerArgs.lambda == 0) {Debug.LogWarning("[WARNING] Missing gradmax argument for SGD update. Disabling clamping.");}
             Optimizers.SGDUpdateJob updateJob = new()
             {
                 param = new NativeSlice<float>(model.biases, model.layerStartIndices[layerIndex], model.layerSizes[layerIndex]),
                 grads = new NativeSlice<float>(model.biasGrads, model.layerStartIndices[layerIndex], model.layerSizes[layerIndex]),
                 lr = model.learningRate,
-                gradmax = (model.optimizerArgs.Count() > 0) ? model.optimizerArgs[0] : 0
+                gradmax = model.optimizerArgs.lambda
             };
 
             int numOutputItems = model.layerSizes[layerIndex];
@@ -293,13 +320,14 @@ namespace Assets.Main.Code.AI.Calculation
 
         public static void SGDWeightsUpdate(ref SubModel model, int layerIndex)
         {
-            if (model.optimizerArgs.Count() != 1) {Debug.LogWarning("[WARNING] Missing gradmax argument for SGD update. Disabling clamping.");}
+            UnityEngine.Debug.Log($"SGD weights update of model type {model.name} for layer {layerIndex} started.");
+            if (model.optimizerArgs.lambda == 0) {Debug.LogWarning("[WARNING] Missing gradmax argument for SGD update. Disabling clamping.");}
             Optimizers.SGDUpdateJob updateJob = new()
             {
                 param = new NativeSlice<float>(model.weights, model.weightStartIndices[layerIndex], model.weightSizes[layerIndex]),
                 grads = new NativeSlice<float>(model.weightGrads, model.weightStartIndices[layerIndex], model.weightSizes[layerIndex]),
                 lr = model.learningRate,
-                gradmax = (model.optimizerArgs.Count() > 0) ? model.optimizerArgs[0] : 0
+                gradmax = model.optimizerArgs.lambda
             };
 
             int numOutputItems = model.weightSizes[layerIndex];

@@ -1,0 +1,87 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 84d53d4e1b42f1b9babb584c7e86aa68, type: 3}
+  m_Name: DDPG
+  m_EditorClassIdentifier: AI::AI.Controller.ModelSpecAsset
+  Versioning:
+    Name: DDPG
+    Value: 1.0.0
+    ExperimentDescription: Initial Testing
+  HyperParameters:
+  - SubModelName: actor
+    LearningRate: 0.001
+    BatchSize: 16
+    Epochs: 20000
+    LossType: given
+    Optimizer: sgd
+    ReplayBufferSize: 1000
+    NumStepsPerIteration: 1
+    optimizerArgs:
+      tau: 0.1
+      alpha: 0.2
+      gamma: 0.99
+      epsilon: 0.001
+      beta: 0
+      delta: 0
+      sigma: 1
+      mu: 0
+      lambda: 0
+  - SubModelName: critic
+    LearningRate: 0.001
+    BatchSize: 16
+    Epochs: 20000
+    LossType: given
+    Optimizer: sgd
+    ReplayBufferSize: 1000
+    NumStepsPerIteration: 1
+    optimizerArgs:
+      tau: 0.1
+      alpha: 0.2
+      gamma: 0.99
+      epsilon: 0.001
+      beta: 0
+      delta: 0
+      sigma: 0.2
+      mu: 0.15
+      lambda: 0
+  Architecture:
+  - SubModelName: actor
+    Layers:
+    - Type: linear
+      Size: 22
+      Activation: tanh
+    - Type: linear
+      Size: 128
+      Activation: tanh
+    - Type: linear
+      Size: 128
+      Activation: tanh
+    - Type: linear
+      Size: 4
+      Activation: tanh
+    Whitsles: []
+  - SubModelName: critic
+    Layers:
+    - Type: linear
+      Size: 26
+      Activation: tanh
+    - Type: linear
+      Size: 128
+      Activation: tanh
+    - Type: linear
+      Size: 128
+      Activation: tanh
+    - Type: linear
+      Size: 1
+      Activation: tanh
+    Whitsles: []
+  Observations: []

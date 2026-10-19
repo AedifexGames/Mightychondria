@@ -1,9 +1,9 @@
 using UnityEngine;
 using System;
 using Unity.Jobs;
-using Assets.Main.Code.AI.Calculation;
+using AI.Calculation;
 
-namespace Assets.Main.Code.AI.Controller
+namespace AI.Controller
 {
     public partial struct SubModel
     {
@@ -12,6 +12,8 @@ namespace Assets.Main.Code.AI.Controller
 
         public void UpdatePass()
         {
+            UnityEngine.Debug.Log($"Update pass of model type {this.name} started.");
+
             WeightsUpdate OptimizeWeights;
             BiasUpdate OptimizeBiases;
             

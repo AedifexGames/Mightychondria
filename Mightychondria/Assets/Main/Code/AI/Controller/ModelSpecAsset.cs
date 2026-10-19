@@ -2,9 +2,8 @@ using UnityEngine;
 using System;
 using System.IO;
 using System.Collections.Generic;
-using UnityEditor.ShaderGraph.Serialization;
 
-namespace Assets.Main.Code.AI.Customization
+namespace AI.Controller
 {
     [CreateAssetMenu(fileName = "NewModelSpec", menuName = "AI Model Specification", order = 0)]
     public class ModelSpecAsset : ScriptableObject 
@@ -25,6 +24,20 @@ namespace Assets.Main.Code.AI.Customization
     }
 
     [Serializable]
+    public struct greekValues
+    {
+        public float tau;
+        public float alpha;
+        public float gamma;
+        public float epsilon;
+        public float beta;
+        public float delta;
+        public float sigma;
+        public float mu;
+        public float lambda;
+    }
+
+    [Serializable]
     public struct HyperParametersStruct
     {
         public string SubModelName;
@@ -33,7 +46,9 @@ namespace Assets.Main.Code.AI.Customization
         public int Epochs;
         public string LossType;
         public string Optimizer;
-        public List<float> optimizerArgs;
+        public int ReplayBufferSize;
+        public int NumStepsPerIteration;
+        public greekValues optimizerArgs;
     }
 
     [Serializable]

@@ -1,31 +1,66 @@
 using UnityEngine;
+using System.Collections.Generic;
+using AI.Controller;
+using Unity.Collections;
 
-namespace Assets.Main.Code.AI.Observation
+namespace AI.Observation
 {
-    public class EndoInterface : MonoBehaviour
+
+    public static class EndoInterface
     {
-        public Transform player;
 
         // Define a struct to customizably store all environmental obervation values.
         public struct EndoObservations
         {
-            // Define all env observation values here
-            public Vector3 distanceToCoin;
+            public Vector3 velocity;
+            // public Vector3 acceleration;
+            // public Vector3 pathingHeuristic; 
+            // public float[] powerupEmbedding;
+            // public float mass;
+            // public float[] cooldowns;
         }
-
-        public EndoObservations endoObservations;
 
         // Update is called once per frame
-        void Update()
+        public static EndoObservations GetEndoObservations(Rigidbody player)
         {
-            // TODO: Integrate Customizability and Observability features here
-            // Conditionally update observation values in struct
-            endoObservations.distanceToCoin = GetPlayerMetric1();
+            EndoObservations observations = new EndoObservations
+            {
+                velocity = GetVelocity(player), // Placeholder, replace with actual velocity calculation
+                // acceleration = GetAcceleration(), // Placewdholder, replace with actual acceleration calculation
+                // pathingHeuristic = GetPathingHeuristic(), // Placeholder, replace with actual pathing heuristic calculation
+                // powerupEmbedding = GetPowerupEmbedding(), // Placeholder, replace with actual powerup embedding
+                // mass = GetMass(), // Placeholder, replace with actual mass
+                // cooldowns = GetCooldowns(), // Placeholder, replace with actual cooldowns
+            };
+
+            return observations;
         }
 
-        Vector3 GetPlayerMetric1()
+        // TODO: Implement actual observation calculations for the Endo agent.
+
+        static Vector3 GetVelocity(Rigidbody player)
         {
-            return Vector3.zero; // Placeholder implementation, replace with actual logic to calculate distance to coin
+            return player.linearVelocity; // Placeholder, replace with actual velocity calculation
         }
+
+        // Vector3 GetPathingHeuristic()
+        // {
+        //     return Vector3.zero; // Placeholder, replace with actual pathing heuristic calculation
+        // }
+
+        // float[] GetPowerupEmbedding()
+        // {
+        //     return new float[0]; // Placeholder, replace with actual powerup embedding calculation
+        // }
+
+        // float[] GetCooldowns()
+        // {
+        //     return new float[0]; // Placeholder, replace with actual cooldowns calculation
+        // }
+
+        // float GetMass()
+        // {
+        //     return 1f; // Placeholder, replace with actual mass calculation
+        // }
     }
 }

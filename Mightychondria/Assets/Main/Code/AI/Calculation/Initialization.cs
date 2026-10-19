@@ -6,9 +6,9 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.UIElements;
 using Unity.Collections;
-using Assets.Main.Code.AI.Controller;
+using AI.Controller;
 
-namespace Assets.Main.Code.AI.Calculation
+namespace AI.Calculation
 {
     public static class Initialization
     {
@@ -22,14 +22,16 @@ namespace Assets.Main.Code.AI.Calculation
             // TODO: Implementation for Xavier initialization
         }
 
-        public static void GaussianInitialization() //ref SubModel mlp, float stdDev = 0.1f)
+        public static void GaussianInitialization(ref SubModel model, float stdDev = 1f)
         {
-            // TODO:
-            // // Could be parallelized
-            // for (int i = 0; i < mlp.numWeights; i++)
-            // {
-            //     mlp.weights[i] = RandomGaussian(0f, stdDev);
-            // }
+            for (int i = 0; i < model.weights.Length; i++)
+            {
+                model.weights[i] = MSC.RandomGaussian(1f, stdDev);
+            }
+            for (int i = 0; i < model.biases.Length; i++)
+            {
+                model.biases[i] = MSC.RandomGaussian(1f, stdDev);
+            }
         }
 
         public static void HeInitialization() // ref SubModel mlp)
@@ -37,20 +39,34 @@ namespace Assets.Main.Code.AI.Calculation
             // TODO: Implementation for He initialization
         }
 
-        /// <summary>
-        /// Generates a random number following a Gaussian (normal) distribution.
-        /// </summary>
-        /// <param name="mean">The mean of the distribution.</param>
-        /// <param name="stdDev">The standard deviation of the distribution.</param>
-        /// <returns>A random float sampled from the Gaussian distribution.</returns>
-        private static float RandomGaussian(float mean, float stdDev)
+        public static void CopyWeightsAndBiases(ref SubModel target, ref SubModel source)
         {
-            // Can use Unity.Mathematics.Random when parallelizing for burst compilation
-            // Use Box-Muller transform to generate a Gaussian distributed random number (can't use PDF)
-            float u1 = Random.value; // Uniform(0,1) random number
-            float u2 = Random.value; // Uniform(0,1) random number
-            float randStdNormal = Mathf.Sqrt(-2.0f * Mathf.Log(u1)) * Mathf.Sin(2.0f * Mathf.PI * u2); // Standard normal (0,1)
-            return mean + stdDev * randStdNormal; // Scale to the desired mean and standard deviation
+            for (int i = 0; i < target.weights.Length; i++)
+            {
+                target.weights[i] = source.weights[i];
+            }
+            for (int i = 0; i < target.biases.Length; i++)
+            {
+                target.biases[i] = source.biases[i];
+            }
+        }
+
+        public static void ExponentialMovingAverage(ref SubModel target, ref SubModel source, float tau)
+        {
+            for (int layerIndex = 0; layerIndex < target.layerSizes.Count; layerIndex++)
+            {
+                int numBiases = target.layerSizes[layerIndex];
+                int numWeights = target.weightSizes[layerIndex];
+
+                for (int i = 0; i < numWeights; i++)
+                {
+                    target.weights[i] = tau * source.weights[i] + (1 - tau) * target.weights[i];
+                }
+                for (int i = 0; i < numBiases; i++)
+                {
+                    target.biases[i] = tau * source.biases[i] + (1 - tau) * target.biases[i];
+                }
+            }
         }
     }
 }
