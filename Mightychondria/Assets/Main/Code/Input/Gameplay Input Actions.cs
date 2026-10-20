@@ -235,6 +235,17 @@ public partial class @GameplayInputActions: IInputActionCollection2, IDisposable
                 },
                 {
                     ""name"": """",
+                    ""id"": ""66d8986f-84d8-45f4-a1e3-08cc840fe40a"",
+                    ""path"": ""<Gamepad>/dpad"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Move"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
                     ""id"": ""cc479fd2-56be-4120-b1ef-f9a2b317aa68"",
                     ""path"": ""<Keyboard>/space"",
                     ""interactions"": """",

@@ -1,11 +1,13 @@
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.InputSystem;
 
-public class PlayerManager : MonoBehaviour
+public class PlayerManager : SingletonBehaviour<PlayerManager>
 {
     [SerializeField] private GameObject playerPrefab;
     [SerializeField] private Transform[] spawnPoints;
     [SerializeField] private int maxPlayers = 4;
+    public static UnityEvent<int> onPlayerJoin = new UnityEvent<int>();
 
     private void Start()
     {
@@ -33,6 +35,7 @@ public class PlayerManager : MonoBehaviour
             renderer.material.color = GetPlayerColor(playerIndex);
         }
 
+        onPlayerJoin?.Invoke(playerIndex);
         // Initialize player
         //var controller = playerInput.GetComponent<PlayerController>();
         //controller.SetPlayerIndex(playerIndex);

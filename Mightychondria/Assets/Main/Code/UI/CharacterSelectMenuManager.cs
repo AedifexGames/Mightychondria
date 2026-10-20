@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine.UI;
 using UnityEngine.InputSystem;
 
-public class CharacterSelectMenuManager : MonoBehaviour
+public class CharacterSelectMenuManager : SingletonBehaviour<CharacterSelectMenuManager>
 {
     public List<CharacterButton> characterButtons = new List<CharacterButton>();
 
@@ -18,16 +18,17 @@ public class CharacterSelectMenuManager : MonoBehaviour
     public GameObject readyToPlayPromptGroup;
 
     CharacterButton GetFirstVacantCharacterButton() { foreach (CharacterButton characterButton in characterButtons) if (!characterButton.occupied) return characterButton; return null; }
-
-    private void Start()
+    private void OnEnable()
     {
-        JoinPlayer();
-        JoinPlayer();
+        PlayerManager.onPlayerJoin.AddListener(JoinPlayer);
     }
-
-    public void JoinPlayer()
+    private void OnDisable()
     {
-        AddPlayer(numPlayers);
+        PlayerManager.onPlayerJoin.RemoveListener(JoinPlayer);
+    }
+    public void JoinPlayer(int i)
+    {
+        AddPlayer(i);
     }
 
     public void AddPlayer(int playerNumber)
@@ -43,15 +44,18 @@ public class CharacterSelectMenuManager : MonoBehaviour
 
         var obj = GameObject.Instantiate(characterSelectionIndicatorPrefab, startingSelectionIndicatorPosition.transform);
         characterSelectionIndicators.Add(obj);
-        obj.transform.localPosition += new Vector3(characterSelectionLayoutGroup.cellSize.x / 2f, characterSelectionLayoutGroup.cellSize.y / 2f, 0);
-        avatarDisplayGroups[numPlayers].SetActive(true);
+        //obj.transform.localPosition += new Vector3(characterSelectionLayoutGroup.cellSize.x / 2f, characterSelectionLayoutGroup.cellSize.y / 2f, 0);
+        avatarDisplayGroups[numPlayers - 1].SetActive(true);
     }
 
-    void MoveIndicatorToButton(GameObject indicator, CharacterButton button)
+    bool MoveIndicatorToButton(GameObject indicator, CharacterButton button)
     {
-        if (button.occupied) return;
+        if (button.occupied) return false;
         indicator.transform.parent = button.transform;
+        indicator.transform.localPosition = Vector3.zero;
+        //indicator.transform.localPosition += new Vector3(characterSelectionLayoutGroup.cellSize.x / 2f, characterSelectionLayoutGroup.cellSize.y / 2f, 0);
         button.occupied = true;
+        return true;
     }
 
     public void MoveCharacterSelectionIndicator(int playerNum, Vector2 input)
@@ -78,6 +82,7 @@ public class CharacterSelectMenuManager : MonoBehaviour
             if (currentNum < characterSelectionGridSize.x)
                 tentativeNum = currentNum + characterSelectionGridSize.x;
         }
-        MoveIndicatorToButton(characterSelectionIndicators[playerNum], characterButtons[tentativeNum]);
+        if (MoveIndicatorToButton(characterSelectionIndicators[playerNum], characterButtons[tentativeNum]))
+            characterButtons[currentNum].occupied = false;
     }
 }

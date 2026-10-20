@@ -1,0 +1,20 @@
+{
+    "name": "UIMovementModule",
+    "rootNamespace": "",
+    "references": [
+        "GUID:8778079ece152f645b0b4f52b2f5aab8",
+        "GUID:485ec928c15d9be42b6c916446f93b23",
+        "GUID:0a85f6f654d50074ba4146fe1aa2fd6b",
+        "GUID:cb0eda631860ca74290dc54ff5875b20",
+        "GUID:75469ad4d38634e559750d17036d5f7c"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
