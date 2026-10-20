@@ -394,6 +394,17 @@ RectTransform:
   m_CorrespondingSourceObject: {fileID: 3604523015195652238, guid: b3a987352414af64abd135d659bd0fcb, type: 3}
   m_PrefabInstance: {fileID: 438820625}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &438820627 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4530184456516458689, guid: b3a987352414af64abd135d659bd0fcb, type: 3}
+  m_PrefabInstance: {fileID: 438820625}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d362bf930569ffd40b6fb5eba7986e61, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterButton
 --- !u!1 &472257658
 GameObject:
   m_ObjectHideFlags: 0
@@ -582,6 +593,17 @@ RectTransform:
   m_CorrespondingSourceObject: {fileID: 3604523015195652238, guid: b3a987352414af64abd135d659bd0fcb, type: 3}
   m_PrefabInstance: {fileID: 534518502}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &534518504 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4530184456516458689, guid: b3a987352414af64abd135d659bd0fcb, type: 3}
+  m_PrefabInstance: {fileID: 534518502}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d362bf930569ffd40b6fb5eba7986e61, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterButton
 --- !u!1 &555272507
 GameObject:
   m_ObjectHideFlags: 0
@@ -702,7 +724,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &594988069
 RectTransform:
   m_ObjectHideFlags: 0
@@ -717,10 +739,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1230399931}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 460.3671}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 1120, y: -259.4582}
+  m_SizeDelta: {x: 320, y: 460.3671}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &594988070
 MonoBehaviour:
@@ -760,6 +782,74 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 594988068}
   m_CullTransparentMesh: 1
+--- !u!1 &614882538
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 614882540}
+  - component: {fileID: 614882539}
+  m_Layer: 0
+  m_Name: Character Select Menu Manager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &614882539
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 614882538}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a536d5ada7810134c914722364572921, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterSelectMenuManager
+  characterButtons:
+  - {fileID: 4664987682335005322}
+  - {fileID: 660248527}
+  - {fileID: 1972375072}
+  - {fileID: 438820627}
+  - {fileID: 534518504}
+  - {fileID: 1768386560}
+  - {fileID: 994742867}
+  - {fileID: 2109671462}
+  - {fileID: 2141269395}
+  - {fileID: 1511071173}
+  characterSelectionIndicatorPrefab: {fileID: 3342678291686027931, guid: a7e4edbb27c8f6c47a13f5cb8cc18cd8, type: 3}
+  characterSelectionIndicators: []
+  characterSelectionLayoutGroup: {fileID: 472257660}
+  characterSelectionGridSize: {x: 5, y: 2}
+  avatarDisplayGroups:
+  - {fileID: 1908968339}
+  - {fileID: 1980202483}
+  - {fileID: 1076128454}
+  - {fileID: 594988068}
+  - {fileID: 1112055808}
+  - {fileID: 872436411}
+  numPlayers: 0
+  readyToPlayPromptGroup: {fileID: 0}
+--- !u!4 &614882540
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 614882538}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 778.79504, y: 418.67154, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &660248525
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -890,6 +980,17 @@ RectTransform:
   m_CorrespondingSourceObject: {fileID: 3604523015195652238, guid: b3a987352414af64abd135d659bd0fcb, type: 3}
   m_PrefabInstance: {fileID: 660248525}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &660248527 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4530184456516458689, guid: b3a987352414af64abd135d659bd0fcb, type: 3}
+  m_PrefabInstance: {fileID: 660248525}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d362bf930569ffd40b6fb5eba7986e61, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterButton
 --- !u!1 &872436411
 GameObject:
   m_ObjectHideFlags: 0
@@ -907,7 +1008,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &872436412
 RectTransform:
   m_ObjectHideFlags: 0
@@ -922,10 +1023,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1230399931}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 460.3671}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 1760, y: -259.4582}
+  m_SizeDelta: {x: 320, y: 460.3671}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &872436413
 MonoBehaviour:
@@ -1087,6 +1188,17 @@ RectTransform:
   m_CorrespondingSourceObject: {fileID: 3604523015195652238, guid: b3a987352414af64abd135d659bd0fcb, type: 3}
   m_PrefabInstance: {fileID: 994742865}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &994742867 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4530184456516458689, guid: b3a987352414af64abd135d659bd0fcb, type: 3}
+  m_PrefabInstance: {fileID: 994742865}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d362bf930569ffd40b6fb5eba7986e61, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterButton
 --- !u!1 &1029142649
 GameObject:
   m_ObjectHideFlags: 0
@@ -1183,7 +1295,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1076128455
 RectTransform:
   m_ObjectHideFlags: 0
@@ -1198,10 +1310,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1230399931}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 460.3671}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 800, y: -259.4582}
+  m_SizeDelta: {x: 320, y: 460.3671}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1076128456
 MonoBehaviour:
@@ -1258,7 +1370,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1112055809
 RectTransform:
   m_ObjectHideFlags: 0
@@ -1273,10 +1385,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1230399931}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 460.3671}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 1440, y: -259.4582}
+  m_SizeDelta: {x: 320, y: 460.3671}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1112055810
 MonoBehaviour:
@@ -1779,6 +1891,17 @@ RectTransform:
   m_CorrespondingSourceObject: {fileID: 3604523015195652238, guid: b3a987352414af64abd135d659bd0fcb, type: 3}
   m_PrefabInstance: {fileID: 1511071171}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &1511071173 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4530184456516458689, guid: b3a987352414af64abd135d659bd0fcb, type: 3}
+  m_PrefabInstance: {fileID: 1511071171}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d362bf930569ffd40b6fb5eba7986e61, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterButton
 --- !u!1001 &1768386558
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1901,6 +2024,17 @@ RectTransform:
   m_CorrespondingSourceObject: {fileID: 3604523015195652238, guid: b3a987352414af64abd135d659bd0fcb, type: 3}
   m_PrefabInstance: {fileID: 1768386558}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &1768386560 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4530184456516458689, guid: b3a987352414af64abd135d659bd0fcb, type: 3}
+  m_PrefabInstance: {fileID: 1768386558}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d362bf930569ffd40b6fb5eba7986e61, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterButton
 --- !u!1 &1813842960
 GameObject:
   m_ObjectHideFlags: 0
@@ -2045,7 +2179,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1908968340
 RectTransform:
   m_ObjectHideFlags: 0
@@ -2060,10 +2194,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1230399931}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 460.3671}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 160, y: -259.4582}
+  m_SizeDelta: {x: 320, y: 460.3671}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1908968341
 MonoBehaviour:
@@ -2229,6 +2363,17 @@ RectTransform:
   m_CorrespondingSourceObject: {fileID: 3604523015195652238, guid: b3a987352414af64abd135d659bd0fcb, type: 3}
   m_PrefabInstance: {fileID: 1972375070}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &1972375072 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4530184456516458689, guid: b3a987352414af64abd135d659bd0fcb, type: 3}
+  m_PrefabInstance: {fileID: 1972375070}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d362bf930569ffd40b6fb5eba7986e61, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterButton
 --- !u!1 &1980202483
 GameObject:
   m_ObjectHideFlags: 0
@@ -2246,7 +2391,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1980202484
 RectTransform:
   m_ObjectHideFlags: 0
@@ -2261,10 +2406,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1230399931}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 460.3671}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 480, y: -259.4582}
+  m_SizeDelta: {x: 320, y: 460.3671}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1980202485
 MonoBehaviour:
@@ -2430,6 +2575,17 @@ RectTransform:
   m_CorrespondingSourceObject: {fileID: 3604523015195652238, guid: b3a987352414af64abd135d659bd0fcb, type: 3}
   m_PrefabInstance: {fileID: 2109671460}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &2109671462 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4530184456516458689, guid: b3a987352414af64abd135d659bd0fcb, type: 3}
+  m_PrefabInstance: {fileID: 2109671460}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d362bf930569ffd40b6fb5eba7986e61, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterButton
 --- !u!1001 &2141269393
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2556,6 +2712,17 @@ RectTransform:
   m_CorrespondingSourceObject: {fileID: 3604523015195652238, guid: b3a987352414af64abd135d659bd0fcb, type: 3}
   m_PrefabInstance: {fileID: 2141269393}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &2141269395 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4530184456516458689, guid: b3a987352414af64abd135d659bd0fcb, type: 3}
+  m_PrefabInstance: {fileID: 2141269393}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d362bf930569ffd40b6fb5eba7986e61, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterButton
 --- !u!1001 &4664987682335005321
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2653,6 +2820,17 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: b3a987352414af64abd135d659bd0fcb, type: 3}
+--- !u!114 &4664987682335005322 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4530184456516458689, guid: b3a987352414af64abd135d659bd0fcb, type: 3}
+  m_PrefabInstance: {fileID: 4664987682335005321}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d362bf930569ffd40b6fb5eba7986e61, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterButton
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -2661,3 +2839,4 @@ SceneRoots:
   - {fileID: 1813842962}
   - {fileID: 555272511}
   - {fileID: 1029142652}
+  - {fileID: 614882540}
