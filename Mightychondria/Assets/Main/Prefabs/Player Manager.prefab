@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 5113060441163096107}
   - component: {fileID: 3765273053394108995}
   - component: {fileID: 3384504066838748670}
+  - component: {fileID: 4766792736016593573}
   m_Layer: 0
   m_Name: UI Player Core
   m_TagString: Untagged
@@ -59,6 +60,22 @@ MonoBehaviour:
   m_EditorClassIdentifier: UIMovementModule::UIMovementModule
   keys:
   - Movement
+  playerID: 0
+--- !u!114 &4766792736016593573
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8149086204772336878}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47378da2f506c7347bce0035c3ba8229, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UIMovementModule::UISelectionModule
+  keys:
+  - Dash
+  playerID: 0
 --- !u!1 &8393755789295625163
 GameObject:
   m_ObjectHideFlags: 0
@@ -70,6 +87,7 @@ GameObject:
   - component: {fileID: 8425220091445271782}
   - component: {fileID: 4727404579657103592}
   - component: {fileID: 1105592777428128933}
+  - component: {fileID: 4389979031623226435}
   m_Layer: 0
   m_Name: Player Manager
   m_TagString: Untagged
@@ -137,3 +155,15 @@ MonoBehaviour:
   m_DefaultActionMap: Gameplay
   m_SplitScreenIndex: -1
   m_Camera: {fileID: 0}
+--- !u!114 &4389979031623226435
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8393755789295625163}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 75e340c5e07f192449e1a4a256dba690, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DontDestroyOnLoad

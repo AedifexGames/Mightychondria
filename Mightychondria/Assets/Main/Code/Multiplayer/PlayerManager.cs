@@ -23,17 +23,17 @@ public class PlayerManager : SingletonBehaviour<PlayerManager>
         Debug.Log($"Player {playerIndex} joined!");
 
         // Set spawn position
-        if (playerIndex < spawnPoints.Length)
-        {
-            playerInput.transform.position = spawnPoints[playerIndex].position;
-        }
+        //if (playerIndex < spawnPoints.Length)
+        //{
+        //    playerInput.transform.position = spawnPoints[playerIndex].position;
+        //}
 
         // Set player color or identifier
-        var renderer = playerInput.GetComponentInChildren<Renderer>();
-        if (renderer != null)
-        {
-            renderer.material.color = GetPlayerColor(playerIndex);
-        }
+        //var renderer = playerInput.GetComponentInChildren<Renderer>();
+        //if (renderer != null)
+        //{
+        //    renderer.material.color = GetPlayerColor(playerIndex);
+        //}
 
         onPlayerJoin?.Invoke(playerIndex);
         // Initialize player

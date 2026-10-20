@@ -45,12 +45,13 @@ public class CharacterSelectMenuManager : SingletonBehaviour<CharacterSelectMenu
         var obj = GameObject.Instantiate(characterSelectionIndicatorPrefab, startingSelectionIndicatorPosition.transform);
         characterSelectionIndicators.Add(obj);
         //obj.transform.localPosition += new Vector3(characterSelectionLayoutGroup.cellSize.x / 2f, characterSelectionLayoutGroup.cellSize.y / 2f, 0);
-        avatarDisplayGroups[numPlayers - 1].SetActive(true);
+        avatarDisplayGroups[playerNumber].SetActive(true);
     }
 
     bool MoveIndicatorToButton(GameObject indicator, CharacterButton button)
     {
         if (button.occupied) return false;
+        if (indicator.transform.parent.GetComponent<CharacterButton>().selected) return false;
         indicator.transform.parent = button.transform;
         indicator.transform.localPosition = Vector3.zero;
         //indicator.transform.localPosition += new Vector3(characterSelectionLayoutGroup.cellSize.x / 2f, characterSelectionLayoutGroup.cellSize.y / 2f, 0);
@@ -83,6 +84,29 @@ public class CharacterSelectMenuManager : SingletonBehaviour<CharacterSelectMenu
                 tentativeNum = currentNum + characterSelectionGridSize.x;
         }
         if (MoveIndicatorToButton(characterSelectionIndicators[playerNum], characterButtons[tentativeNum]))
+        {
             characterButtons[currentNum].occupied = false;
+            currentNum = tentativeNum;
+        }
+        var img = avatarDisplayGroups[playerNum].transform.GetChild(0).GetComponent<Image>();
+        img.sprite = characterButtons[currentNum].transform.GetChild(0).GetComponent<Image>().sprite;
+        img.SetNativeSize();
+    }
+
+    public void SelectIndicator(int playerNum)
+    {
+        characterSelectionIndicators[playerNum].transform.parent.GetComponent<CharacterButton>().selected = true;
+        characterSelectionIndicators[playerNum].GetComponent<Image>().color = Color.yellow;
+
+        if (AllIndicatorsAreSelected()) readyToPlayPromptGroup.SetActive(true);
+    }
+
+    public bool AllIndicatorsAreSelected()
+    {
+        for (int i = 0; i < characterSelectionIndicators.Count; i++)
+        {
+            if (!characterSelectionIndicators[i].transform.parent.GetComponent<CharacterButton>().selected) return false;
+        }
+        return true;
     }
 }

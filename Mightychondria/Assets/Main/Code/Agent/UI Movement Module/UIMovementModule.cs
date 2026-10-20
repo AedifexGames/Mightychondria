@@ -11,7 +11,8 @@ public class UIMovementModule : BaseModule
     {
         if (keys.Contains(input.ID) && input.State == InputState.ActiveInitial)
         {
-            CharacterSelectMenuManager.instance.MoveCharacterSelectionIndicator(playerID, input.Value);
+            if (CharacterSelectMenuManager.instance != null)
+                CharacterSelectMenuManager.instance.MoveCharacterSelectionIndicator(playerID, input.Value);
         }
     }
 
