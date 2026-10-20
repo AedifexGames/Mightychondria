@@ -111,6 +111,7 @@ namespace AI.Controller
         // Update is called once per frame
         void Update()
         {
+            if (debug) UnityEngine.Debug.Log($"[INFO] [C] frame counter = {frameCounter}");
             if (frameCounter % framesPerInference != 0 && buffer.Count() >= bufferFillLevel) {frameCounter++; return;} else {frameCounter = 0;}
             if (diagnosisCounter % inferencePerDiagnosis != 0) {diagnosisCounter++;} else {diagnosisCounter = 0;}
             if (debug) UnityEngine.Debug.Log($"Buffer fill level: {buffer.Count()}");
@@ -136,20 +137,24 @@ namespace AI.Controller
                 Vector3 line = input.movement;
                 UnityEngine.Debug.DrawRay(transform.position, transform.position + line, Color.green, 0f);
                 ControllerDelta delta = Mediator.GetInputDelta(ref lastControllerInput, ref input);
-                if (debug) UnityEngine.Debug.Log($"Controller input: {input}, Controller delta: {delta}");
-                if (debug) UnityEngine.Debug.Log($"Input provider: {inputProvider}");
-                if (debug) UnityEngine.Debug.Log($"Input receiver: {inputReceiver}");
+                // if (debug) UnityEngine.Debug.Log($"Controller input: {input}, Controller delta: {delta}");
+                // if (debug) UnityEngine.Debug.Log($"Input provider: {inputProvider}");
+                // if (debug) UnityEngine.Debug.Log($"Input receiver: {inputReceiver}");
                 inputReceiver.InputControls(ref input, ref delta);
 
                 lastControllerInput = input;
 
                 // Get next state
+                if (debug) UnityEngine.Debug.Log($"[INFO] [C] Getting state");
                 State nextState = ObservationManager.GetState(stateParameters);
+                if (debug) UnityEngine.Debug.Log($"[INFO] translating state");
                 List<float> nextTranslatedState = ObservationManager.TranslateState(nextState);
 
                 // Save to Buffer
+                if (debug) UnityEngine.Debug.Log($"[INFO] [C] frame counter = {frameCounter} Calc reward");
                 (float reward, RewardBuffer newRewardBuffer, bool deathFlag) = ObservationManager.CalculateReward(rewardBuffer, stateParameters);
                 rewardBuffer = newRewardBuffer;
+                if (debug) UnityEngine.Debug.Log($"[INFO] [C] Make and save sample");
                 Sample sample = new Sample
                 {
                     translatedState_t = translatedState,
@@ -179,21 +184,25 @@ namespace AI.Controller
 
                 // Cleanup for next iteration
                 translatedState = nextTranslatedState;
-
+                if (debug) UnityEngine.Debug.Log($"[INFO] [C] iterate");
                 stepCount++;
             } 
             else {
                 stepCount = 0; // Reset step count if the limit is reached
 
+                if (debug) UnityEngine.Debug.Log($"[INFO] [C] Start training? if training: {training} and buffer full: {bufferFillLevel}");
                 if (training && buffer.Count() >= bufferFillLevel)
                 {
+                    if (debug) UnityEngine.Debug.Log($"[INFO] [C] For each step");
                     for (int i = 0; i < numSteps; i++) // ?
                     {
+                        if (debug) UnityEngine.Debug.Log("[INFO] [C] Getting minibatch");
                         miniBatch = GetMiniBatch();
                         int numBatches = Mathf.Min(miniBatch.Count, batchSize);
 
                         if (diagnosisCounter == 0)
                         {
+                            if (debug) UnityEngine.Debug.Log("[INFO] [C] Getting reward diagnostics");
                             float avgReward = Diagnostics.GetAvgReward(ref miniBatch);
                             float rewardVariance = Diagnostics.GetRewardVariance(ref miniBatch, avgReward);
                             float rewardProportion = Diagnostics.GetRewardProportion(ref miniBatch);
@@ -205,9 +214,11 @@ namespace AI.Controller
 
                         float criticLoss = 0;
                         float criticLossGrad = 0;
+                        if (debug) UnityEngine.Debug.Log("[INFO] [C] Zeroing out weights");
                         Initialization.ZeroOutWeightAndBiasGrads(ref QFunction);
                         foreach (Sample sample in miniBatch)
                         {
+                            if (debug) UnityEngine.Debug.Log("[INFO] [C] Critic processing sample for training");
                             targetPolicy.ForwardPass(sample.translatedState_t_plus_1);
                             List<float> QFunctionInput = MSC.CombineLists(sample.translatedState_t_plus_1, targetPolicy.Output());
                             if (debug) UnityEngine.Debug.Log($"[INFO] Forward pass of target Q-function with state {string.Join(", ", sample.translatedState_t_plus_1)} and action {string.Join(", ", targetPolicy.Output())} \nGiven {string.Join(", ", QFunctionInput)}");
@@ -218,11 +229,13 @@ namespace AI.Controller
                             float estimate = QFunction.Output()[0];
                             criticLoss += Mathf.Pow(target - estimate, 2);
                             criticLossGrad = AI.Calculation.Gradient.CalcMSEGrad(estimate, target);
+                            if (debug) UnityEngine.Debug.Log("[INFO] [C] backpass on sample");
                             QFunction.BackPass(null, criticLossGrad, numBatches);
-                        if (debug) UnityEngine.Debug.Log($"[INFO] Q Function backpass on gradients {string.Join(", ", criticLossGrad)}");
+                            if (debug) UnityEngine.Debug.Log($"[INFO] Q Function backpass on gradients {string.Join(", ", criticLossGrad)}");
                         }
                         if (diagnosisCounter == 0) { metricsLog.Add("[DDPG] Critic Loss (minibatch avg)", criticLoss); }
 
+                        if (debug) UnityEngine.Debug.Log("[INFO] [C] Performing update");
                         QFunction.UpdatePass();
                         if (diagnosisCounter == 0) 
                         {
@@ -233,9 +246,12 @@ namespace AI.Controller
                         float actorLoss = 0f;
                         List<float> actorLossGrads = new();
                         for (int j = 0; j < policy.layerSizes[policy.layerSizes.Count - 1]; j++) {actorLossGrads.Add(0f);}
+                        if (debug) UnityEngine.Debug.Log("[INFO] [C] Zeroing out weights");
                         Initialization.ZeroOutWeightAndBiasGrads(ref policy);
                         foreach (Sample sample in miniBatch)
                         {
+                            if (debug) UnityEngine.Debug.Log("[INFO] [C] Critic processing sample for training");
+
                             policy.ForwardPass(sample.translatedState_t);
                             QFunction.ForwardPass(MSC.CombineLists(sample.translatedState_t, policy.Output()));
                             QFunction.NarrowBackPass(null, 1f);

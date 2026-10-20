@@ -19,16 +19,16 @@ MonoBehaviour:
   HyperParameters:
   - SubModelName: actor
     LearningRate: 0.001
-    BatchSize: 64
+    BatchSize: 128
     Epochs: 20000
     LossType: given
     Optimizer: sgd
-    ReplayBufferSize: 256
+    ReplayBufferSize: 10000
     NumStepsPerIteration: 1
     optimizerArgs:
-      tau: 0.1
+      tau: 0.2
       alpha: 0.2
-      gamma: 0.99
+      gamma: 0.98
       epsilon: 0.002
       beta: 0
       delta: 0
@@ -37,16 +37,16 @@ MonoBehaviour:
       lambda: 0
   - SubModelName: critic
     LearningRate: 0.001
-    BatchSize: 64
+    BatchSize: 128
     Epochs: 20000
     LossType: given
     Optimizer: sgd
-    ReplayBufferSize: 1000
+    ReplayBufferSize: 10000
     NumStepsPerIteration: 1
     optimizerArgs:
-      tau: 0.1
+      tau: 0.2
       alpha: 0.2
-      gamma: 0.99
+      gamma: 0.98
       epsilon: 0.002
       beta: 0
       delta: 0

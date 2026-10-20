@@ -1125,7 +1125,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1a4e44d0de6d40a4d99fd6246f433d4d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: AI::AI.Controller.DDPG
-  debug: 0
+  debug: 1
   framesPerInference: 1
   diagnosisMode: 1
   inferencePerDiagnosis: 50
