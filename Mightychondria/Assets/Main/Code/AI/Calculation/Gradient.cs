@@ -68,7 +68,7 @@ namespace AI.Calculation
         {
             [ReadOnly] public NativeSlice<float> dNextPreActivations; // derivative of the next layer
             [ReadOnly] public NativeSlice<float> prevActivationsT; // activations from the previous layer
-            [WriteOnly] public NativeSlice<float> dWeights; // output array for weight gradients
+            public NativeSlice<float> dWeights; // output array for weight gradients
             public int colsW;
             public int minibatchSize;
             public void Execute(int i)
@@ -103,7 +103,7 @@ namespace AI.Calculation
         public struct LayerAddBiasesGradJob : IJobParallelFor
         {
             [ReadOnly] public NativeSlice<float> dPreActivations; // derivative of the layer pre-activations
-            [WriteOnly] public NativeSlice<float> dBias; // output array for bias gradients
+            public NativeSlice<float> dBias; // output array for bias gradients
             public int minibatchSize;
             public void Execute(int i)
             {
