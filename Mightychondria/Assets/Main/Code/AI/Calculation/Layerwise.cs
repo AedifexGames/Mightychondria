@@ -270,20 +270,6 @@ namespace AI.Calculation
             handle.Complete();
         }
 
-        public static void CalcAddLayerBiasGrads(ref SubModel model, int layerIndex, int minibatchSize = 1)
-        {
-            Gradient.LayerAddBiasesGradJob gradJob = new()
-            {
-                dPreActivations = new NativeSlice<float>(model.preActivationGrads, model.layerStartIndices[layerIndex], model.layerSizes[layerIndex]), // Nx1
-                dBias = new NativeSlice<float>(model.biasGrads, model.layerStartIndices[layerIndex], model.layerSizes[layerIndex]),
-                minibatchSize = minibatchSize
-            };
-
-            int numOutputItems = model.layerSizes[layerIndex];
-            JobHandle handle = gradJob.Schedule(numOutputItems, CalcBatchCount(numOutputItems));
-            handle.Complete();
-        }
-
         public static void CalcLayerWeightGrads(ref SubModel model, int layerIndex)
         {
             Gradient.LayerWeightsGradJob gradJob = new()
@@ -298,38 +284,22 @@ namespace AI.Calculation
             JobHandle handle = gradJob.Schedule(numOutputItems, CalcBatchCount(numOutputItems));
             handle.Complete();
 
-            // List<float> weightValues = new();
-            // for (int i = model.weightStartIndices[layerIndex]; i < model.weightStartIndices[layerIndex] + model.weightSizes[layerIndex]; i++)
-            // {
-            //     weightValues.Add(model.weights[i]);
-            // }
-            // List<float> preActivationGrads = new();
-            // for (int i = model.layerStartIndices[layerIndex + 1]; i < model.layerStartIndices[layerIndex + 1] + model.layerSizes[layerIndex + 1]; i++)
-            // {
-            //     preActivationGrads.Add(model.preActivationGrads[i]);
-            // }
-            // List<float> activationGrads = new();
-            // for (int i = model.layerStartIndices[layerIndex]; i < model.layerStartIndices[layerIndex] + model.layerSizes[layerIndex]; i++)
-            // {
-            //     activationGrads.Add(model.activationGrads[i]);
-            // }
-            // UnityEngine.Debug.Log($"[INFO] [B] Calculating layer weight grads for layer {layerIndex}. \nArray sizes: {model.layerSizes[layerIndex]}, {model.layerSizes[layerIndex + 1]}, {model.weightSizes[layerIndex]}, \nWeight Values: {string.Join(", ", weightValues)}, \nPreActivationGrads: {string.Join(", ", preActivationGrads)}, \nActivationGrads: {string.Join(", ", activationGrads)}");
-        }
-
-        public static void CalcAddLayerWeightGrads(ref SubModel model, int layerIndex, int minibatchSize = 1)
-        {
-            Gradient.LayerAddWeightsGradJob gradJob = new()
+            List<float> weightValues = new();
+            for (int i = model.weightStartIndices[layerIndex]; i < model.weightStartIndices[layerIndex] + model.weightSizes[layerIndex]; i++)
             {
-                dNextPreActivations = new NativeSlice<float>(model.preActivationGrads, model.layerStartIndices[layerIndex + 1], model.layerSizes[layerIndex + 1]),
-                prevActivationsT = new NativeSlice<float>(model.activations, model.layerStartIndices[layerIndex], model.layerSizes[layerIndex]),
-                dWeights = new NativeSlice<float>(model.weightGrads, model.weightStartIndices[layerIndex], model.weightSizes[layerIndex]), 
-                colsW = model.layerSizes[layerIndex],
-                minibatchSize = minibatchSize
-            };
-
-            int numOutputItems = model.weightSizes[layerIndex];
-            JobHandle handle = gradJob.Schedule(numOutputItems, CalcBatchCount(numOutputItems));
-            handle.Complete();
+                weightValues.Add(model.weights[i]);
+            }
+            List<float> preActivationGrads = new();
+            for (int i = model.layerStartIndices[layerIndex + 1]; i < model.layerStartIndices[layerIndex + 1] + model.layerSizes[layerIndex + 1]; i++)
+            {
+                preActivationGrads.Add(model.preActivationGrads[i]);
+            }
+            List<float> activationGrads = new();
+            for (int i = model.layerStartIndices[layerIndex]; i < model.layerStartIndices[layerIndex] + model.layerSizes[layerIndex]; i++)
+            {
+                activationGrads.Add(model.activationGrads[i]);
+            }
+            UnityEngine.Debug.Log($"[INFO] [B] Calculating layer weight grads for layer {layerIndex}. \nArray sizes: {model.layerSizes[layerIndex]}, {model.layerSizes[layerIndex + 1]}, {model.weightSizes[layerIndex]}, \nWeight Values: {string.Join(", ", weightValues)}, \nPreActivationGrads: {string.Join(", ", preActivationGrads)}, \nActivationGrads: {string.Join(", ", activationGrads)}");
         }
 
         public static void CalcMSELoss(ref SubModel model, NativeSlice<float> targets)
@@ -401,7 +371,7 @@ namespace AI.Calculation
 
         public static void SGDWeightsUpdate(ref SubModel model, int layerIndex, bool debug=false)
         {
-            UnityEngine.Debug.Log($"[INFO] [C] ({model.name}) SGD weights update for layer {layerIndex} started. \nWeight start & size: {model.weightStartIndices[layerIndex]}, {model.weightSizes[layerIndex]}, \nBias start & size: {model.layerStartIndices[layerIndex]}, {model.layerSizes[layerIndex]}");
+            UnityEngine.Debug.Log($"[INFO] [B] SGD weights update of model type {model.name} for layer {layerIndex} started. \nWeight start & size: {model.weightStartIndices[layerIndex]}, {model.weightSizes[layerIndex]}, \nBias start & size: {model.layerStartIndices[layerIndex]}, {model.layerSizes[layerIndex]}");
             if (model.optimizerArgs.lambda == 0) {Debug.LogWarning("[WARNING] Missing gradmax argument for SGD update. Disabling clamping.");}
             Optimizers.SGDUpdateJob updateJob = new()
             {

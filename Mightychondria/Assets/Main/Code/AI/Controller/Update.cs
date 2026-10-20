@@ -18,7 +18,6 @@ namespace AI.Controller
             switch (optimizer.ToLower())
             {
                 case "sgd":
-                    UnityEngine.Debug.Log($"[INFO] [C] ({this.name}) Using SGD");
                     OptimizeWeights = Common.SGDWeightsUpdate;
                     OptimizeBiases = Common.SGDBiasUpdate;
                     break;
@@ -34,7 +33,6 @@ namespace AI.Controller
             {
                 switch (layerTypes[layerIndex].ToLower()) {
                     case "linear":
-                        UnityEngine.Debug.Log($"[INFO] [C] ({this.name}) Using SGD on layer {layerIndex} and layer {layerIndex + 1}");
                         OptimizeWeights(ref this, layerIndex);
                         OptimizeBiases(ref this, layerIndex + 1);
                         break;

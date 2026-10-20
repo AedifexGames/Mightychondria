@@ -22,45 +22,21 @@ namespace AI.Calculation
             // TODO: Implementation for Xavier initialization
         }
 
-        public static void GaussianInitialization(ref SubModel model, float std = 1f)
+        public static void GaussianInitialization(ref SubModel model, float stdDev = 1f)
         {
             for (int i = 0; i < model.weights.Length; i++)
             {
-                model.weights[i] = MSC.RandomGaussian(0f, std);
+                model.weights[i] = MSC.RandomGaussian(0f, stdDev);
             }
             for (int i = 0; i < model.biases.Length; i++)
             {
-                model.biases[i] = MSC.RandomGaussian(0f, std);
+                model.biases[i] = MSC.RandomGaussian(0f, stdDev);
             }
         }
 
-        public static void HeInitialization(ref SubModel model, float biasesConstant = 0.01f) // ref SubModel mlp)
+        public static void HeInitialization() // ref SubModel mlp)
         {
-            for (int layerIndex = 0; layerIndex < model.weightStartIndices.Count; layerIndex++)
-            {
-                float variance = 2 / model.layerSizes[layerIndex];
-                float std = Mathf.Sqrt(variance);
-                for (int i = 0; i < model.weightSizes[layerIndex]; i++)
-                {
-                    model.weights[model.weightStartIndices[layerIndex] + i] = MSC.RandomGaussian(0f, std);
-                }
-            }
-            for (int b = 0; b < model.biases.Count(); b++)
-            {
-                model.biases[b] = biasesConstant;
-            }
-        }
-
-        public static void ZeroOutWeightAndBiasGrads(ref SubModel model)
-        {
-            for (int i = 0; i < model.weights.Length; i++)
-            {
-                model.weightGrads[i] = 0f;
-            }
-            for (int i = 0; i < model.biases.Length; i++)
-            {
-                model.biasGrads[i] = 0f;
-            }
+            // TODO: Implementation for He initialization
         }
 
         public static void CopyWeightsAndBiases(ref SubModel target, ref SubModel source)

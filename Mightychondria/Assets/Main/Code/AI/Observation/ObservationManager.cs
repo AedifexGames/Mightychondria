@@ -68,8 +68,6 @@ namespace AI.Observation
                 // Add other EnvironmentEdge properties as needed
             }
 
-            // UnityEngine.Debug.Log($"[INFO] Translated State: {string.Join(", ", translatedState)}");
-
             return translatedState;
         }
 

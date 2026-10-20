@@ -23,11 +23,11 @@ namespace AI.Observation
             public List<ExoEntity> nearestEntities;
         }
 
-        public static ExoObservations GetExoObservations(Rigidbody player, int radius = 10)
+        public static ExoObservations GetExoObservations(Rigidbody player)
         {
             ExoObservations observations = new ExoObservations
             {
-                nearestEntities = new List<ExoEntity>(new ExoEntity[] { new ExoEntity { position = GetDistanceToClosestCoin(player, radius) } }), // Placeholder, replace with actual nearest entities calculation
+                nearestEntities = new List<ExoEntity>(new ExoEntity[] { new ExoEntity { position = GetDistanceToClosestCoin(player) } }), // Placeholder, replace with actual nearest entities calculation
             };
 
             return observations;
@@ -44,34 +44,27 @@ namespace AI.Observation
         //     return new List<ExoEntity>();
         // }
 
-        private static Vector3 GetDistanceToClosestCoin(Rigidbody player, int radius = 10)
+        private static Vector3 GetDistanceToClosestCoin(Rigidbody player)
         {
             // TODO: Add nearest N tracking
             Vector3 minDist = Vector3.zero;
             float minDistanceSqr = float.MaxValue;
             foreach (BigCoin coin in BigCoin.Instance)
             {
-                if (coin.gameObject.activeInHierarchy)
+                Vector3 dist = coin.transform.position - player.position;
+                float distSqr = dist.sqrMagnitude;
+                if (distSqr < minDistanceSqr)
                 {
-                    Vector3 dist = coin.transform.position - player.position;                
-                    float distSqr = dist.sqrMagnitude;
-                    if (distSqr < minDistanceSqr)
-                    {
-                        minDistanceSqr = distSqr;
-                        minDist = dist;
-                    }
+                    minDistanceSqr = distSqr;
+                    minDist = dist;
                 }
             }
-            UnityEngine.Debug.DrawLine(player.position, player.position + minDist, Color.orange, 0f);
-            float normX = (minDist.x > radius) ? 1f : minDist.x / radius;
-            float normY = (minDist.y > radius) ? 1f : minDist.y / radius;
-            float normZ = (minDist.x > radius) ? 1f : minDist.z / radius;
-            return new Vector3(normX, normY, normZ);
+            return minDist;
         }
 
         public static int GetNumCoins()
         {
-            return BigCoin.GetLiveCount();
+            return BigCoin.Instance.Count;
         }
 
         // TODO: Use BigX to track additional entities in the environment

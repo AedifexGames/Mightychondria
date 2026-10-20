@@ -40,7 +40,7 @@ namespace AI.Observation
 
         static Vector3 GetVelocity(Rigidbody player)
         {
-            return Vector3.zero; // TODO: Fix this // player.linearVelocity; // Placeholder, replace with actual velocity calculation
+            return player.linearVelocity; // Placeholder, replace with actual velocity calculation
         }
 
         // Vector3 GetPathingHeuristic()

@@ -13,7 +13,6 @@ namespace AI.Controller
             bool debug = false
             )
         {
-            // UnityEngine.Debug.Log($"Giving inputs {string.Join(", ", inputs)}");
             Input(inputs);
             if (debug) UnityEngine.Debug.Log($"Forward pass of model type {this.name} started with {inputs.Count} inputs.");
 

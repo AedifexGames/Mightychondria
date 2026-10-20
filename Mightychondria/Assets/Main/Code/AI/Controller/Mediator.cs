@@ -30,20 +30,19 @@ namespace AI.Controller
             switch (modelName)
             {
                 case "actor":
-                    ControllerInput controllerInput = new()
+                    return new ControllerInput
                     {
                         movement = new Vector2(
                                 modelOutput[0], 
                                 modelOutput[1]
                             ).normalized // direction
                             * ((modelOutput[2] > 0f) 
-                                ? Mathf.Abs(modelOutput[2]) * 10 // magnitude times scalar
+                                ? Mathf.Abs(modelOutput[2]) // magnitude
                                 : 0f // negative means stop
                             ),
-                        buttonA = false // modelOutput[3] > 0f, // positive means pressed, negative means not pressed
+                        buttonA = modelOutput[3] > 0f, // positive means pressed, negative means not pressed
                         // buttonB = modelOutput[4] > 0f // positive means pressed, negative means not pressed
                     };
-                    return controllerInput;
                 default:
                     Debug.LogError("[ERROR] Unknown model name: " + modelName);
                     return new ControllerInput(); // Return a default value to satisfy the method's return type

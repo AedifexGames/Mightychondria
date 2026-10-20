@@ -7,7 +7,7 @@ namespace AI.Controller
 {
     public partial struct SubModel
     {
-        public void BackPass(List<float> targets, object lossGrad = null, int minibatchSize = 1, bool debug = false)
+        public void BackPass(List<float> targets, object lossGrad = null, bool debug = false)
         {
             if (debug) UnityEngine.Debug.Log($"[INFO] Back pass of model type {this.name} started.");
 
