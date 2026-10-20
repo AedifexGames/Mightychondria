@@ -63,6 +63,23 @@ namespace AI.Calculation
             }
         }
 
+        [BurstCompile(FloatMode = FloatMode.Fast, FloatPrecision = FloatPrecision.Low)]
+        public struct LayerAddWeightsGradJob : IJobParallelFor
+        {
+            [ReadOnly] public NativeSlice<float> dNextPreActivations; // derivative of the next layer
+            [ReadOnly] public NativeSlice<float> prevActivationsT; // activations from the previous layer
+            [WriteOnly] public NativeSlice<float> dWeights; // output array for weight gradients
+            public int colsW;
+            public int minibatchSize;
+            public void Execute(int i)
+            {
+                // index = row * colsW + col
+                int row = i / colsW;
+                int col = i % colsW;
+                dWeights[i] += (dNextPreActivations[row] * prevActivationsT[col]) / minibatchSize;
+            }
+        }
+
 
         /// <summary>
         /// Bias gradient
@@ -79,6 +96,18 @@ namespace AI.Calculation
             public void Execute(int i)
             {
                 dBias[i] = dPreActivations[i];
+            }
+        }
+
+        [BurstCompile(FloatMode = FloatMode.Fast, FloatPrecision = FloatPrecision.Low)]
+        public struct LayerAddBiasesGradJob : IJobParallelFor
+        {
+            [ReadOnly] public NativeSlice<float> dPreActivations; // derivative of the layer pre-activations
+            [WriteOnly] public NativeSlice<float> dBias; // output array for bias gradients
+            public int minibatchSize;
+            public void Execute(int i)
+            {
+                dBias[i] += dPreActivations[i] / minibatchSize;
             }
         }
 

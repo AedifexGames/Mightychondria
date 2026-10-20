@@ -5,33 +5,33 @@ namespace AI.Observation.Entity_Tracking
 {
     public class MultitonBehavior<T> : MonoBehaviour where T : MultitonBehavior<T>
     {
-        private static List<T> instance = new List<T>();
+        protected static List<T> instances = new List<T>();
 
         public static List<T> Instance
         {
             get
             {
-                if (instance == null)
+                if (instances == null)
                 {
-                    instance = new List<T>();
+                    instances = new List<T>();
                 }
-                return instance;
+                return instances;
             }
         }
 
         private void Awake()
         {
-            if (!instance.Contains((T)this))
+            if (!instances.Contains((T)this))
             {
-                instance.Add((T)this);
+                instances.Add((T)this);
             }
         }
 
         private void OnDestroy()
         {
-            if (instance.Contains((T)this))
+            if (instances.Contains((T)this))
             {
-                instance.Remove((T)this);
+                instances.Remove((T)this);
             }
         }
     }

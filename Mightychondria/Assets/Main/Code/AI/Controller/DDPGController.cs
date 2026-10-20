@@ -64,19 +64,19 @@ namespace AI.Controller
 
             targetPolicy = new SubModel(modelSpec, "actor");
             if (debug) UnityEngine.Debug.Log($"Initializing target policy: \nLayer Types: {string.Join(", ", targetPolicy.layerTypes)}, \n Nodes: {string.Join(", ", targetPolicy.layerSizes)}, \n Weights: {string.Join(", ", targetPolicy.weightSizes)}");
-            Initialization.GaussianInitialization(ref targetPolicy, 0.05f);
+            Initialization.HeInitialization(ref targetPolicy);
 
             policy = new SubModel(modelSpec, "actor");
             if (debug) UnityEngine.Debug.Log($"Initializing policy: \nLayer Types: {string.Join(", ", policy.layerTypes)}, \n Nodes: {string.Join(", ", policy.layerSizes)}, \n Weights: {string.Join(", ", policy.weightSizes)}");
-            Initialization.GaussianInitialization(ref policy, 0.05f);
+            Initialization.HeInitialization(ref policy);
 
             targetQFunction = new SubModel(modelSpec, "critic");
             if (debug) UnityEngine.Debug.Log($"Initializing target Q Function: \nLayer Types: {string.Join(", ", targetQFunction.layerTypes)}, \n Nodes: {string.Join(", ", targetQFunction.layerSizes)}, \n Weights: {string.Join(", ", targetQFunction.weightSizes)}");
-            Initialization.GaussianInitialization(ref targetQFunction, 0.05f);
+            Initialization.HeInitialization(ref targetQFunction);
 
             QFunction = new SubModel(modelSpec, "critic");
             if (debug) UnityEngine.Debug.Log($"Initializing Q Function: \nLayer Types: {string.Join(", ", QFunction.layerTypes)}, \n Nodes: {string.Join(", ", QFunction.layerSizes)}, \n Weights: {string.Join(", ", QFunction.weightSizes)}");
-            Initialization.GaussianInitialization(ref QFunction, 0.05f);
+            Initialization.HeInitialization(ref QFunction);
 
             // Get important components
             levelResetter = transform.parent.GetComponent<LevelResetter>();
@@ -133,6 +133,8 @@ namespace AI.Controller
                 // Connect to Input Provider
                 // ? Do I need to use ref here?
                 ControllerInput input = Mediator.GetControllerInput(modelOutput, policy.name);
+                Vector3 line = input.movement;
+                UnityEngine.Debug.DrawRay(transform.position, transform.position + line, Color.green, 0f);
                 ControllerDelta delta = Mediator.GetInputDelta(ref lastControllerInput, ref input);
                 if (debug) UnityEngine.Debug.Log($"Controller input: {input}, Controller delta: {delta}");
                 if (debug) UnityEngine.Debug.Log($"Input provider: {inputProvider}");
@@ -188,6 +190,7 @@ namespace AI.Controller
                     for (int i = 0; i < numSteps; i++) // ?
                     {
                         miniBatch = GetMiniBatch();
+                        int numBatches = Mathf.Min(miniBatch.Count, batchSize);
 
                         if (diagnosisCounter == 0)
                         {
@@ -200,8 +203,9 @@ namespace AI.Controller
                             metricsLog.Add("proportion", rewardProportion, "[DDPG] Minibatch Reward");
                         }
 
-                        float criticLossSum = 0;
-                        float criticLossGradSum = 0;
+                        float criticLoss = 0;
+                        float criticLossGrad = 0;
+                        Initialization.ZeroOutWeightAndBiasGrads(ref QFunction);
                         foreach (Sample sample in miniBatch)
                         {
                             targetPolicy.ForwardPass(sample.translatedState_t_plus_1);
@@ -212,16 +216,13 @@ namespace AI.Controller
                             if (debug)  UnityEngine.Debug.Log($"[INFO] Target Q value: {target} for sample with reward {sample.reward} and done {sample.done}");
                             QFunction.ForwardPass(MSC.CombineLists(sample.translatedState_t, sample.action_t));
                             float estimate = QFunction.Output()[0];
-                            criticLossSum += Mathf.Pow(target - estimate, 2);
-                            criticLossGradSum += AI.Calculation.Gradient.CalcMSEGrad(estimate, target);
-                        }
-                        int N = Mathf.Min(miniBatch.Count, batchSize);
-                        float criticLoss = criticLossSum / N; // For graphing
-                        if (diagnosisCounter == 0) { metricsLog.Add("[DDPG] Critic Loss (minibatch avg)", criticLoss); }
-                        float criticLossGrad = criticLossGradSum / N;
-
-                        QFunction.BackPass(null, criticLossGrad);
+                            criticLoss += Mathf.Pow(target - estimate, 2);
+                            criticLossGrad = AI.Calculation.Gradient.CalcMSEGrad(estimate, target);
+                            QFunction.BackPass(null, criticLossGrad, numBatches);
                         if (debug) UnityEngine.Debug.Log($"[INFO] Q Function backpass on gradients {string.Join(", ", criticLossGrad)}");
+                        }
+                        if (diagnosisCounter == 0) { metricsLog.Add("[DDPG] Critic Loss (minibatch avg)", criticLoss); }
+
                         QFunction.UpdatePass();
                         if (diagnosisCounter == 0) 
                         {
@@ -229,27 +230,41 @@ namespace AI.Controller
                             RecordLayerGradActivity(ref QFunction, "Q function Grad", "DDPG", metricsLog);
                         }
 
-                        float actorLossSum = 0;
+                        float actorLoss = 0f;
                         List<float> actorLossGrads = new();
                         for (int j = 0; j < policy.layerSizes[policy.layerSizes.Count - 1]; j++) {actorLossGrads.Add(0f);}
+                        Initialization.ZeroOutWeightAndBiasGrads(ref policy);
                         foreach (Sample sample in miniBatch)
                         {
                             policy.ForwardPass(sample.translatedState_t);
                             QFunction.ForwardPass(MSC.CombineLists(sample.translatedState_t, policy.Output()));
-                            QFunction.NarrowBackPass(null, QFunction.Output()[0]);
+                            QFunction.NarrowBackPass(null, 1f);
                             if (debug) UnityEngine.Debug.Log($"[INFO] [A] Forward pass of Q function with state {string.Join(", ", sample.translatedState_t)} and action {string.Join(", ", policy.Output())} \nGiven {string.Join(", ", MSC.CombineLists(sample.translatedState_t, policy.Output()))}");
                             List<float> inputGrads = QFunction.GetInputGrads();
                             if (debug) UnityEngine.Debug.Log($"[INFO] [A] Back pass of Q function with {QFunction.Output()[0]} gives gradients {string.Join(", ", inputGrads)}");
-                            List<float> actionGrads = new List<float>(); for (int j = 0; j < sample.action_t.Length; j++) {actionGrads.Add(inputGrads[inputGrads.Count - 1 - sample.action_t.Length + j]);}
-                            actorLossSum += QFunction.Output()[0];
-                            for (int j = 0; j < actionGrads.Count; j++) {actorLossGrads[j] += actionGrads[j];}
+                            List<float> actionGrads = new List<float>(); for (int j = 0; j < sample.action_t.Length; j++) {actionGrads.Add(inputGrads[inputGrads.Count - sample.action_t.Length + j]);}
+                            actorLoss += QFunction.Output()[0] / numBatches;
+                            for (int j = 0; j < actionGrads.Count; j++) {actorLossGrads[j] += actionGrads[j] / -numBatches;}
+                            policy.BackPass(null, actionGrads);
+                            if (debug) UnityEngine.Debug.Log($"[INFO] [A] Policy backpass on gradients {string.Join(", ", actorLossGrads)}");
                         }
-                        for (int j = 0; j < actorLossGrads.Count; j++) {actorLossGrads[j] /= -N;}
-                        float actorLoss = actorLossSum / N; // For graphing
-                        if (diagnosisCounter == 0) { metricsLog.Add("[DDPG] Actor Loss (minibatch avg)", actorLoss); }
+                        if (diagnosisCounter == 0) 
+                        { 
+                            float actorLossMin = float.PositiveInfinity;
+                            float actorLossMax = float.NegativeInfinity;
+                            float actorLossMean = 0f;
+                            for (int j = 0; j < actorLossGrads.Count; j++) 
+                            {
+                                if (actorLossGrads[j] < actorLossMin) actorLossMin = actorLossGrads[j];
+                                if (actorLossGrads[j] > actorLossMax) actorLossMax = actorLossGrads[j];
+                                actorLossMean += actorLossGrads[j] / actorLossGrads.Count;
+                            }
+                            metricsLog.Add("[DDPG] Actor Loss (minibatch avg Q estimate)", actorLoss);     
+                            metricsLog.Add("min", actorLossMin, "[DDPG] Actor Loss Grads (minibatch avg)"); 
+                            metricsLog.Add("max", actorLossMax, "[DDPG] Actor Loss Grads (minibatch avg)"); 
+                            metricsLog.Add("mean", actorLossMean, "[DDPG] Actor Loss Grads (minibatch avg)"); 
+                        }
 
-                        policy.BackPass(null, actorLossGrads);
-                        if (debug) UnityEngine.Debug.Log($"[INFO] [A] Policy backpass on gradients {string.Join(", ", actorLossGrads)}");
                         policy.UpdatePass();
                         if (diagnosisCounter == 0) 
                         {

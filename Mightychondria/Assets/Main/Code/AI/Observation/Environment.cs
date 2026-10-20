@@ -1,6 +1,7 @@
 using UnityEngine;
 using System.Collections.Generic;
 using System.Linq;
+using UnityEditor;
 
 namespace AI.Observation
 {
@@ -51,6 +52,7 @@ namespace AI.Observation
                 EnvironmentEdge edge = new EnvironmentEdge();
                 if (Physics.Raycast(center, direction, out RaycastHit hit, radius))
                 { edge.distance = hit.distance > 0 ? hit.distance / radius : 1f; // UnityEngine.Debug.Log($"Hit detected at distance: {hit.distance}");
+                  UnityEngine.Debug.DrawLine(center, direction * (hit.distance > 0 ? hit.distance : radius), Color.red, 0f);
                 } else { edge.distance = 1f; } // UnityEngine.Debug.Log("No hit detected."); }
                 edges.Add(edge);
             }
