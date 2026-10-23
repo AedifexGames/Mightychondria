@@ -41,19 +41,20 @@ namespace AI.Observation
             List<EnvironmentEdge> edges = new List<EnvironmentEdge>();
             for (int i = 0; i < edgeCount; i++)
             {
-                float angle = i * angleStep;
+                float angle = i * angleStep * Mathf.Deg2Rad;
                 // UnityEngine.Debug.Log($"Calculating edge {i} at angle {angle}");
-                Vector3 direction = center + new Vector3(
-                    radius * Mathf.Cos(angle * Mathf.Deg2Rad),
-                    0f,
-                    radius * Mathf.Sin(angle * Mathf.Deg2Rad)
-                );
+                Vector3 direction = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
 
                 EnvironmentEdge edge = new EnvironmentEdge();
                 if (Physics.Raycast(center, direction, out RaycastHit hit, radius))
-                { edge.distance = hit.distance > 0 ? hit.distance / radius : 1f; // UnityEngine.Debug.Log($"Hit detected at distance: {hit.distance}");
-                  UnityEngine.Debug.DrawLine(center, direction * (hit.distance > 0 ? hit.distance : radius), Color.red, 0f);
-                } else { edge.distance = 1f; } // UnityEngine.Debug.Log("No hit detected."); }
+                { 
+                    edge.distance = hit.distance / radius; // UnityEngine.Debug.Log($"Hit detected at distance: {hit.distance}");
+                    UnityEngine.Debug.DrawLine(center, hit.point, Color.red, 0f);
+                } 
+                else { 
+                    edge.distance = 1f; // UnityEngine.Debug.Log("No hit detected."); }
+                    UnityEngine.Debug.DrawLine(center, center + direction * radius, Color.red, 0f);
+                }
                 edges.Add(edge);
             }
             // UnityEngine.Debug.Log($"Local edges: {edges.Count}, \nEdge distances: {string.Join(", ", edges.Select(e => e.distance))}");

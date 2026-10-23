@@ -63,9 +63,9 @@ namespace AI.Observation
                 }
             }
             UnityEngine.Debug.DrawLine(player.position, player.position + minDist, Color.orange, 0f);
-            float normX = (minDist.x > radius) ? 1f : minDist.x / radius;
-            float normY = (minDist.y > radius) ? 1f : minDist.y / radius;
-            float normZ = (minDist.x > radius) ? 1f : minDist.z / radius;
+            float normX = (minDist.x > radius) ? 1f : Mathf.Clamp(minDist.x / radius, -1f, 1f);
+            float normY = (minDist.y > radius) ? 1f : Mathf.Clamp(minDist.y / radius, -1f, 1f);
+            float normZ = (minDist.z > radius) ? 1f : Mathf.Clamp(minDist.z / radius, -1f, 1f);
             return new Vector3(normX, normY, normZ);
         }
 
