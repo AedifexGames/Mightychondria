@@ -83,6 +83,7 @@ namespace AI.Calculation
             // Can use Unity.Mathematics.Random when parallelizing for burst compilation
             // Use Box-Muller transform to generate a Gaussian distributed random number (can't use PDF)
             float u1 = UnityEngine.Random.value; // Uniform(0,1) random number
+            u1 = Mathf.Max(u1, 1e-7f);
             float u2 = UnityEngine.Random.value; // Uniform(0,1) random number
             float randStdNormal = Mathf.Sqrt(-2.0f * Mathf.Log(u1)) * Mathf.Cos(2.0f * Mathf.PI * u2);
             return mean + stdDev * randStdNormal; // Scale to the desired mean and standard deviation
