@@ -10,10 +10,11 @@ namespace AI.Controller
     {
         public void ForwardPass(
             List<float> inputs,
-            bool debug = false
+            bool debug = false,
+            MetricsLog metricsLog = null
             )
         {
-            UnityEngine.Debug.Log($"Giving inputs {string.Join(", ", inputs)}");
+            if (debug) UnityEngine.Debug.Log($"Giving inputs {string.Join(", ", inputs)}");
             Input(inputs);
             if (debug) UnityEngine.Debug.Log($"Forward pass of model type {this.name} started with {inputs.Count} inputs.");
 
@@ -23,10 +24,10 @@ namespace AI.Controller
             while (layerIndex < layerTypes.Count - 1)
             {
                 string layer = this.layerTypes[layerIndex];
-                string activation = this.layerActivations[layerIndex];
+                string activation = this.layerActivations[layerIndex + 1];
                 switch (layer.ToLower()) {
                     case "linear":
-                        Common.CalcLayerPreactivations(ref this, layerIndex);
+                        Common.CalcLayerPreactivations(ref this, layerIndex, debug, metricsLog);
                         break;
                     case "head":
 
@@ -34,10 +35,10 @@ namespace AI.Controller
                 }
                 switch (activation.ToLower()){
                     case "relu":
-                        Common.CalcReLUActivations(ref this, layerIndex + 1);
+                        Common.CalcReLUActivations(ref this, layerIndex + 1, debug, metricsLog);
                         break;
                     case "tanh":
-                        Common.CalcTanhActivations(ref this, layerIndex + 1);
+                        Common.CalcTanhActivations(ref this, layerIndex + 1, debug, metricsLog);
                         if (debug) UnityEngine.Debug.Log($"Applied tanh activation to layer {layerIndex + 1}");
                         break;
                     case "linear":

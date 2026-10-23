@@ -68,7 +68,7 @@ namespace AI.Observation
                 // Add other EnvironmentEdge properties as needed
             }
 
-            UnityEngine.Debug.Log($"[INFO] Translated State: {string.Join(", ", translatedState)}");
+            // UnityEngine.Debug.Log($"[INFO] Translated State: {string.Join(", ", translatedState)}");
 
             return translatedState;
         }
@@ -96,9 +96,9 @@ namespace AI.Observation
             bool coinFlag = coinReward != 0;
             float deathReward = (float)(rewardBuffer.numDeath - newRewardBuffer.numDeath); // ! arbitrary scalar
             bool deathFlag = deathReward != 0;
-            float totalReward = deathFlag ? -ExoInterface.GetNumCoins() : coinReward + deathReward;
+            float totalReward = deathFlag ? -1 : coinReward; // can use ExoInterface.GetNumCoins()
             bool doneFlag = deathFlag;
-            if (coinFlag || doneFlag) UnityEngine.Debug.Log($"[INFO] [B] Reward values: \ncoinReward = {coinReward}, \ncoins = {ExoInterface.GetNumCoins()}, \ndeathReward = {deathReward}, \ntotalReward = {totalReward}, \ndoneFlag = {doneFlag}");
+            // if (coinFlag || doneFlag) UnityEngine.Debug.Log($"[INFO] [B] Reward values: \ncoinReward = {coinReward}, \ncoins = {ExoInterface.GetNumCoins()}, \ndeathReward = {deathReward}, \ntotalReward = {totalReward}, \ndoneFlag = {doneFlag}");
             return (totalReward, newRewardBuffer, doneFlag);
         }
 
