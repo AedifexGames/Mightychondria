@@ -7,7 +7,7 @@ namespace AI.Controller
 {
     public partial struct SubModel
     {
-        public void BackPass(List<float> targets, object lossGrad = null, int minibatchSize = 1, bool debug = false)
+        public void BackPass(List<float> targets, object lossGrad = null, int minibatchSize = 1, bool debug = false, MetricsLog metricsLog = null)
         {
             if (debug) UnityEngine.Debug.Log($"[INFO] Back pass of model type {this.name} started.");
 
@@ -34,15 +34,15 @@ namespace AI.Controller
                     }
                 }
                 // Activation
-                else {Common.CalcLayerActivationGrads(ref this, layerIndex);}
+                else {Common.CalcLayerActivationGrads(ref this, layerIndex, debug, metricsLog);}
 
                 // Pre-Activation
                 switch (activation.Current.ToLower()){
                     case "relu":
-                        Common.CalcReLUGrads(ref this, layerIndex);
+                        Common.CalcReLUGrads(ref this, layerIndex, debug, metricsLog);
                         break;
                     case "tanh":
-                        Common.CalcTanhGrads(ref this, layerIndex);
+                        Common.CalcTanhGrads(ref this, layerIndex, debug, metricsLog);
                         if (debug) UnityEngine.Debug.Log($"[INFO] Applied tanh gradient to layer {layerIndex + 1}");
                         break;
                     case "linear":
@@ -55,14 +55,24 @@ namespace AI.Controller
                         break;
                 }
 
+
+                if (layerIndex > 0) {
+                    switch (layer.Current.ToLower()) {
+                        case "linear":
+                            Common.CalcAddLayerBiasGrads(ref this, layerIndex, minibatchSize, debug, metricsLog);
+                            break;
+                        case "head":
+                            break;
+                    }
+                }
+                
                 if (layerIndex != layerTypes.Count - 1)
                 {
                     // Weight & Bias
-                    UnityEngine.Debug.Log($"[INFO] [B] Calculating weight & bias grads for {layer.Current.ToLower()}");
+                    if (debug) UnityEngine.Debug.Log($"[INFO] [B] Calculating weight & bias grads for {layer.Current.ToLower()}");
                     switch (layer.Current.ToLower()) {
                         case "linear":
-                            Common.CalcAddLayerWeightGrads(ref this, layerIndex, minibatchSize);
-                            if (layerIndex > 0) {Common.CalcAddLayerBiasGrads(ref this, layerIndex, minibatchSize);}
+                            Common.CalcAddLayerWeightGrads(ref this, layerIndex, minibatchSize, debug, metricsLog);
                             break;
                         case "head":
                             break;
@@ -73,7 +83,7 @@ namespace AI.Controller
             }
         }
 
-        public void NarrowBackPass(List<float> targets, object lossGrad = null, bool debug = false)
+        public void NarrowBackPass(List<float> targets, object lossGrad = null, bool debug = false, MetricsLog metricsLog = null)
         {
             if (debug) UnityEngine.Debug.Log($"[INFO] [A] Narrow back pass of model type {this.name} started.");
             List<string> reverseLayerTypes = new(layerTypes);
@@ -100,7 +110,7 @@ namespace AI.Controller
                     }
                 }
                 // Activation
-                else {Common.CalcLayerActivationGrads(ref this, layerIndex);}
+                else {Common.CalcLayerActivationGrads(ref this, layerIndex, debug, metricsLog);}
 
                 // List<float> activationGradsList = new();
                 // for (int i = layerStartIndices[layerIndex]; i < layerStartIndices[layerIndex] + layerSizes[layerIndex]; i++)
@@ -112,10 +122,10 @@ namespace AI.Controller
                 // Pre-Activation
                 switch (activation.Current.ToLower()){
                     case "relu":
-                        Common.CalcReLUGrads(ref this, layerIndex);
+                        Common.CalcReLUGrads(ref this, layerIndex, debug, metricsLog);
                         break;
                     case "tanh":
-                        Common.CalcTanhGrads(ref this, layerIndex);
+                        Common.CalcTanhGrads(ref this, layerIndex, debug, metricsLog);
                         if (debug) UnityEngine.Debug.Log($"[INFO] Applied tanh gradient to layer {layerIndex + 1}");
                         break;
                     case "linear":
