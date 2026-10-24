@@ -48,6 +48,7 @@ namespace AI.Controller
                     model.optimizer = hyperParameterSet.Optimizer;
                     model.replayBufferSize = hyperParameterSet.ReplayBufferSize;
                     model.numSteps = hyperParameterSet.NumStepsPerIteration;
+                    model.optimizerArgs = hyperParameterSet.optimizerArgs; // TODO: double check this
                     break;
                 }
             }
@@ -61,7 +62,11 @@ namespace AI.Controller
             int numWeights = model.weightSizes.Sum();
 
             model.weights = new NativeArray<float>(numWeights, allocator);
+            model.mWeights = new NativeArray<float>(numWeights, allocator);
+            model.vWeights = new NativeArray<float>(numWeights, allocator);
             model.biases = new NativeArray<float>(totalNodes, allocator);
+            model.mBiases = new NativeArray<float>(totalNodes, allocator);
+            model.vBiases = new NativeArray<float>(totalNodes, allocator);
             model.preActivations = new NativeArray<float>(totalNodes, allocator);
             model.activations = new NativeArray<float>(totalNodes, allocator);
             model.activationGrads = new NativeArray<float>(totalNodes, allocator);
