@@ -41,7 +41,8 @@ namespace Agents.Modules
                 {
                     //Add our dash force
                     rb.AddForce("Dash",
-                        Quaternion.Euler(transform.rotation.eulerAngles.x, transform.rotation.eulerAngles.y, 0f) * Vector3.forward * dashForce,
+                        //Quaternion.Euler(transform.rotation.eulerAngles.x, transform.rotation.eulerAngles.y, 0f) * Vector3.forward * dashForce,
+                        transform.forward * dashForce,
                         dashTime);
                     StartCoroutine(DashCooldown());
                 }

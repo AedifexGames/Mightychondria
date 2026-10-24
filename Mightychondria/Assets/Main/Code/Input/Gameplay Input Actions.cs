@@ -117,7 +117,7 @@ public partial class @GameplayInputActions: IInputActionCollection2, IDisposable
                     ""id"": ""ce22be1d-3b3e-4210-8438-dd517dc61430"",
                     ""path"": ""<Gamepad>/leftStick"",
                     ""interactions"": """",
-                    ""processors"": """",
+                    ""processors"": ""StickDeadzone"",
                     ""groups"": """",
                     ""action"": ""Move"",
                     ""isComposite"": false,
