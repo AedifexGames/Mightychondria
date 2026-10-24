@@ -7,6 +7,7 @@ using UnityEngine.Rendering;
 using UnityEngine.UIElements;
 using Unity.Collections;
 using AI.Controller;
+using System.Collections.Generic;
 
 namespace AI.Calculation
 {
@@ -36,18 +37,27 @@ namespace AI.Calculation
 
         public static void HeInitialization(ref SubModel model, float biasesConstant = 0.01f) // ref SubModel mlp)
         {
+            // List<float> collectedWeights = new();
+            // List<float> collectedBiases = new();
+            float scalar;
             for (int layerIndex = 0; layerIndex < model.weightStartIndices.Count; layerIndex++)
             {
                 float std = Mathf.Sqrt(2f / model.layerSizes[layerIndex]);
                 for (int i = 0; i < model.weightSizes[layerIndex]; i++)
                 {
-                    model.weights[model.weightStartIndices[layerIndex] + i] = MSC.RandomGaussian(0f, std);
+                    scalar = (layerIndex == model.weightStartIndices.Count - 1) ? 0.01f : 1f;
+                    model.weights[model.weightStartIndices[layerIndex] + i] = MSC.RandomGaussian(0f, std) * scalar;
+                    // collectedWeights.Add(model.weights[model.weightStartIndices[layerIndex] + i]);
                 }
             }
             for (int b = 0; b < model.biases.Count(); b++)
             {
+                scalar = (b >= model.layerStartIndices[^1]) ? 0f : 1f;
                 model.biases[b] = biasesConstant;
+                // collectedBiases.Add(model.biases[b]);
             }
+            
+            // UnityEngine.Debug.Log($"[INFO] Initialized weights and biases: \nWeights: {string.Join(", ", collectedWeights)} \nBiases: {string.Join(", ", collectedBiases)}");
         }
 
         public static void ZeroOutWeightAndBiasGrads(ref SubModel model)
