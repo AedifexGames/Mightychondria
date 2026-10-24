@@ -1128,11 +1128,11 @@ MonoBehaviour:
   debug: 0
   framesPerInference: 1
   diagnosisMode: 1
-  inferencePerDiagnosis: 50
+  inferencePerDiagnosis: 5
   metricsLog: {fileID: 11400000, guid: b762ec8af63336b4e8577d5c760c8828, type: 2}
   modelSpec: {fileID: 11400000, guid: 737b99035fe38764a8d57b32759e3223, type: 2}
   rewardScale: 1
-  bufferFillLevel: 100
+  bufferFillLevel: 256
   inputProvider: {fileID: 522653807}
   rayCastRadius: 10
   rayCastCount: 16

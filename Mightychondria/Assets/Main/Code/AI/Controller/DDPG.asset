@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: AI::AI.Controller.ModelSpecAsset
   Versioning:
     Name: DDPG
-    Value: 2.0.1
+    Value: 2.0.2
     ExperimentDescription: Initial Testing
   HyperParameters:
   - SubModelName: actor
@@ -22,36 +22,36 @@ MonoBehaviour:
     BatchSize: 64
     Epochs: 20000
     LossType: given
-    Optimizer: sgd
-    ReplayBufferSize: 256
+    Optimizer: adam
+    ReplayBufferSize: 2048
     NumStepsPerIteration: 1
     optimizerArgs:
-      tau: 0.1
+      tau: 0.005
       alpha: 0.2
-      gamma: 0.99
-      epsilon: 0.002
+      gamma: 0.95
+      epsilon: 0.0005
       beta: 0
       delta: 0
-      sigma: 1
-      mu: 0.25
+      sigma: 0.3
+      mu: 0.15
       lambda: 0
   - SubModelName: critic
     LearningRate: 0.001
     BatchSize: 64
     Epochs: 20000
     LossType: given
-    Optimizer: sgd
-    ReplayBufferSize: 1000
+    Optimizer: adam
+    ReplayBufferSize: 2048
     NumStepsPerIteration: 1
     optimizerArgs:
-      tau: 0.1
+      tau: 0.005
       alpha: 0.2
-      gamma: 0.99
-      epsilon: 0.002
+      gamma: 0.95
+      epsilon: 0.0005
       beta: 0
       delta: 0
       sigma: 0.2
-      mu: 0.25
+      mu: 0.15
       lambda: 0
   Architecture:
   - SubModelName: actor
