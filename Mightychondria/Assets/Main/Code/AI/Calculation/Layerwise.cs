@@ -552,6 +552,60 @@ namespace AI.Calculation
             }
         }
 
+        public static void AdamBiasUpdate(ref SubModel model, int layerIndex, bool debug=false, MetricsLog metricsLog = null)
+        {
+            if (debug) UnityEngine.Debug.Log($"[INFO] Adam bias update of model type {model.name} for layer {layerIndex} started (step {model.adamStep}).");
+
+            float AdamBeta1 = 0.9f, AdamBeta2 = 0.999f, AdamEps = 1e-8f; // TODO: make this dynamic
+
+            int start = model.layerStartIndices[layerIndex];
+            int size = model.layerSizes[layerIndex];
+
+            Optimizers.AdamUpdateJob updateJob = new()
+            {
+                param = new NativeSlice<float>(model.biases, start, size),
+                grads = new NativeSlice<float>(model.biasGrads, start, size),
+                m = new NativeSlice<float>(model.mBiases, start, size),
+                v = new NativeSlice<float>(model.vBiases, start, size),
+                lr = model.learningRate,
+                beta1 = AdamBeta1,
+                beta2 = AdamBeta2,
+                eps = AdamEps,
+                bc1 = 1f - Mathf.Pow(AdamBeta1, model.adamStep),
+                bc2 = 1f - Mathf.Pow(AdamBeta2, model.adamStep)
+            };
+
+            JobHandle handle = updateJob.Schedule(size, CalcBatchCount(size));
+            handle.Complete();
+        }
+
+        public static void AdamWeightsUpdate(ref SubModel model, int layerIndex, bool debug=false, MetricsLog metricsLog = null)
+        {
+            if (debug) UnityEngine.Debug.Log($"[INFO] [C] ({model.name}) Adam weights update for layer {layerIndex} started (step {model.adamStep}).");
+
+            float AdamBeta1 = 0.9f, AdamBeta2 = 0.999f, AdamEps = 1e-8f; // TODO: make this dynamic
+
+            int start = model.weightStartIndices[layerIndex];
+            int size = model.weightSizes[layerIndex];
+
+            Optimizers.AdamUpdateJob updateJob = new()
+            {
+                param = new NativeSlice<float>(model.weights, start, size),
+                grads = new NativeSlice<float>(model.weightGrads, start, size),
+                m = new NativeSlice<float>(model.mWeights, start, size),
+                v = new NativeSlice<float>(model.vWeights, start, size),
+                lr = model.learningRate,
+                beta1 = AdamBeta1,
+                beta2 = AdamBeta2,
+                eps = AdamEps,
+                bc1 = 1f - Mathf.Pow(AdamBeta1, model.adamStep),
+                bc2 = 1f - Mathf.Pow(AdamBeta2, model.adamStep)
+            };
+
+            JobHandle handle = updateJob.Schedule(size, CalcBatchCount(size));
+            handle.Complete();
+        }
+
         #endregion
 
         // public static float[] Snapshot(NativeArray<float> src, int )

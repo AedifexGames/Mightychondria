@@ -22,6 +22,12 @@ namespace AI.Controller
                     OptimizeWeights = Common.SGDWeightsUpdate;
                     OptimizeBiases = Common.SGDBiasUpdate;
                     break;
+                case "adam":
+                    if (debug) UnityEngine.Debug.Log($"[INFO] [C] ({this.name}) Using Adam");
+                    adamStep++;
+                    OptimizeWeights = Common.AdamWeightsUpdate;
+                    OptimizeBiases = Common.AdamBiasUpdate;
+                    break;
                 default:
                     Debug.LogError("[ERROR] Optimizer type mismatch");
                     return;

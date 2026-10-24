@@ -26,32 +26,27 @@ namespace AI.Calculation
             public void Execute(int i)
             {
                 float g = grads[i];
-                if (gradmax != 0f) { g = Mathf.Clamp(g, -gradmax, gradmax); } // Clip gradients to prevent exploding gradients
+                // if (gradmax != 0f) { g = Mathf.Clamp(g, -gradmax, gradmax); } // Clip gradients to prevent exploding gradients
                 // Remark: Stochasticity is added via calculation of gradients
                 param[i] = param[i] - lr * g;
             }
         }
 
+        [BurstCompile(FloatMode = FloatMode.Fast, FloatPrecision = FloatPrecision.Low)]
         public struct AdamUpdateJob : IJobParallelFor
         {
-            // TODO: Review
             public NativeSlice<float> param;
-            [ReadOnly] public NativeSlice<float> grads; // MxK
-            public float lr;
-            public float beta1;
-            public float beta2;
-            public float epsilon;
-            [ReadOnly] public NativeSlice<float> m; // First moment estimate
-            [ReadOnly] public NativeSlice<float> v; // Second moment estimate
+            [ReadOnly] public NativeSlice<float> grads;
+            public NativeSlice<float> m, v;
+            public float lr, beta1, beta2, eps, bc1, bc2; // bc1 = 1 - beta1^t, bc2 = 1 - beta2^t
             public void Execute(int i)
             {
                 float g = grads[i];
-                m[i] = beta1 * m[i] + (1 - beta1) * g;
-                v[i] = beta2 * v[i] + (1 - beta2) * g * g;
-                float mHat = m[i] / (1 - Mathf.Pow(beta1, 0)); // Assuming step 0 for simplicity
-                float vHat = v[i] / (1 - Mathf.Pow(beta2, 0)); // Assuming step 0 for simplicity
-                param[i] -= lr * mHat / (Mathf.Sqrt(vHat) + epsilon);
+                float mi = beta1 * m[i] + (1f - beta1) * g;
+                float vi = beta2 * v[i] + (1f - beta2) * g * g;
+                m[i] = mi; v[i] = vi;
+                param[i] -= lr * (mi / bc1) / (Mathf.Sqrt(vi / bc2) + eps);
             }
-        } 
+        }
     }
 }
