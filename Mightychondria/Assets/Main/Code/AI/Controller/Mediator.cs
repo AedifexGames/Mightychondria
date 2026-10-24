@@ -37,12 +37,13 @@ namespace AI.Controller
                                 modelOutput[1]
                             ).normalized // direction
                             * ((modelOutput[2] > 0f) 
-                                ? Mathf.Abs(modelOutput[2]) * 10 // magnitude times scalar
+                                ? Mathf.Abs(modelOutput[2]) * 5 // magnitude times scalar
                                 : 0f // negative means stop
                             ),
                         buttonA = false // modelOutput[3] > 0f, // positive means pressed, negative means not pressed
                         // buttonB = modelOutput[4] > 0f // positive means pressed, negative means not pressed
                     };
+                    UnityEngine.Debug.Log($"[INFO]: controller received ({controllerInput.movement.x}, {controllerInput.movement.y}), {controllerInput.buttonA}");
                     return controllerInput;
                 default:
                     Debug.LogError("[ERROR] Unknown model name: " + modelName);

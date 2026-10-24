@@ -57,7 +57,7 @@ namespace AI.Controller
 
 
                 if (layerIndex > 0) {
-                    switch (layer.Current.ToLower()) {
+                    switch (layerTypes[layerIndex - 1].ToLower()) {
                         case "linear":
                             Common.CalcAddLayerBiasGrads(ref this, layerIndex, minibatchSize, debug, metricsLog);
                             break;
@@ -65,7 +65,7 @@ namespace AI.Controller
                             break;
                     }
                 }
-                
+
                 if (layerIndex != layerTypes.Count - 1)
                 {
                     // Weight & Bias
