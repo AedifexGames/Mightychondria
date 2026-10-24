@@ -40,7 +40,10 @@ namespace AI.Observation
 
         static Vector3 GetVelocity(Rigidbody player)
         {
-            return player.linearVelocity; // Placeholder, replace with actual velocity calculation
+            float x = Mathf.Clamp(player.linearVelocity.x / 5f, -1, 1); // TODO: make these flexible
+            float y = Mathf.Clamp(player.linearVelocity.y / 5f, -1, 1);
+            float z = Mathf.Clamp(player.linearVelocity.z / 5f, -1, 1);
+            return new Vector3(x, y, z); // Placeholder, replace with actual velocity calculation
         }
 
         // Vector3 GetPathingHeuristic()

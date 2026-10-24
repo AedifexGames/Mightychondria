@@ -8,6 +8,7 @@ namespace AI.Observation
     {
         public int numCoins;
         public int numDeath;
+        public float potential;
     }
     public struct State
     {
@@ -20,12 +21,13 @@ namespace AI.Observation
     {
         public Rigidbody player;
         public int radius;
-        public float edgeCount;
+        public int edgeCount;
         // public int numTopEntities;
         // public int powerupEmbeddingSize;
         public LevelResetter levelResetter;
         public CollectableManager collectableManager;
         public DeathManager deathManager;
+        public LayerMask envLayerMask;
     }
     public static class ObservationManager
     {
@@ -35,7 +37,7 @@ namespace AI.Observation
             {
                 endoObservation = EndoInterface.GetEndoObservations(stateParameters.player),
                 exoObservations = ExoInterface.GetExoObservations(stateParameters.player),
-                environmentObservations = EnvironmentInterface.GetEnvironmentalObservations(stateParameters.player, stateParameters.radius, stateParameters.edgeCount),
+                environmentObservations = EnvironmentInterface.GetEnvironmentalObservations(stateParameters.player, stateParameters),
             };
         }
 
@@ -85,19 +87,29 @@ namespace AI.Observation
             // Record current metrics
             return new RewardBuffer{
                 numCoins = stateParameters.collectableManager.score,
-                numDeath = stateParameters.deathManager.score
+                numDeath = stateParameters.deathManager.score,
+                potential = Phi(stateParameters)
             };
         }
 
-        public static (float, RewardBuffer, bool) CalculateReward(RewardBuffer rewardBuffer, StateParameters stateParameters)
+        public static (float, RewardBuffer, bool) CalculateReward(RewardBuffer rewardBuffer, StateParameters stateParameters, float gamma, int numStationary)
         {
             RewardBuffer newRewardBuffer = GetRewardBuffer(stateParameters);
             float coinReward = (float)(newRewardBuffer.numCoins - rewardBuffer.numCoins);
-            bool coinFlag = coinReward != 0;
-            float deathReward = (float)(rewardBuffer.numDeath - newRewardBuffer.numDeath); // ! arbitrary scalar
+
+            float deathReward = (float)(rewardBuffer.numDeath - newRewardBuffer.numDeath);
             bool deathFlag = deathReward != 0;
-            float totalReward = deathFlag ? -1 : coinReward; // can use ExoInterface.GetNumCoins()
-            bool doneFlag = deathFlag;
+
+            bool doneFlag = IsDone(deathFlag, stateParameters);
+
+            float baseReward = deathFlag ? -5 : coinReward; // can use ExoInterface.GetNumCoins()
+
+            float phiNext = doneFlag ? 0f : newRewardBuffer.potential;
+            float shaping = gamma * phiNext - rewardBuffer.potential;
+
+            float push = (numStationary >= 5) ? -numStationary * 0.1f : 0f;
+
+            float totalReward = baseReward + shaping + push;
             // if (coinFlag || doneFlag) UnityEngine.Debug.Log($"[INFO] [B] Reward values: \ncoinReward = {coinReward}, \ncoins = {ExoInterface.GetNumCoins()}, \ndeathReward = {deathReward}, \ntotalReward = {totalReward}, \ndoneFlag = {doneFlag}");
             return (totalReward, newRewardBuffer, doneFlag);
         }
@@ -107,6 +119,13 @@ namespace AI.Observation
             if (doneFlag) stateParameters.levelResetter.ResetLevel();
             else if (ExoInterface.GetNumCoins() == 0) {doneFlag = true; stateParameters.levelResetter.ResetLevel();}
             return doneFlag;
+        }
+
+        static float Phi(StateParameters p)
+        {
+            const float scale = 0.1f, maxDist = 10f; // TODO: set maxDist to level size
+            float d = ExoInterface.GetRawDistanceToClosestCoin(p.player);
+            return -scale * Mathf.Clamp01(d / maxDist);
         }
     }
 }

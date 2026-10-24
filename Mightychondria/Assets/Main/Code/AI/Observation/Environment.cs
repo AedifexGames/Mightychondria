@@ -21,20 +21,23 @@ namespace AI.Observation
             public List<EnvironmentEdge> localEdges;
         }
 
-        public static EnvironmentObservations GetEnvironmentalObservations(Rigidbody player, int radius=10, float edgeCount=16)
+        public static EnvironmentObservations GetEnvironmentalObservations(Rigidbody player, StateParameters stateParameters)
         {
             // UnityEngine.Debug.Log($"Getting environmental observations for player at position {player.position} with radius {radius} and edge count {edgeCount}");
             EnvironmentObservations observations = new EnvironmentObservations
             {
                 // pathingHeuristic = GetDistanceToCoin(), // Placeholder, replace with actual pathing heuristic calculation
-                localEdges = GetLocalEdges(player, radius, edgeCount)
+                localEdges = GetLocalEdges(player, stateParameters)
             };
 
             return observations;
         }
 
-        private static List<EnvironmentEdge> GetLocalEdges(Rigidbody player, float radius = 10f, float edgeCount = 16)
+        private static List<EnvironmentEdge> GetLocalEdges(Rigidbody player, StateParameters stateParameters)
         {
+            int radius = stateParameters.radius;
+            int edgeCount = stateParameters.edgeCount;
+
             Vector3 center = player.position;
             float angleStep = 360f / edgeCount;
 
@@ -46,7 +49,7 @@ namespace AI.Observation
                 Vector3 direction = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
 
                 EnvironmentEdge edge = new EnvironmentEdge();
-                if (Physics.Raycast(center, direction, out RaycastHit hit, radius))
+                if (Physics.Raycast(center, direction, out RaycastHit hit, radius, stateParameters.envLayerMask))
                 { 
                     edge.distance = hit.distance / radius; // UnityEngine.Debug.Log($"Hit detected at distance: {hit.distance}");
                     UnityEngine.Debug.DrawLine(center, hit.point, Color.red, 0f);

@@ -74,6 +74,15 @@ namespace AI.Observation
             return BigCoin.GetLiveCount();
         }
 
+        public static float GetRawDistanceToClosestCoin(Rigidbody player)
+        {
+            float minSqr = float.MaxValue;
+            foreach (BigCoin coin in BigCoin.Instance)
+                if (coin.gameObject.activeInHierarchy)
+                    minSqr = Mathf.Min(minSqr, (coin.transform.position - player.position).sqrMagnitude);
+            return minSqr == float.MaxValue ? 0f : Mathf.Sqrt(minSqr);
+        }
+
         // TODO: Use BigX to track additional entities in the environment
         // TODO: Detect when a specific event happens to those entities (death, collection, etc) to give a reward signal
     }
