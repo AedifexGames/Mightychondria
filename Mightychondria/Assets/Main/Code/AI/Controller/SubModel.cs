@@ -32,7 +32,12 @@ namespace AI.Controller
 
         // Unity unmanaged arrays for high-performance & no garbage collection
         public NativeArray<float> weights;
+        public NativeArray<float> mWeights;
+        public NativeArray<float> vWeights;
         public NativeArray<float> biases;
+        public NativeArray<float> mBiases;
+        public NativeArray<float> vBiases;
+        public int adamStep;
         public NativeArray<float> preActivations;
         public NativeArray<float> activations;
         public NativeArray<float> activationGrads;
@@ -56,7 +61,12 @@ namespace AI.Controller
             layerTypes = new();
             layerActivations = new();
             weights = new();
+            mWeights = new();
+            vWeights = new();
             biases = new();
+            mBiases = new();
+            vBiases = new();
+            adamStep = 0;
             preActivations = new();
             activations = new();
             activationGrads = new();
@@ -75,7 +85,28 @@ namespace AI.Controller
         {
             // TODO: add logic to call approprate Saving functions before disposal.
             if (weights.IsCreated) weights.Dispose();
+            if (mWeights.IsCreated) mWeights.Dispose();
+            if (vWeights.IsCreated) mWeights.Dispose();
             if (biases.IsCreated) biases.Dispose();
+            if (mBiases.IsCreated) mBiases.Dispose();
+            if (vBiases.IsCreated) mBiases.Dispose();
+            if (preActivations.IsCreated) preActivations.Dispose();
+            if (activations.IsCreated) activations.Dispose();
+            if (activationGrads.IsCreated) activationGrads.Dispose();
+            if (preActivationGrads.IsCreated) preActivationGrads.Dispose();
+            if (weightGrads.IsCreated) weightGrads.Dispose();
+            if (biasGrads.IsCreated) biasGrads.Dispose();
+        }
+
+        public void OnDestroy()
+        {
+            // TODO: add logic to call approprate Saving functions before disposal.
+            if (weights.IsCreated) weights.Dispose();
+            if (mWeights.IsCreated) mWeights.Dispose();
+            if (vWeights.IsCreated) mWeights.Dispose();
+            if (biases.IsCreated) biases.Dispose();
+            if (mBiases.IsCreated) mBiases.Dispose();
+            if (vBiases.IsCreated) mBiases.Dispose();
             if (preActivations.IsCreated) preActivations.Dispose();
             if (activations.IsCreated) activations.Dispose();
             if (activationGrads.IsCreated) activationGrads.Dispose();
