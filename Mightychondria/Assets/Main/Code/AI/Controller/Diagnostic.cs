@@ -26,12 +26,13 @@ namespace AI.Controller
             return info; 
         } 
 
-        public static (List<float>, List<float>, List<float>, List<float>) GetLayerStdMeanMinMax(ref List<string> layerTypes, ref NativeArray<float> layerValues, ref List<int> layerSizes, ref List<int> layerStartIndices)
+        public static (List<float>, List<float>, List<float>, List<float>, List<float>) GetLayerStdMeanMinMax(ref List<string> layerTypes, ref NativeArray<float> layerValues, ref List<int> layerSizes, ref List<int> layerStartIndices)
         {
             List<float> stds = new();
             List<float> means = new();
             List<float> mins = new();
             List<float> maxs = new();
+            List<float> prop_dead = new();
             for (int i = 0; i < layerTypes.Count - 1; i++)
             {
                 if (layerTypes[i].ToLower() != "linear") continue;
@@ -39,30 +40,35 @@ namespace AI.Controller
                 float mean = 0;
                 float min = float.PositiveInfinity;
                 float max = float.NegativeInfinity;
+                float dead_prop = 0;
 
                 int k = layerStartIndices[i];
-
+                // List<float> collectedValues = new();
                 for (int j = 0; j < layerSizes[i]; j++)
                 {
-                    mean += layerValues[k + j];
+                    // collectedValues.Add(layerValues[k + j]);
+                    mean += layerValues[k + j] / layerSizes[i];
                     if (layerValues[k + j] < min)
                         min = layerValues[k + j];
                     if (layerValues[k + j] > max)
                         max = layerValues[k + j];
+                    if (Mathf.Abs(layerValues[k + j]) <= 1e-7)
+                        dead_prop += 1f / layerSizes[i];
                 }
-                mean /= layerSizes[i];
+                // UnityEngine.Debug.Log($"[INFO] observed values: {string.Join(", ", collectedValues)}");
                 means.Add(mean);
                 mins.Add(min);
                 maxs.Add(max);
+                prop_dead.Add(dead_prop);
 
                 for (int j = 0; j < layerSizes[i]; j++)
                 {
                     std += (layerValues[k + j] - mean) * (layerValues[k + j] - mean);
                 }
                 std = Mathf.Sqrt(std / layerSizes[i]);
-                stds.Add(std); // You might want to also add mean, min, max if needed
+                stds.Add(std);
             }
-            return (means, mins, maxs, stds);
+            return (means, mins, maxs, stds, prop_dead);
         }
 
         public static float GetRewardProportion(ref List<Sample> buffer)
