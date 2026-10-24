@@ -1,0 +1,16 @@
+{
+    "name": "Damage",
+    "rootNamespace": "",
+    "references": [
+        "RigidbodyManager"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

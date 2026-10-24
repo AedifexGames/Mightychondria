@@ -77,6 +77,11 @@ namespace Agents.Input
                 dashAction.canceled -= OnDashCanceled;
             }
         }
+
+        public void AddReceipient(Core c)
+        {
+            recipients.Add(c);
+        }
         #endregion
 
         #region Input Callbacks
