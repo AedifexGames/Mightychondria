@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 6973088572297428886}
   - component: {fileID: 1707533992373519334}
   - component: {fileID: 5350924327167961218}
+  - component: {fileID: 4530184456516458689}
   m_Layer: 5
   m_Name: Character Button
   m_TagString: Untagged
@@ -121,6 +122,20 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &4530184456516458689
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2634233982144637411}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d362bf930569ffd40b6fb5eba7986e61, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterButton
+  occupied: 0
+  selected: 0
 --- !u!1 &5154992364231743427
 GameObject:
   m_ObjectHideFlags: 0

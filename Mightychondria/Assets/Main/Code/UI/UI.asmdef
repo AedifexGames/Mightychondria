@@ -1,0 +1,20 @@
+{
+    "name": "UI",
+    "rootNamespace": "",
+    "references": [
+        "GUID:cb0eda631860ca74290dc54ff5875b20",
+        "GUID:1a70b70af8fc9c74c820f711a605d62f",
+        "GUID:75469ad4d38634e559750d17036d5f7c",
+        "GUID:624c99e5fa63077449565cf47b6995e2",
+        "GUID:0ee5e8af2f5297c42819239ea8baedf5"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

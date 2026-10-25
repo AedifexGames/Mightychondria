@@ -12,6 +12,7 @@ public class OrientPlayer : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
+        if (!manager.HasForce("WalkModule")) return;
         var velocity = manager.GetForce("WalkModule").ApplyVelocity;
         if (velocity.sqrMagnitude > 0.01f)
         {
