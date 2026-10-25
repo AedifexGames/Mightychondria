@@ -5,6 +5,7 @@ using Unity.Collections;
 using AI.Observation;
 using AI.Saving;
 using System.Diagnostics;
+using System.Numerics;
 
 namespace AI.Controller
 {
@@ -58,6 +59,7 @@ namespace AI.Controller
         private StateParameters stateParameters;
         private RewardBuffer rewardBuffer;
         private int numStationary = 0;
+        private List<UnityEngine.Vector2> directionBuffer;
         private LevelResetter levelResetter;
         private CollectableManager collectableManager;
         private DeathManager deathManager;
@@ -120,9 +122,10 @@ namespace AI.Controller
             translatedState = ObservationManager.TranslateState(currentState);
 
             // Empty controller input
-            lastControllerInput = new ControllerInput() {movement = Vector2.zero, buttonA = false};
+            lastControllerInput = new ControllerInput() {movement = UnityEngine.Vector2.zero, buttonA = false};
 
             // UnityEngine.Debug.Log($"[INFO] sigma = {sigma}");
+            directionBuffer = new();
         }
 
         // Update is called once per frame
@@ -150,7 +153,7 @@ namespace AI.Controller
                 else
                 {
                     // Score previous state
-                    (float reward, RewardBuffer newRewardBuffer, bool done) = ObservationManager.CalculateReward(rewardBuffer, stateParameters, gamma, numStationary);
+                    (float reward, RewardBuffer newRewardBuffer, bool done) = ObservationManager.CalculateReward(rewardBuffer, stateParameters, gamma, numStationary, directionBuffer);
                     rewardBuffer = newRewardBuffer;
 
                     Sample sample = new()
@@ -201,12 +204,14 @@ namespace AI.Controller
                 ControllerInput input = Mediator.GetControllerInput(modelOutput, policy.name);
                 if (input.movement.x == 0 && input.movement.y == 0) numStationary++;
                 else numStationary = 0;
+                directionBuffer.Add(input.movement.normalized);
+                if (directionBuffer.Count >= 5) directionBuffer.RemoveAt(0);
 
                 ControllerDelta delta = Mediator.GetInputDelta(ref lastControllerInput, ref input);
                 inputReceiver.InputControls(ref input, ref delta);
                 lastControllerInput = input;
 
-                Vector3 line = new Vector3(input.movement.x, 0f, input.movement.y);
+                UnityEngine.Vector3 line = new UnityEngine.Vector3(input.movement.x, 0f, input.movement.y);
                 UnityEngine.Debug.DrawLine(transform.position, transform.position + line, Color.green, 0f);
 
                 if (debug)

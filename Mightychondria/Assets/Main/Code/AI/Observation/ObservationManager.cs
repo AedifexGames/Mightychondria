@@ -1,6 +1,8 @@
 using UnityEngine;
 using Unity.Collections;
 using System.Collections.Generic;
+using System.Numerics;
+using System.Text;
 
 namespace AI.Observation
 {
@@ -92,7 +94,7 @@ namespace AI.Observation
             };
         }
 
-        public static (float, RewardBuffer, bool) CalculateReward(RewardBuffer rewardBuffer, StateParameters stateParameters, float gamma, int numStationary)
+        public static (float, RewardBuffer, bool) CalculateReward(RewardBuffer rewardBuffer, StateParameters stateParameters, float gamma, int numStationary, List<UnityEngine.Vector2> directionBuffer)
         {
             RewardBuffer newRewardBuffer = GetRewardBuffer(stateParameters);
             float coinReward = (float)(newRewardBuffer.numCoins - rewardBuffer.numCoins);
@@ -109,7 +111,10 @@ namespace AI.Observation
 
             float push = (numStationary >= 5) ? -numStationary * 0.1f : 0f;
 
-            float totalReward = baseReward + shaping + push;
+            float directionalVariance = CircularVariance(directionBuffer);
+            float pull = (directionalVariance > 0.75) ? -directionalVariance : 0f;
+
+            float totalReward = baseReward + shaping + push + pull;
             // if (coinFlag || doneFlag) UnityEngine.Debug.Log($"[INFO] [B] Reward values: \ncoinReward = {coinReward}, \ncoins = {ExoInterface.GetNumCoins()}, \ndeathReward = {deathReward}, \ntotalReward = {totalReward}, \ndoneFlag = {doneFlag}");
             return (totalReward, newRewardBuffer, doneFlag);
         }
@@ -126,6 +131,33 @@ namespace AI.Observation
             const float scale = 0.1f, maxDist = 10f; // TODO: set maxDist to level size
             float d = ExoInterface.GetRawDistanceToClosestCoin(p.player);
             return -scale * Mathf.Clamp01(d / maxDist);
+        }
+
+        static float CircularVariance(List<UnityEngine.Vector2> directionBuffer)
+        {
+            if (directionBuffer == null || directionBuffer.Count == 0)
+                return 0;
+
+            float sumCos = 0f;
+            float sumSin = 0f;
+
+            foreach (var direction in directionBuffer)
+            {
+                // if (direction.sqrMagnitude < 1e-6f) direction = direction.normalized;
+
+                float angle = Mathf.Atan2(direction.y, direction.x);
+
+                sumCos += Mathf.Cos(angle);
+                sumSin += Mathf.Sin(angle);
+            }
+
+            float n = directionBuffer.Count;
+            float meanCos = sumCos / n;
+            float meanSin = sumSin / n;
+
+            float R = Mathf.Sqrt(meanCos * meanCos + meanSin * meanSin);
+
+            return 1f - R;
         }
     }
 }
