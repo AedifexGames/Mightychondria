@@ -9,6 +9,14 @@ public class GameManager : SingletonBehaviour<GameManager>
     private int _currentRound = -1;
 
     private List<PlayerState> _playerStates = new List<PlayerState>();
+    private bool _useTutorial = false;
+    public void BeginGameLoop()
+    {
+        for (int i = 0; i < PlayerManager.instance.GetPlayerCount(); i++) OnPlayerJoin(i);
+
+        if (_useTutorial) ChangeGameState(GameState.Tutorial);
+        else ChangeGameState(GameState.Round);
+    }
 
     public void OnRoundEnd()
     {
@@ -18,16 +26,22 @@ public class GameManager : SingletonBehaviour<GameManager>
             case 0: // No winners
                 // Go to next round
                 _currentRound++;
+                ChangeGameState(GameState.Round);
                 break;
             case 1: // One winner
                 // Go to victory screen
-
+                ChangeGameState(GameState.Result);
                 break;
             default: // Tiebreaker
                 // Go to tiebreaker round or just do another round?
-
+                ChangeGameState(GameState.Tiebreaker);
                 break;
         }
+    }
+
+    public void ChangeGameState(GameState s)
+    {
+        currentGameState = s;
     }
 
     /// <summary>
@@ -185,5 +199,6 @@ public enum GameState
     Tutorial,
     Round,
     RoundEnd,
-    Result
+    Result,
+    Tiebreaker
 }
