@@ -14,6 +14,7 @@ namespace Agents
         /// A list of all modules to pass input to.
         /// </summary>
         private readonly List<BaseModule> _modules = new List<BaseModule>();
+        public int playerIndex;
         #endregion
         
         #region Functions

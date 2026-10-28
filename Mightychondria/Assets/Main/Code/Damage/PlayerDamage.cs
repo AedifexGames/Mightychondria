@@ -1,3 +1,4 @@
+using Agents;
 using Physics;
 using UnityEngine;
 
@@ -13,6 +14,7 @@ public class PlayerDamage : MonoBehaviour
             if (selfIsJumping && !otherIsJumping)
             {
                 collision.gameObject.SetActive(false);
+                GameManager.instance.OnPlayerKilled(collision.gameObject.GetComponent<Core>().playerIndex, GetComponent<Core>().playerIndex);
             }
         }
     }

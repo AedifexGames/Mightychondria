@@ -10,12 +10,30 @@ public class GameManager : SingletonBehaviour<GameManager>
 
     private List<PlayerState> _playerStates = new List<PlayerState>();
     private bool _useTutorial = false;
+
+    private int currentPlayerCount;
+    private int livePlayerCount;
+    
+    // TEMP
+    private void Start()
+    {
+        BeginGameLoop();
+    }
     public void BeginGameLoop()
     {
         for (int i = 0; i < PlayerManager.instance.GetPlayerCount(); i++) OnPlayerJoin(i);
 
         if (_useTutorial) ChangeGameState(GameState.Tutorial);
         else ChangeGameState(GameState.Round);
+    }
+
+    public void OnPlayerKilled(int victimID, int killerID)
+    {
+        livePlayerCount--;
+        if (livePlayerCount <= 1)
+        {
+            OnRoundEnd();
+        }
     }
 
     public void OnRoundEnd()
@@ -66,7 +84,7 @@ public class GameManager : SingletonBehaviour<GameManager>
     {
         List<Vector2Int> victors = GetVictors();
         // null is invalid error code
-        if (victors.Count == 0) return null;
+        if (victors.Count == 0) return new List<int>();
         if (victors.Count == 1) return new List<int>{ victors[0].x };
 
         int highestNumberOfWins = victors[0].y;
@@ -92,6 +110,8 @@ public class GameManager : SingletonBehaviour<GameManager>
     public void OnPlayerJoin(int id)
     {
         _playerStates.Add(new PlayerState(id));
+        currentPlayerCount++;
+        livePlayerCount++;
     }
 
     public void OnPlayerLeave(int id)

@@ -5,7 +5,6 @@ using UnityEngine.InputSystem;
 public class PlayerManager : SingletonBehaviour<PlayerManager>
 {
     [SerializeField] private GameObject playerPrefab;
-    [SerializeField] private Transform[] spawnPoints;
     [SerializeField] private int maxPlayers = 4;
     private int _currentPlayerCount = 0;
     public static UnityEvent<int> onPlayerJoin = new UnityEvent<int>();
