@@ -542,7 +542,7 @@ GameObject:
   - component: {fileID: 410799109}
   - component: {fileID: 410799108}
   - component: {fileID: 410799107}
-  m_Layer: 7
+  m_Layer: 3
   m_Name: Death Wall Right
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -764,7 +764,7 @@ GameObject:
   - component: {fileID: 626552978}
   - component: {fileID: 626552977}
   - component: {fileID: 626552976}
-  m_Layer: 7
+  m_Layer: 3
   m_Name: Death Wall Left
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1044,7 +1044,7 @@ GameObject:
   - component: {fileID: 1040203660}
   - component: {fileID: 1040203659}
   - component: {fileID: 1040203658}
-  m_Layer: 7
+  m_Layer: 3
   m_Name: Death Wall Bottom
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1908,7 +1908,7 @@ GameObject:
   - component: {fileID: 2014665365}
   - component: {fileID: 2014665364}
   - component: {fileID: 2014665363}
-  m_Layer: 7
+  m_Layer: 3
   m_Name: Death Wall Top
   m_TagString: Untagged
   m_Icon: {fileID: 0}

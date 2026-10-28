@@ -85,6 +85,11 @@ namespace Agents.Input
             recipients.Add(c);
             c.playerIndex = playerIndex;
         }
+
+        public void RemoveNullReceipients()
+        {
+            recipients.RemoveAll(x => x == null);
+        }
         #endregion
 
         #region Input Callbacks

@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public class GameManager : SingletonBehaviour<GameManager>
 {
@@ -13,6 +14,9 @@ public class GameManager : SingletonBehaviour<GameManager>
 
     private int currentPlayerCount;
     private int livePlayerCount;
+
+    public MapSO[] maps;
+    public MapSO currentMap;
     
     // TEMP
     private void Start()
@@ -23,8 +27,8 @@ public class GameManager : SingletonBehaviour<GameManager>
     {
         for (int i = 0; i < PlayerManager.instance.GetPlayerCount(); i++) OnPlayerJoin(i);
 
-        if (_useTutorial) ChangeGameState(GameState.Tutorial);
-        else ChangeGameState(GameState.Round);
+        //if (_useTutorial) ChangeGameState(GameState.Tutorial);
+        //else ChangeGameState(GameState.Round);
     }
 
     public void OnPlayerKilled(int victimID, int killerID)
@@ -60,6 +64,29 @@ public class GameManager : SingletonBehaviour<GameManager>
     public void ChangeGameState(GameState s)
     {
         currentGameState = s;
+        switch (s)
+        {
+            case GameState.Round:
+                BeginNewRound();
+                break;
+        }
+    }
+
+    public void BeginNewRound()
+    {
+        UnloadCurrentMap();
+        LoadNewMap();
+        
+    }
+    public void UnloadCurrentMap()
+    {
+        SceneManager.UnloadSceneAsync(currentMap.SceneName);
+    }
+    public void LoadNewMap()
+    {
+        int mapIndex = Random.Range(0, maps.Length);
+        currentMap = maps[mapIndex];
+        SceneManager.LoadScene(currentMap.SceneName, LoadSceneMode.Additive);
     }
 
     /// <summary>

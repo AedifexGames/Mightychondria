@@ -365,7 +365,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerManager
   playerPrefab: {fileID: 8393755789295625163, guid: b1ccdd3f8b6b00a4ebf27e2b5acaaa26, type: 3}
-  spawnPoints: []
   maxPlayers: 4
 --- !u!114 &1439747224
 MonoBehaviour:
@@ -496,6 +495,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GameManager
   currentGameState: 0
+  maps:
+  - {fileID: 11400000, guid: 531afac155b1d344fa4b8ade7ec0fbaf, type: 2}
+  - {fileID: 11400000, guid: 87102fa1d8fddd041a16c620f6ce0c9e, type: 2}
+  - {fileID: 11400000, guid: 7ce6b7142b967e244a61d79f6f4de109, type: 2}
+  currentMap: {fileID: 11400000, guid: 7ce6b7142b967e244a61d79f6f4de109, type: 2}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

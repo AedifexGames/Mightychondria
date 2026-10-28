@@ -18,13 +18,13 @@ EditorBuildSettings:
     path: Assets/Main/Maps/Scenes/Map 1.unity
     guid: 99c9720ab356a0642a771bea13969a05
   - enabled: 1
+    path: Assets/Main/Maps/Scenes/Map 2.unity
+    guid: e7d5b373d31a394449cb149e513f9052
+  - enabled: 1
     path: Assets/Scenes/Menus/InterroundMenu.unity
     guid: 946bceb54f384ad4ca72f2c626f21d13
   - enabled: 1
     path: Assets/Scenes/Menus/ResultsMenu.unity
     guid: b26a21758b07c4a4ba706e75311e7f9e
-  - enabled: 1
-    path: Assets/Main/Maps/Scenes/Map 2.unity
-    guid: e7d5b373d31a394449cb149e513f9052
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0

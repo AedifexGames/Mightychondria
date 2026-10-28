@@ -12,7 +12,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 36a2e51dda5434b4aaf02014e62ea544, type: 3}
   m_Name: Map 1
   m_EditorClassIdentifier: Assembly-CSharp::MapSO
-  _scene:
-    sceneAsset: {fileID: 102900000, guid: 99c9720ab356a0642a771bea13969a05, type: 3}
-    scenePath: Assets/Main/Maps/Scenes/Map 1.unity
+  _scene: Map 1
   _maxPlayers: 4

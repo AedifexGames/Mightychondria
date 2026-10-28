@@ -1,0 +1,16 @@
+{
+    "name": "Map",
+    "rootNamespace": "",
+    "references": [
+        "GUID:d9dddeaeaad1e2a43b2b5010cad2ab53"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

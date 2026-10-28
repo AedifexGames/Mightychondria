@@ -20,8 +20,10 @@ public class RoundManager : SingletonBehaviour<RoundManager>
 
             var obj = GameObject.Instantiate(playerPrefab);
             obj.transform.position = spawnPoints[i].transform.position;
+            obj.transform.parent = transform;
 
             pips[i].AddReceipient(obj.GetComponent<Core>());
+            pips[i].RemoveNullReceipients();
         }
     }
 
@@ -51,8 +53,10 @@ public class RoundManager : SingletonBehaviour<RoundManager>
 
             var obj = GameObject.Instantiate(playerPrefab);
             obj.transform.position = spawnPoints[playerNum].transform.position;
+            obj.transform.parent = transform;
 
             pips[^1].AddReceipient(obj.GetComponent<Core>());
+            pips[^1].RemoveNullReceipients();
 
             GameManager.instance.OnPlayerJoin(playerNum);
         }
