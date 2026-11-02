@@ -18,6 +18,11 @@ namespace Agents.Input
         private InputActionMap _gameplayActionMap;
         private PlayerInput _playerInput;
         public int playerIndex;
+
+        public GameObject GetReceipient(int i) {
+            if (i >= recipients.Count) return null;
+            if (recipients[i] == null) return null;
+            return recipients[i].gameObject; }
         #endregion
 
         #region Functions

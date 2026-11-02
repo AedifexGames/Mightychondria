@@ -24,6 +24,7 @@ public class RoundManager : SingletonBehaviour<RoundManager>
 
             pips[i].AddReceipient(obj.GetComponent<Core>());
             pips[i].RemoveNullReceipients();
+            pips[i].GetComponent<ColorPlayerByNumber>().UpdateColor();
         }
     }
 

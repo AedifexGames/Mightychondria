@@ -48,6 +48,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: AgentInput::Agents.Input.PlayerInputProvider
   recipients:
   - {fileID: 2880980084409478155}
+  playerIndex: 0
 --- !u!114 &1105592777428128933
 MonoBehaviour:
   m_ObjectHideFlags: 0
