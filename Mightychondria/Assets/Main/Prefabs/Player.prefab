@@ -315,6 +315,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 135bf57cd3ff1d64fbca9654ef19366e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Agents.Core
+  playerIndex: 0
 --- !u!54 &945896144102000311
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -480,12 +481,44 @@ MonoBehaviour:
   m_EditorClassIdentifier: DashModule::Agents.Modules.JumpModule
   keys:
   - Dash
-  jumpForceMin: 30
-  jumpForceMax: 40
+  jumpForceMin: 25
+  jumpForceMax: 45
   jumpMinCharge: 0.3
-  jumpMaxCharge: 2
-  jumpTimeMin: 1.5
-  jumpTimeMax: 1.5
+  jumpMaxCharge: 1
+  jumpTimeMin: 1.2
+  jumpTimeMax: 1.4
+  maxIndicator: {fileID: 3339482002885107983, guid: a80662cd50190784e968ab7ba7ca42b2, type: 3}
+  minIndicator: {fileID: 3339482002885107983, guid: 2441a16e12c98f248b9c8ac92a6cab95, type: 3}
+  onChargeBegin:
+    m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 8806166045712642825}
+        m_TargetAssemblyTypeName: Agents.Modules.MovementModule, MovementModule
+        m_MethodName: SetMovementMultiplier
+        m_Mode: 4
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0.33
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
+  onChargeEnd:
+    m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 8806166045712642825}
+        m_TargetAssemblyTypeName: Agents.Modules.MovementModule, MovementModule
+        m_MethodName: SetMovementMultiplier
+        m_Mode: 4
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 1
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!114 &308576426226729470
 MonoBehaviour:
   m_ObjectHideFlags: 0
