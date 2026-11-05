@@ -15,6 +15,8 @@ public class GameManager : SingletonBehaviour<GameManager>
     private int currentPlayerCount;
     private int livePlayerCount;
 
+    [SerializeField] private string interroundMenuName = "InterroundMenu";
+
     public MapSO[] maps;
     public MapSO currentMap;
     
@@ -48,7 +50,7 @@ public class GameManager : SingletonBehaviour<GameManager>
             case 0: // No winners
                 // Go to next round
                 _currentRound++;
-                ChangeGameState(GameState.Round);
+                ChangeGameState(GameState.RoundEnd);
                 break;
             case 1: // One winner
                 // Go to victory screen
@@ -69,12 +71,28 @@ public class GameManager : SingletonBehaviour<GameManager>
             case GameState.Round:
                 BeginNewRound();
                 break;
+            case GameState.RoundEnd:
+                DisplayInterroundMenu();
+                break;
         }
+    }
+
+    public void DisplayInterroundMenu()
+    {
+        Time.timeScale = 0f;
+        SceneManager.LoadScene(interroundMenuName, LoadSceneMode.Additive);
+    }
+    public void UnloadInterroundMenu()
+    {
+        Time.timeScale = 1f;
+        if (SceneManager.GetSceneByName(interroundMenuName).isLoaded)
+            SceneManager.UnloadSceneAsync(interroundMenuName);
     }
 
     public void BeginNewRound()
     {
         UnloadCurrentMap();
+        UnloadInterroundMenu();
         LoadNewMap();
         
     }
