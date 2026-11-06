@@ -90,6 +90,11 @@ namespace Agents.Input
             recipients.Add(c);
             c.playerIndex = playerIndex;
         }
+        public void AddReceipient(Core c, int i)
+        {
+            recipients.Add(c);
+            c.playerIndex = i;
+        }
 
         public void RemoveNullReceipients()
         {

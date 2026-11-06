@@ -10,6 +10,9 @@ public class GameManager : SingletonBehaviour<GameManager>
     private int _currentRound = -1;
 
     private List<PlayerState> _playerStates = new List<PlayerState>();
+
+    public List<PlayerState> PlayerStates { get { return _playerStates; } }
+
     private bool _useTutorial = false;
 
     private int currentPlayerCount;
@@ -36,6 +39,8 @@ public class GameManager : SingletonBehaviour<GameManager>
     public void OnPlayerKilled(int victimID, int killerID)
     {
         livePlayerCount--;
+        print("Killer ID: " + killerID);
+        PlayerAddWin(killerID);
         if (livePlayerCount <= 1)
         {
             OnRoundEnd();

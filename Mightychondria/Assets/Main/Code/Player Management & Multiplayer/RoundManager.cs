@@ -56,7 +56,7 @@ public class RoundManager : SingletonBehaviour<RoundManager>
             obj.transform.position = spawnPoints[playerNum].transform.position;
             obj.transform.parent = transform;
 
-            pips[^1].AddReceipient(obj.GetComponent<Core>());
+            pips[^1].AddReceipient(obj.GetComponent<Core>(), playerNum);
             pips[^1].RemoveNullReceipients();
 
             GameManager.instance.OnPlayerJoin(playerNum);

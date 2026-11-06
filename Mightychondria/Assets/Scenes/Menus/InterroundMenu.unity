@@ -736,6 +736,7 @@ GameObject:
   - component: {fileID: 352238359}
   - component: {fileID: 352238361}
   - component: {fileID: 352238360}
+  - component: {fileID: 352238362}
   m_Layer: 5
   m_Name: Vertical Layout Group
   m_TagString: Untagged
@@ -831,6 +832,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 352238357}
   m_CullTransparentMesh: 1
+--- !u!114 &352238362
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 352238357}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bc1306b9935bc9641ba0482267d8f4f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UI::InterroundMenuManager
+  _numWinsNeeded: 8
 --- !u!1001 &357506650
 PrefabInstance:
   m_ObjectHideFlags: 0
