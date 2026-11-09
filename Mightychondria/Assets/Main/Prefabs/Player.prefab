@@ -197,11 +197,11 @@ GameObject:
   - component: {fileID: 8806166045712642825}
   - component: {fileID: 7136047121545467471}
   - component: {fileID: 2342380602489779997}
-  - component: {fileID: 2525614930552953347}
   - component: {fileID: 2812123405306874733}
   - component: {fileID: 8091708332888339870}
   - component: {fileID: 60933737339613232}
   - component: {fileID: 308576426226729470}
+  - component: {fileID: 6923601900586283247}
   m_Layer: 6
   m_Name: Player
   m_TagString: Untagged
@@ -420,22 +420,6 @@ MonoBehaviour:
     m_Bits: 128
   respawnPoint: {fileID: 0}
   score: 0
---- !u!114 &2525614930552953347
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 9201465658495670530}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1960850f578599940acbd38a44c3f9c4, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CollectableManager
-  collectableMask:
-    serializedVersion: 2
-    m_Bits: 256
-  score: 0
 --- !u!114 &2812123405306874733
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -531,3 +515,22 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b5ae666c65fee9f40a84b2ed70701c82, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Damage::PlayerDamage
+--- !u!114 &6923601900586283247
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9201465658495670530}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d041bd554702c5e428224cb695d1c771, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerSplit
+  foodMask:
+    serializedVersion: 2
+    m_Bits: 256
+  currentFood: 0
+  baseSize: {x: 1, y: 1, z: 1}
+  maxSize: {x: 1.5, y: 1.5, z: 1.5}
+  maxFood: 5
