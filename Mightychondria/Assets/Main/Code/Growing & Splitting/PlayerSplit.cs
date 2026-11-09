@@ -8,6 +8,8 @@ public class PlayerSplit : MonoBehaviour
     [SerializeField] private Vector3 maxSize;
     private Vector3 currentSize;
     [SerializeField] private int maxFood = 5;
+    [SerializeField] private int foodNeededToSplit = 4;
+    [SerializeField] private GameObject clonePlayer;
 
     private void Start()
     {
@@ -30,6 +32,20 @@ public class PlayerSplit : MonoBehaviour
         transform.localScale = newSize;
     }
 
+    public void TrySplit()
+    {
+        if (currentFood >= foodNeededToSplit)
+        {
+            Split();
+        }
+    }
+
+    private void Split()
+    {
+        var obj = GameObject.Instantiate(clonePlayer);
+        obj.transform.position = transform.position + Vector3.up;
+    }
+    
     private void OnCollisionEnter(Collision collision)
     {
         if ((foodMask.value & (1 << collision.gameObject.layer)) != 0)
@@ -38,6 +54,7 @@ public class PlayerSplit : MonoBehaviour
             collision.gameObject.SetActive(false);
         }
     }
+
     private void OnTriggerEnter(Collider other)
     {
         if ((foodMask.value & (1 << other.gameObject.layer)) != 0)
