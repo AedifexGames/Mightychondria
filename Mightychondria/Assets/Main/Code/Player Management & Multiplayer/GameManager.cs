@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using System.Collections.Generic;
+using Unity.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -9,14 +10,22 @@ public class GameManager : SingletonBehaviour<GameManager>
 
     private int _currentRound = -1;
 
-    private List<PlayerState> _playerStates = new List<PlayerState>();
+    private List<CellState> _cellStates = new List<CellState>();
 
-    public List<PlayerState> PlayerStates { get { return _playerStates; } }
+    public List<CellState> CellStates { get { return _cellStates; } }
 
     private bool _useTutorial = false;
 
-    private int currentPlayerCount;
-    private int livePlayerCount;
+    [SerializeField] private GameObject clonePlayer;
+
+    /// <summary>
+    /// How many different cell species are alive in the current round
+    /// </summary>
+    private int liveCellCount;
+    /// <summary>
+    /// How many different players/agents are alive for each cell species in the current round
+    /// </summary>
+    [SerializeField] private List<int> livePlayerCounts = new List<int>();
 
     [SerializeField] private string interroundMenuName = "InterroundMenu";
 
@@ -28,23 +37,52 @@ public class GameManager : SingletonBehaviour<GameManager>
     {
         BeginGameLoop();
     }
+    private void OnEnable()
+    {
+        MultiplayerManager.onPlayerJoin.AddListener(OnCellJoin);
+    }
+    private void OnDisable()
+    {
+        MultiplayerManager.onPlayerJoin.RemoveListener(OnCellJoin);
+    }
     public void BeginGameLoop()
     {
-        for (int i = 0; i < PlayerManager.instance.GetPlayerCount(); i++) OnPlayerJoin(i);
-
-        //if (_useTutorial) ChangeGameState(GameState.Tutorial);
-        //else ChangeGameState(GameState.Round);
+        for (int i = 0; i < MultiplayerManager.instance.GetCellCount(); i++) OnCellJoin(i);
     }
 
     public void OnPlayerKilled(int victimID, int killerID)
     {
-        livePlayerCount--;
-        print("Killer ID: " + killerID);
-        PlayerAddWin(killerID);
-        if (livePlayerCount <= 1)
+        livePlayerCounts[victimID]--;
+        if (livePlayerCounts[victimID] <= 0)
+        {
+            PlayerAddWin(killerID);
+            OnCellEliminated(victimID);
+        }
+    }
+
+    public void OnCellEliminated(int id)
+    {
+        liveCellCount--;
+        if (liveCellCount <= 1)
         {
             OnRoundEnd();
         }
+    }
+
+    public int GetNumberOfPlayersByCell(int cellID)
+    {
+        if (cellID < 0) return 0;
+        if (cellID >= livePlayerCounts.Count) return 0;
+        return livePlayerCounts[cellID];
+    }
+
+    public void OnPlayerSplit(int splitterID, Transform splitterTransform)
+    {
+        livePlayerCounts[splitterID]++;
+        var obj = GameObject.Instantiate(clonePlayer);
+        obj.transform.position = splitterTransform.position + Vector3.up;
+        var pm = obj.GetComponent<PlayerManager>();
+        pm.CreatePlayer(splitterID);
     }
 
     public void OnRoundEnd()
@@ -120,7 +158,7 @@ public class GameManager : SingletonBehaviour<GameManager>
     {
         List<Vector2Int> victors = new List<Vector2Int>();
         // If any players have won enough rounds to gain the victory, then let them win
-        foreach (PlayerState state in _playerStates)
+        foreach (CellState state in _cellStates)
         {
             if (state.numberOfWins >= GameConfig.WinsToVictory)
             {
@@ -157,46 +195,43 @@ public class GameManager : SingletonBehaviour<GameManager>
         return result;
     }
 
-    public void OnPlayerJoin(int id)
+    public void OnCellJoin(int id)
     {
-        _playerStates.Add(new PlayerState(id));
-        currentPlayerCount++;
-        livePlayerCount++;
+        print(id + " joined");
+        _cellStates.Add(new CellState(id));
+        liveCellCount++;
+        livePlayerCounts.Add(1);
     }
 
-    public void OnPlayerLeave(int id)
+    public void OnCellLeave(int id)
     {
-        foreach (PlayerState state in _playerStates)
+        foreach (CellState state in _cellStates)
         {
             if (state.id == id)
             {
-                _playerStates.Remove(state);
+                _cellStates.Remove(state);
+                livePlayerCounts.Remove(id);
             }
         }
     }
 
-    public void UpdatePlayerSkin(int id, int skin)
+    public void UpdateCellSkin(int id, int skin)
     {
-        for (int i = 0; i < _playerStates.Count; i++)
-        {
-            if (_playerStates[i].id == id)
-            {
-                PlayerState s = _playerStates[i];
-                s.skin = skin;
-                _playerStates[i] = s;
-            }
-        }
+        if (!HasCellStateWithID(id)) return;
+        var s = GetCellStateByID(id);
+        s.skin = skin;
+        SetCellStateByID(id, s);
     }
 
-    public void PlayerGainPowerup(int id, PowerupSO p)
+    public void CellGainPowerup(int id, PowerupSO p)
     {
-        for (int i = 0; i < _playerStates.Count; i++)
+        for (int i = 0; i < _cellStates.Count; i++)
         {
-            if (_playerStates[i].id == id)
+            if (_cellStates[i].id == id)
             {
-                PlayerState s = _playerStates[i];
+                CellState s = _cellStates[i];
                 int r = s.AddPowerup(p);
-                _playerStates[i] = s;
+                _cellStates[i] = s;
 
                 // If we lost a powerup
                 if (r == 1)
@@ -209,16 +244,51 @@ public class GameManager : SingletonBehaviour<GameManager>
 
     public void PlayerAddWin(int id)
     {
-        for (int i = 0; i < _playerStates.Count; i++)
+        if (HasCellStateWithID(id))
         {
-            if (_playerStates[i].id == id)
+            var s = GetCellStateByID(id);
+            s.numberOfWins++;
+            SetCellStateByID(id, s);
+        }
+    }
+
+    #region CellState Helpers
+    public bool HasCellStateWithID(int id)
+    {
+        for (int i = 0; i < _cellStates.Count; i++)
+        {
+            if (_cellStates[i].id == id)
             {
-                PlayerState s = _playerStates[i];
-                s.numberOfWins++;
-                _playerStates[i] = s;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public CellState GetCellStateByID(int id)
+    {
+        for (int i = 0; i < _cellStates.Count; i++)
+        {
+            if (_cellStates[i].id == id)
+            {
+                return _cellStates[i];
+            }
+        }
+        return new CellState(-1);
+    }
+
+    public void SetCellStateByID(int id, CellState s)
+    {
+        if (!HasCellStateWithID(id)) return;
+        for (int i = 0; i < _cellStates.Count; i++)
+        {
+            if (_cellStates[i].id == id)
+            {
+                _cellStates[i] = s;
             }
         }
     }
+    #endregion
 }
 
 public static class GameConfig
@@ -227,7 +297,7 @@ public static class GameConfig
     public static int WinsToVictory = 8;
 }
 
-public struct PlayerState
+public struct CellState
 {
     public int id;
     public int numberOfWins;
@@ -244,7 +314,7 @@ public struct PlayerState
         return 0;
     }
 
-    public PlayerState(int _id, int _numberOfWins, int _skin)
+    public CellState(int _id, int _numberOfWins, int _skin)
     {
         id = _id;
         numberOfWins = _numberOfWins;
@@ -252,7 +322,7 @@ public struct PlayerState
         _powerups = new List<PowerupSO>();
     }
 
-    public PlayerState(int _id)
+    public CellState(int _id)
     {
         id = _id;
         numberOfWins = 0;

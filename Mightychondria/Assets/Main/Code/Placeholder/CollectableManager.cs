@@ -9,7 +9,7 @@ public class CollectableManager : MonoBehaviour
         if ((collectableMask.value & (1 << collision.gameObject.layer)) != 0)
         {
             score++;
-            collision.gameObject.SetActive(false);
+            //collision.gameObject.SetActive(false);
         }
     }
     private void OnTriggerEnter(Collider other)
@@ -17,7 +17,7 @@ public class CollectableManager : MonoBehaviour
         if ((collectableMask.value & (1 << other.gameObject.layer)) != 0)
         {
             score++;
-            other.gameObject.SetActive(false);
+            //other.gameObject.SetActive(false);
         }
     }
 }

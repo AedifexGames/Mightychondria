@@ -7,14 +7,14 @@ using UnityEngine.InputSystem;
 
 public class RoundManager : SingletonBehaviour<RoundManager>
 {
-    List<PlayerInputProvider> pips = new List<PlayerInputProvider>();
+    List<InputProvider> ips = new List<InputProvider>();
     public List<Transform> spawnPoints = new List<Transform>();
     public GameObject playerPrefab;
 
     private void Start()
     {
-        pips = FindObjectsByType<PlayerInputProvider>(FindObjectsSortMode.None).ToList<PlayerInputProvider>();
-        for (int i = 0; i < pips.Count; i++)
+        ips = FindObjectsByType<InputProvider>(FindObjectsSortMode.None).ToList<InputProvider>();
+        for (int i = 0; i < ips.Count; i++)
         {
             if (spawnPoints.Count <= i) break;
 
@@ -22,23 +22,22 @@ public class RoundManager : SingletonBehaviour<RoundManager>
             obj.transform.position = spawnPoints[i].transform.position;
             obj.transform.parent = transform;
 
-            pips[i].AddReceipient(obj.GetComponent<Core>());
-            pips[i].RemoveNullReceipients();
-            pips[i].GetComponent<ColorPlayerByNumber>().UpdateColor();
+            ips[i].AddReceipient(obj.GetComponent<Core>());
+            ips[i].RemoveNullReceipients();
         }
     }
 
     private void OnEnable()
     {
 #if UNITY_EDITOR
-        PlayerManager.onPlayerJoin.AddListener(JoinPlayerLive);
+        MultiplayerManager.onPlayerJoin.AddListener(JoinPlayerLive);
 #endif
     }
 
     private void OnDisable()
     {
 #if UNITY_EDITOR
-        PlayerManager.onPlayerJoin.RemoveListener(JoinPlayerLive);
+        MultiplayerManager.onPlayerJoin.RemoveListener(JoinPlayerLive);
 #endif
     }
 
@@ -48,18 +47,19 @@ public class RoundManager : SingletonBehaviour<RoundManager>
         Debug.Log(livePips.Count);
         for (int i = 0; i < livePips.Count; i++)
         {
-            if (pips.Contains(livePips[i])) continue;
+            if (ips.Contains(livePips[i])) continue;
 
-            pips.Add(livePips[i]);
+            ips.Add(livePips[i]);
 
             var obj = GameObject.Instantiate(playerPrefab);
             obj.transform.position = spawnPoints[playerNum].transform.position;
             obj.transform.parent = transform;
 
-            pips[^1].AddReceipient(obj.GetComponent<Core>(), playerNum);
-            pips[^1].RemoveNullReceipients();
+            ips[^1].AddReceipient(obj.GetComponent<Core>());
+            ips[^1].RemoveNullReceipients();
+            ips[^1].GetComponent<PlayerManager>().CreatePlayer(playerNum);
 
-            GameManager.instance.OnPlayerJoin(playerNum);
+            //GameManager.instance.OnCellJoin(playerNum);
         }
     }
 

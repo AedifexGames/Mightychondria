@@ -36,7 +36,7 @@ public class InterroundMenuManager : MonoBehaviour
         roundIcon.GetComponent<Image>().color = Color.green;
     }
 
-    void InitializePlayerWins(int playerNum, PlayerState state)
+    void InitializePlayerWins(int playerNum, CellState state)
     {
         for (int i = 0; i < state.numberOfWins; i++)
         {
@@ -46,7 +46,7 @@ public class InterroundMenuManager : MonoBehaviour
 
     void InitializeAllPlayerWins()
     {
-        var states = GameManager.instance.PlayerStates;
+        var states = GameManager.instance.CellStates;
         for (int i = 0; i < states.Count; i++)
         {
             InitializePlayerWins(i, states[i]);

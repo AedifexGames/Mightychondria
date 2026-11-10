@@ -46,7 +46,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 135bf57cd3ff1d64fbca9654ef19366e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Agent::Agents.Core
-  playerIndex: 0
 --- !u!114 &3384504066838748670
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -89,6 +88,7 @@ GameObject:
   - component: {fileID: 4727404579657103592}
   - component: {fileID: 1105592777428128933}
   - component: {fileID: 4389979031623226435}
+  - component: {fileID: -4820402802049390026}
   - component: {fileID: -5720719636211549588}
   m_Layer: 0
   m_Name: Player Manager
@@ -127,7 +127,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: AgentInput::Agents.Input.PlayerInputProvider
   recipients:
   - {fileID: 3765273053394108995}
-  playerIndex: 0
 --- !u!114 &1105592777428128933
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -170,6 +169,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 75e340c5e07f192449e1a4a256dba690, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DontDestroyOnLoad
+--- !u!114 &-4820402802049390026
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8393755789295625163}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 72634de34ed458c4a9f9ca22354304e1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Multiplayer::PlayerManager
 --- !u!114 &-5720719636211549588
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -183,5 +194,4 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: DynamicColors::ColorPlayerByNumber
   color: {fileID: 11400000, guid: ffe0cafe752c6f648a2f0d09494d5532, type: 2}
-  source: {fileID: 4727404579657103592}
-  target: {fileID: 0}
+  source: {fileID: -4820402802049390026}

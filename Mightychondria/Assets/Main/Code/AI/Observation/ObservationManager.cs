@@ -121,8 +121,8 @@ namespace AI.Observation
 
         public static bool IsDone(bool doneFlag, StateParameters stateParameters)
         {
-            if (doneFlag) stateParameters.levelResetter.ResetLevel();
-            else if (ExoInterface.GetNumCoins() == 0) {doneFlag = true; stateParameters.levelResetter.ResetLevel();}
+            /*if (doneFlag) stateParameters.levelResetter.ResetLevel();
+            else if (ExoInterface.GetNumCoins() == 0) {doneFlag = true; stateParameters.levelResetter.ResetLevel();}*/
             return doneFlag;
         }
 

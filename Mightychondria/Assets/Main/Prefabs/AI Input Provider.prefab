@@ -10,6 +10,8 @@ GameObject:
   m_Component:
   - component: {fileID: 973503690242452736}
   - component: {fileID: 265447112792711770}
+  - component: {fileID: 2938014482356588408}
+  - component: {fileID: -1825188048948511871}
   m_Layer: 0
   m_Name: AI Input Provider
   m_TagString: Untagged
@@ -48,6 +50,32 @@ MonoBehaviour:
   recipients:
   - {fileID: 7383959352835429783}
   debug: 0
+--- !u!114 &2938014482356588408
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3309103697952856456}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 72634de34ed458c4a9f9ca22354304e1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Multiplayer::PlayerManager
+--- !u!114 &-1825188048948511871
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3309103697952856456}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 944371d49ff534345a2ef814c35b83dc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Multiplayer::ColorPlayerByNumber
+  color: {fileID: 11400000, guid: ffe0cafe752c6f648a2f0d09494d5532, type: 2}
+  source: {fileID: 2938014482356588408}
 --- !u!1001 &207309863289809289
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -60,6 +88,14 @@ PrefabInstance:
       propertyPath: respawnPoint
       value: 
       objectReference: {fileID: 973503690242452736}
+    - target: {fileID: 3723689153410797420, guid: 5e644ed736ae72b49a3b82e407c375ff, type: 3}
+      propertyPath: source
+      value: 
+      objectReference: {fileID: 2938014482356588408}
+    - target: {fileID: 5100667290985331148, guid: 5e644ed736ae72b49a3b82e407c375ff, type: 3}
+      propertyPath: clonePlayer
+      value: 
+      objectReference: {fileID: 3309103697952856456}
     - target: {fileID: 6444240525164761121, guid: 5e644ed736ae72b49a3b82e407c375ff, type: 3}
       propertyPath: m_Name
       value: AI Player

@@ -1,34 +1,35 @@
+using Agents;
+using Agents.Input;
 using UnityEngine;
-using UnityEngine.Events;
-using UnityEngine.InputSystem;
 
-public class PlayerManager : SingletonBehaviour<PlayerManager>
+public class PlayerManager : MonoBehaviour
 {
-    [SerializeField] private GameObject playerPrefab;
-    [SerializeField] private int maxPlayers = 4;
-    private int _currentPlayerCount = 0;
-    public static UnityEvent<int> onPlayerJoin = new UnityEvent<int>();
+    bool isControlledByUser;
+    int teamNumber;
+    int cellNumber;
+    int playerNumber;
 
-    private void Start()
+    InputProvider ip;
+
+    Core core;
+
+    public void CreatePlayer(int cellNumber)
     {
-        // Enable joining for all players
-        var playerInputManager = GetComponent<PlayerInputManager>();
-        playerInputManager.EnableJoining();
+        this.cellNumber = cellNumber;
+        ip = GetComponent<InputProvider>();
+        core = ip.GetLastRecipient().GetComponent<Core>();
+        core.SetCellNumber(cellNumber);
+        playerNumber = GameManager.instance.GetNumberOfPlayersByCell(cellNumber);
+        var cpbn = GetComponent<ColorPlayerByNumber>();
+        cpbn.SetSource(this);
+        cpbn.UpdateColor();
     }
 
-    // Called when a player joins
-    public void OnPlayerJoined(PlayerInput playerInput)
+    public GameObject GetPlayerGameObject()
     {
-        int playerIndex = playerInput.playerIndex;
-        Debug.Log($"Player {playerIndex} joined!");
-        _currentPlayerCount++;
-        onPlayerJoin?.Invoke(playerIndex);
+        if (core == null) return null;
+        return core.gameObject;
     }
 
-    public void OnPlayerLeft(PlayerInput playerInput)
-    {
-        _currentPlayerCount--;
-    }
-
-    public int GetPlayerCount() { return _currentPlayerCount; }
+    public int GetCellNumber() { return cellNumber; }
 }

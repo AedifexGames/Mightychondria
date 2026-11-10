@@ -1,17 +1,10 @@
-using Agents.Input;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using static UnityEngine.GraphicsBuffer;
 
 public class ColorPlayerByNumber : MonoBehaviour
 {
     [SerializeField] ColorByNumberSO color;
-    [SerializeField] PlayerInputProvider source;
-    
-    private void Start()
-    {
-        UpdateColor();
-    }
+    [SerializeField] PlayerManager source;
 
     public void UpdateColor(Scene s, LoadSceneMode l)
     {
@@ -22,9 +15,14 @@ public class ColorPlayerByNumber : MonoBehaviour
     {
         print("Updating Color");
         if (source == null) return;
-        if (source.GetReceipient(1) == null) return;
-        Renderer target = source.GetReceipient(1).GetComponent<Renderer>();
+        if (source.GetPlayerGameObject() == null) return;
+        Renderer target = source.GetPlayerGameObject().GetComponent<Renderer>();
         if (target == null) return;
-        target.material.color = color.GetColor(source.playerIndex);
+        target.material.color = color.GetColor(source.GetCellNumber());
+    }
+
+    public void SetSource(PlayerManager s)
+    {
+        source = s;
     }
 }

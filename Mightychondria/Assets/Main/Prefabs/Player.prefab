@@ -202,6 +202,7 @@ GameObject:
   - component: {fileID: 60933737339613232}
   - component: {fileID: 308576426226729470}
   - component: {fileID: 6923601900586283247}
+  - component: {fileID: 4386263642828227056}
   m_Layer: 6
   m_Name: Player
   m_TagString: Untagged
@@ -315,7 +316,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 135bf57cd3ff1d64fbca9654ef19366e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Agents.Core
-  playerIndex: 0
 --- !u!54 &945896144102000311
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -534,3 +534,20 @@ MonoBehaviour:
   baseSize: {x: 1, y: 1, z: 1}
   maxSize: {x: 1.5, y: 1.5, z: 1.5}
   maxFood: 5
+  foodNeededToSplit: 4
+--- !u!114 &4386263642828227056
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9201465658495670530}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1960850f578599940acbd38a44c3f9c4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: EnvSignals::CollectableManager
+  collectableMask:
+    serializedVersion: 2
+    m_Bits: 256
+  score: 0
