@@ -11,6 +11,17 @@ namespace Agents.Input
         /// Cores that receive input from this provider.
         /// </summary>
         [SerializeField] protected List<Core> recipients = new List<Core>();
+
+        private int cellNumber;
+        public void SetCellNumber(int i)
+        {
+            cellNumber = i;
+        }
+        public int GetCellNumber()
+        {
+            return cellNumber;
+        }
+
         /// <summary>
         /// Send the specified input to our recipients.
         /// </summary>

@@ -17,6 +17,7 @@ public class PlayerManager : MonoBehaviour
     {
         this.cellNumber = cellNumber;
         ip = GetComponent<InputProvider>();
+        ip.SetCellNumber(cellNumber);
         core = ip.GetLastRecipient().GetComponent<Core>();
         core.SetCellNumber(cellNumber);
         playerNumber = GameManager.instance.GetNumberOfPlayersByCell(cellNumber);

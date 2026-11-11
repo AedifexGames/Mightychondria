@@ -24,6 +24,7 @@ public class RoundManager : SingletonBehaviour<RoundManager>
 
             ips[i].AddReceipient(obj.GetComponent<Core>());
             ips[i].RemoveNullReceipients();
+            ips[i].GetComponent<PlayerManager>().CreatePlayer(ips[i].GetCellNumber());
         }
     }
 

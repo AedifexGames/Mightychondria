@@ -80,6 +80,7 @@ public class GameManager : SingletonBehaviour<GameManager>
     {
         livePlayerCounts[splitterID]++;
         var obj = GameObject.Instantiate(clonePlayer);
+        obj.transform.parent = splitterTransform.parent;
         obj.transform.position = splitterTransform.position + Vector3.up;
         var pm = obj.GetComponent<PlayerManager>();
         pm.CreatePlayer(splitterID);

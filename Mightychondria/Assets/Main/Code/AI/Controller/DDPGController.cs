@@ -37,7 +37,7 @@ namespace AI.Controller
         private float epsilon = 0.001f; // Exploration decay rate
         private int replayBufferSize = 1000; // Size of the replay buffer
         private int batchSize = 64; // Size of the mini-batch for gradient updates
-        private bool training = true;
+        [SerializeField]private bool training = true;
         private int numSteps = 1;
         private int stepCount = 0;
 
