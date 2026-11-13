@@ -203,6 +203,7 @@ GameObject:
   - component: {fileID: 308576426226729470}
   - component: {fileID: 6923601900586283247}
   - component: {fileID: 4386263642828227056}
+  - component: {fileID: -1712627369070306042}
   m_Layer: 6
   m_Name: Player
   m_TagString: Untagged
@@ -342,7 +343,7 @@ Rigidbody:
   m_IsKinematic: 0
   m_Interpolate: 0
   m_Constraints: 112
-  m_CollisionDetection: 0
+  m_CollisionDetection: 1
 --- !u!114 &7215347181357850412
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -439,6 +440,7 @@ MonoBehaviour:
   dashTime: 1.5
   dashCooldown: 0.25
   dashReady: 1
+  forwardVector: {x: 0, y: 0, z: 1}
 --- !u!114 &8091708332888339870
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -473,6 +475,7 @@ MonoBehaviour:
   jumpTimeMax: 1.4
   maxIndicator: {fileID: 3339482002885107983, guid: a80662cd50190784e968ab7ba7ca42b2, type: 3}
   minIndicator: {fileID: 3339482002885107983, guid: 2441a16e12c98f248b9c8ac92a6cab95, type: 3}
+  forwardVector: {x: 0, y: 0, z: 1}
   onChargeBegin:
     m_PersistentCalls:
       m_Calls:
@@ -551,3 +554,19 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 256
   score: 0
+--- !u!114 &-1712627369070306042
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9201465658495670530}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d770c5f78b3a4d14ea4d3be78a51a971, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Powerup::PlayerPowerupManager
+  powerupMask:
+    serializedVersion: 2
+    m_Bits: 512
+  powerups: []

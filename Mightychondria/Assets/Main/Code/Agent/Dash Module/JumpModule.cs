@@ -28,6 +28,8 @@ namespace Agents.Modules
 
         [SerializeField] private GameObject maxIndicator;
         [SerializeField] private GameObject minIndicator;
+
+        public Vector3 forwardVector = Vector3.forward;
         private bool _jumpCharging = false;
         public bool IsCharging() { return _jumpCharging; }
         public UnityEvent onChargeBegin;
@@ -55,7 +57,7 @@ namespace Agents.Modules
                         float time = percent * (jumpTimeMax - jumpTimeMin) + jumpTimeMin;
                         //Add our dash force
                         rb.AddForce("Jump",
-                            Quaternion.Euler(transform.rotation.eulerAngles.x, transform.rotation.eulerAngles.y, 0f) * Vector3.forward * force,
+                            Quaternion.Euler(transform.rotation.eulerAngles.x, transform.rotation.eulerAngles.y, 0f) * forwardVector * force,
                             time);
                     }
                 }

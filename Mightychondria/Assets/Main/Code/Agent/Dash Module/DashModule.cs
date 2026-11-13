@@ -23,7 +23,8 @@ namespace Agents.Modules
         [SerializeField] protected float dashTime = 0.3f;
         [SerializeField] protected float dashCooldown = 1.5f;
         [SerializeField] protected bool dashReady = true;
-        
+        public Vector3 forwardVector = Vector3.forward;
+
         private float _dashTimeCache;
         #endregion
 
@@ -41,8 +42,8 @@ namespace Agents.Modules
                 {
                     //Add our dash force
                     rb.AddForce("Dash",
-                        //Quaternion.Euler(transform.rotation.eulerAngles.x, transform.rotation.eulerAngles.y, 0f) * Vector3.forward * dashForce,
-                        transform.forward * dashForce,
+                        Quaternion.Euler(transform.rotation.eulerAngles.x, transform.rotation.eulerAngles.y, 0f) * forwardVector * dashForce,
+                        //transform.forward * dashForce,
                         dashTime);
                     StartCoroutine(DashCooldown());
                 }
