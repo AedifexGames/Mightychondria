@@ -1,24 +1,33 @@
 using Agents.Modules;
+using Physics;
 using UnityEngine;
 
 [RequireComponent(typeof(DashModule))]
 public class HopDashPowerup : BasePowerup
 {
-    float jumpForce = .05f;
+    public float jumpForce = 11f;
+    public float decay = 450f;
     private DashModule dashModule;
+    private RigidbodyManager rb;
     private void Start()
     {
         dashModule = GetComponent<DashModule>();
+        rb = GetComponent<RigidbodyManager>();
     }
 
     public override void ActivatePowerup()
     {
         Start();
-        dashModule.forwardVector = dashModule.forwardVector + (Vector3.up * jumpForce);
+        dashModule.onDash.AddListener(Hop);
     }
 
     public override void DeactivatePowerup()
     {
-        dashModule.forwardVector = dashModule.forwardVector - (Vector3.up * jumpForce);
+        dashModule.onDash.RemoveListener(Hop);
+    }
+
+    public void Hop()
+    {
+        rb.AddForce("Hop", Vector3.up * jumpForce, decay);
     }
 }

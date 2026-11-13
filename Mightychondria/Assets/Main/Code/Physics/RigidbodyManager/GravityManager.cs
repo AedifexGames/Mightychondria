@@ -31,15 +31,15 @@ namespace Physics
                 _rb.SetForce("Gravity", Vector3.zero);
                 return;
             }
-            //if (_rb.HasForce("JumpModule"))
-            //{
-            //    if (_rb.GetForce("JumpModule").ApplyVelocity != Vector2.zero)
-            //    {
-            //        _inFreeFall = false;
-            //        _rb.SetForce("Gravity", Vector2.zero);
-            //        return;
-            //    }
-            //}
+            if (_rb.HasForce("Hop"))
+            {
+                if (_rb.GetForce("Hop").ApplyVelocity != Vector3.zero)
+                {
+                    _inFreeFall = false;
+                    _rb.SetForce("Gravity", Vector3.zero);
+                    return;
+                }
+            }
             if (_inFreeFall) return;
             _rb.SetForce("Gravity", Vector3.zero);
             StartCoroutine(FreeFall());
@@ -49,11 +49,11 @@ namespace Physics
         {
             _inFreeFall = true;
             _freeFallTime = 0;
-            _currentFreeFallAcceleration = 0;
+            _currentFreeFallAcceleration = 1f;
             while (!_groundedListener.Grounded() && _inFreeFall)
             {
-                _freeFallTime += Time.deltaTime;
-                _currentFreeFallAcceleration += _gravityAcceleration * Time.deltaTime;
+                _freeFallTime += Time.fixedDeltaTime;
+                _currentFreeFallAcceleration += _gravityAcceleration * Time.fixedDeltaTime;
                 _rb.SetForce("Gravity", new Vector3(0, -_maxGravity * _currentFreeFallAcceleration, 0));
                 yield return new WaitForFixedUpdate();
             }

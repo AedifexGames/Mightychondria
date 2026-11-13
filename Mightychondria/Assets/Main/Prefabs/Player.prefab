@@ -339,7 +339,7 @@ Rigidbody:
     m_Bits: 0
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
-  m_UseGravity: 1
+  m_UseGravity: 0
   m_IsKinematic: 0
   m_Interpolate: 0
   m_Constraints: 112
@@ -356,8 +356,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 76c6bbc142d9aa243a1c18dabe5d7ba3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: RigidbodyManager::Physics.GravityManager
-  _maxGravity: 5
-  _gravityAcceleration: 1
+  _maxGravity: 0.65
+  _gravityAcceleration: 15
   _inFreeFall: 0
 --- !u!114 &7323330066436537048
 MonoBehaviour:
@@ -371,6 +371,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9c15480622ce8fd41beb28b43f6af9b4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: RigidbodyManager::Physics.RigidbodyManager
+  Forces: []
   _terminalVelocity: {x: 100, y: 100, z: 100}
 --- !u!114 &8806166045712642825
 MonoBehaviour:
@@ -402,7 +403,7 @@ MonoBehaviour:
   _groundMask:
     serializedVersion: 2
     m_Bits: 8
-  _detectionLength: 1.7
+  _detectionLength: 0.4
   _numberOfRays: 4
 --- !u!114 &2342380602489779997
 MonoBehaviour:
@@ -437,10 +438,13 @@ MonoBehaviour:
   - Dash
   dashForce: 20
   dashUpperThreshold: 0.3
-  dashTime: 1.5
+  dashTime: 70
   dashCooldown: 0.25
   dashReady: 1
-  forwardVector: {x: 0, y: 0, z: 1}
+  forwardVector: {x: 0, y: 0, z: 0}
+  onDash:
+    m_PersistentCalls:
+      m_Calls: []
 --- !u!114 &8091708332888339870
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -471,8 +475,8 @@ MonoBehaviour:
   jumpForceMax: 45
   jumpMinCharge: 0.3
   jumpMaxCharge: 1
-  jumpTimeMin: 1.2
-  jumpTimeMax: 1.4
+  jumpTimeMin: 40
+  jumpTimeMax: 60
   maxIndicator: {fileID: 3339482002885107983, guid: a80662cd50190784e968ab7ba7ca42b2, type: 3}
   minIndicator: {fileID: 3339482002885107983, guid: 2441a16e12c98f248b9c8ac92a6cab95, type: 3}
   forwardVector: {x: 0, y: 0, z: 1}
