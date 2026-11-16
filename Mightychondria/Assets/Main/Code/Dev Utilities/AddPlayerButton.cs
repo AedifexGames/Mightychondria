@@ -7,4 +7,9 @@ public class AddPlayerButton : MonoBehaviour
     {
         PlayerInputManager.instance.JoinPlayer(playerIndex: MultiplayerManager.instance.GetCellCount());
     }
+
+    public void AddAgent()
+    {
+        GameManager.instance.SpawnAIAgent();
+    }
 }

@@ -496,6 +496,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GameManager
   currentGameState: 0
   clonePlayer: {fileID: 3309103697952856456, guid: 574f348dad90b594f8119aeaaaa61e08, type: 3}
+  AITrainingModeOn: 1
+  numModels: 4
   livePlayerCounts: 
   interroundMenuName: InterroundMenu
   maps:

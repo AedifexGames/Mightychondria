@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 public class MultiplayerManager : SingletonBehaviour<MultiplayerManager>
 {
     [SerializeField] private GameObject playerPrefab;
-    [SerializeField] private int maxPlayers = 4;
+    [SerializeField] public int maxPlayers = 4;
     private int _currentCellCount = 0;
     public static UnityEvent<int> onPlayerJoin = new UnityEvent<int>();
 

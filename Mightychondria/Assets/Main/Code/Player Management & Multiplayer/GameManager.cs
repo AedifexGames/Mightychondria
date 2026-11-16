@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using System.Collections;
 using System.Collections.Generic;
 using Unity.Collections;
 using UnityEngine;
@@ -18,10 +19,14 @@ public class GameManager : SingletonBehaviour<GameManager>
 
     [SerializeField] private GameObject clonePlayer;
 
+    [SerializeField] private bool AITrainingModeOn;
+    [SerializeField] private int numModels;
+
     /// <summary>
     /// How many different cell species are alive in the current round
     /// </summary>
     private int liveCellCount;
+    private int tempLiveTrainingCells = 0;
     /// <summary>
     /// How many different players/agents are alive for each cell species in the current round
     /// </summary>
@@ -135,10 +140,32 @@ public class GameManager : SingletonBehaviour<GameManager>
 
     public void BeginNewRound()
     {
+        liveCellCount -= tempLiveTrainingCells;
+        tempLiveTrainingCells = 0;
         UnloadCurrentMap();
         UnloadInterroundMenu();
         LoadNewMap();
-        
+        if (AITrainingModeOn) StartCoroutine(SpawnAgentsAsync());
+    }
+
+    IEnumerator SpawnAgentsAsync()
+    {
+        yield return new WaitForSeconds(1f);
+        for (int i = 0; i < numModels; i++) SpawnAIAgent();
+    }
+
+    public void SpawnAIAgent()
+    {
+        if (liveCellCount >= MultiplayerManager.instance.maxPlayers) return;
+        int id = liveCellCount;
+        liveCellCount++;
+        tempLiveTrainingCells++;
+        livePlayerCounts.Add(1);
+        var obj = GameObject.Instantiate(clonePlayer);
+        obj.transform.parent = RoundManager.instance.spawnPoints[id].parent;
+        obj.transform.position = RoundManager.instance.spawnPoints[id].position + Vector3.up;
+        var pm = obj.GetComponent<PlayerManager>();
+        pm.CreatePlayer(id);
     }
     public void UnloadCurrentMap()
     {
