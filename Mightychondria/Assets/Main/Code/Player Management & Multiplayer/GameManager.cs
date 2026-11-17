@@ -25,7 +25,7 @@ public class GameManager : SingletonBehaviour<GameManager>
     /// <summary>
     /// How many different cell species are alive in the current round
     /// </summary>
-    private int liveCellCount;
+    [SerializeField] private int liveCellCount;
     private int tempLiveTrainingCells = 0;
     /// <summary>
     /// How many different players/agents are alive for each cell species in the current round
@@ -58,8 +58,10 @@ public class GameManager : SingletonBehaviour<GameManager>
     public void OnPlayerKilled(int victimID, int killerID)
     {
         livePlayerCounts[victimID]--;
+        //print(killerID + " killed " + victimID + ", who now has " + livePlayerCounts[victimID] + " cells remaining.");
         if (livePlayerCounts[victimID] <= 0)
         {
+            //print(victimID + " is eliminated.");
             PlayerAddWin(killerID);
             OnCellEliminated(victimID);
         }
@@ -93,7 +95,10 @@ public class GameManager : SingletonBehaviour<GameManager>
 
     public void OnRoundEnd()
     {
-        List<int> victorIDs = GetVictorWithMostWins();
+        _currentRound++;
+        ChangeGameState(GameState.RoundEnd);
+
+        /*List<int> victorIDs = GetVictorWithMostWins();
         switch (victorIDs.Count)
         {
             case 0: // No winners
@@ -109,7 +114,7 @@ public class GameManager : SingletonBehaviour<GameManager>
                 // Go to tiebreaker round or just do another round?
                 ChangeGameState(GameState.Tiebreaker);
                 break;
-        }
+        }*/
     }
 
     public void ChangeGameState(GameState s)
@@ -140,11 +145,15 @@ public class GameManager : SingletonBehaviour<GameManager>
 
     public void BeginNewRound()
     {
-        liveCellCount -= tempLiveTrainingCells;
+        liveCellCount = MultiplayerManager.instance.GetCellCount();
+        livePlayerCounts.Clear();
+        for (int i = 0; i < liveCellCount; i++) livePlayerCounts.Add(1);
         tempLiveTrainingCells = 0;
+
         UnloadCurrentMap();
         UnloadInterroundMenu();
         LoadNewMap();
+
         if (AITrainingModeOn) StartCoroutine(SpawnAgentsAsync());
     }
 
@@ -158,12 +167,13 @@ public class GameManager : SingletonBehaviour<GameManager>
     {
         if (liveCellCount >= MultiplayerManager.instance.maxPlayers) return;
         int id = liveCellCount;
+        //print("lcc: " + liveCellCount);
         liveCellCount++;
         tempLiveTrainingCells++;
         livePlayerCounts.Add(1);
         var obj = GameObject.Instantiate(clonePlayer);
-        obj.transform.parent = RoundManager.instance.spawnPoints[id].parent;
-        obj.transform.position = RoundManager.instance.spawnPoints[id].position + Vector3.up;
+        obj.transform.parent = RoundManager.instance.spawnPoints[id % (RoundManager.instance.spawnPoints.Count - 1)].parent;
+        obj.transform.position = RoundManager.instance.spawnPoints[id % (RoundManager.instance.spawnPoints.Count - 1)].position + Vector3.up;
         var pm = obj.GetComponent<PlayerManager>();
         pm.CreatePlayer(id);
     }

@@ -26,6 +26,11 @@ public class HopDashPowerup : BasePowerup
         dashModule.onDash.RemoveListener(Hop);
     }
 
+    private void OnDisable()
+    {
+        DeactivatePowerup();
+    }
+
     public void Hop()
     {
         rb.AddForce("Hop", Vector3.up * jumpForce, decay);
