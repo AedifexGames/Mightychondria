@@ -12,4 +12,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3ff11ddd6ea763e4f93990fc462d8e38, type: 3}
   m_Name: Move Speed Boost
   m_EditorClassIdentifier: Powerup::PowerupSO
-  powerupScriptName: Assets/Main/Code/Individual Powerups/MoveSpeedPowerup.cs
+  powerupScriptName: MoveSpeedPowerup, IndividualPowerups, Version=0.0.0.0, Culture=neutral,
+    PublicKeyToken=null
