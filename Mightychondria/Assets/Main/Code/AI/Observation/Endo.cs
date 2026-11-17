@@ -1,7 +1,5 @@
 using UnityEngine;
-using System.Collections.Generic;
-using AI.Controller;
-using Unity.Collections;
+using Physics;
 
 namespace AI.Observation
 {
@@ -18,6 +16,8 @@ namespace AI.Observation
             // public float[] powerupEmbedding;
             // public float mass;
             // public float[] cooldowns;
+            public bool isDashing;
+            public bool isJumping;
         }
 
         // Update is called once per frame
@@ -31,6 +31,8 @@ namespace AI.Observation
                 // powerupEmbedding = GetPowerupEmbedding(), // Placeholder, replace with actual powerup embedding
                 // mass = GetMass(), // Placeholder, replace with actual mass
                 // cooldowns = GetCooldowns(), // Placeholder, replace with actual cooldowns
+                isDashing = player.GetComponent<RigidbodyManager>().HasForce("Dash"),
+                isJumping = player.GetComponent<RigidbodyManager>().HasForce("Jump")
             };
 
             return observations;
@@ -40,9 +42,9 @@ namespace AI.Observation
 
         static Vector3 GetVelocity(Rigidbody player)
         {
-            float x = Mathf.Clamp(player.linearVelocity.x / 5f, -1, 1); // TODO: make these flexible
-            float y = Mathf.Clamp(player.linearVelocity.y / 5f, -1, 1);
-            float z = Mathf.Clamp(player.linearVelocity.z / 5f, -1, 1);
+            float x = Mathf.Clamp(player.linearVelocity.x / 1f, -1, 1); // TODO: make these flexible
+            float y = Mathf.Clamp(player.linearVelocity.y / 1f, -1, 1);
+            float z = Mathf.Clamp(player.linearVelocity.z / 1f, -1, 1);
             return new Vector3(x, y, z); // Placeholder, replace with actual velocity calculation
         }
 

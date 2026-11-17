@@ -37,7 +37,7 @@ namespace AI.Calculation
             return array;
         }
 
-        public static List<float> NativeArrayToList(NativeArray<float> nativeArray)
+        public static List<float> NativeArrayToList(NativeSlice<float> nativeArray)
         {
             List<float> list = new List<float>(nativeArray.Length);
             for (int i = 0; i < nativeArray.Length; i++)
@@ -88,5 +88,35 @@ namespace AI.Calculation
             float randStdNormal = Mathf.Sqrt(-2.0f * Mathf.Log(u1)) * Mathf.Cos(2.0f * Mathf.PI * u2);
             return mean + stdDev * randStdNormal; // Scale to the desired mean and standard deviation
         }
+
+        public static bool RandomBernoulli(float p)
+        {
+            return UnityEngine.Random.value < p ? true : false;
+        }
+
+        public static (float sample, float epsilon) ReparameterizedGaussian(float mean, float stdDev, float epsilon = float.MaxValue)
+        {
+            if (epsilon == float.MaxValue)
+            {
+                epsilon = RandomGaussian(0f, 1f);
+            }
+            return (mean + stdDev * epsilon, epsilon);
+        }
+
+        public static float SoftBernoulli(float logit, float temperature)
+        {
+            float u = Mathf.Clamp(UnityEngine.Random.value, 1e-6f, 1f - 1e-6f);
+            float noise = Mathf.Log(u) - Mathf.Log(1f - u);
+            return Sigmoid((logit + noise) / temperature);
+        }
+
+        public static float Sigmoid(float x)
+        {
+            if (x >= 0f) return 1f / (1f + Mathf.Exp(-x));
+            float e = Mathf.Exp(x);
+            return e / (1f + e);
+        }
+
+        public static float Softplus(float x) => Mathf.Max(x, 0f) + Mathf.Log(1f + Mathf.Exp(-Mathf.Abs(x)));
     }
 }

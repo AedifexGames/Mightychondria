@@ -1,13 +1,13 @@
 using UnityEngine;
 using System.Collections.Generic;
 using AI.Observation.Entity_Tracking;
-using UnityEngine.UIElements;
+using Physics;
 
 namespace AI.Observation
 {
     public static class ExoInterface
     {
-        public struct ExoEntity
+        public struct ExoCoin
         {
             // Relative to the player
             public Vector3 position;
@@ -17,17 +17,27 @@ namespace AI.Observation
             // public float dangerRating;
         }
 
+        public struct ExoPlayer
+        {
+            public Vector3 position;
+            public Vector3 velocity;
+            public bool isDashing;
+            public bool isJumping;
+        }
+
         // Define a struct to customizably store all environmental obervation values.
         public struct ExoObservations
         {
-            public List<ExoEntity> nearestEntities;
+            public List<ExoCoin> nearestCoin;
+            public List<ExoPlayer> nearestPlayer;
         }
 
         public static ExoObservations GetExoObservations(Rigidbody player, int radius = 10)
         {
             ExoObservations observations = new ExoObservations
             {
-                nearestEntities = new List<ExoEntity>(new ExoEntity[] { new ExoEntity { position = GetDistanceToClosestCoin(player, radius) } }), // Placeholder, replace with actual nearest entities calculation
+                nearestCoin = new List<ExoCoin>(new ExoCoin[] { new ExoCoin { position = GetDistanceToClosestCoin(player, radius) } }), // Placeholder, replace with actual nearest entities calculation
+                nearestPlayer = new List<ExoPlayer>(new ExoPlayer[] { GetClosestPlayerInfo(player, radius) }), // Placeholder, replace with actual nearest entities calculation
             };
 
             return observations;
@@ -63,10 +73,9 @@ namespace AI.Observation
                 }
             }
             UnityEngine.Debug.DrawLine(player.position, player.position + minDist, Color.orange, 0f);
-            float normX = (minDist.x > radius) ? 1f : Mathf.Clamp(minDist.x / radius, -1f, 1f);
-            float normY = (minDist.y > radius) ? 1f : Mathf.Clamp(minDist.y / radius, -1f, 1f);
-            float normZ = (minDist.z > radius) ? 1f : Mathf.Clamp(minDist.z / radius, -1f, 1f);
-            return new Vector3(normX, normY, normZ);
+            Vector3 flat = new Vector3(minDist.x, 0, minDist.z);
+            Vector3 dir = flat.normalized;
+            return new Vector3(dir.x, Mathf.Clamp01(flat.magnitude / radius), dir.z);
         }
 
         public static int GetNumCoins()
@@ -83,7 +92,58 @@ namespace AI.Observation
             return minSqr == float.MaxValue ? 0f : Mathf.Sqrt(minSqr);
         }
 
-        // TODO: Use BigX to track additional entities in the environment
-        // TODO: Detect when a specific event happens to those entities (death, collection, etc) to give a reward signal
+        private static Vector3 NormalizeVectorToRadius(Vector3 vector, int radius)
+        {
+            return new Vector3(
+                Mathf.Clamp(vector.x / radius, -1f, 1f),
+                Mathf.Clamp(vector.y / radius, -1f, 1f),
+                Mathf.Clamp(vector.z / radius, -1f, 1f)
+            );
+        }
+
+        private static ExoPlayer GetClosestPlayerInfo(Rigidbody player, int radius = 10)
+        {
+            // TODO: Add nearest N tracking
+            Vector3 minDist = Vector3.zero;
+            float minDistanceSqr = float.MaxValue;
+            Vector3 velocity = Vector3.zero;
+            bool isDashing = false;
+            bool isJumping = false;
+            if (BigCharacter.Instance == null)
+            {
+                return new ExoPlayer
+                {
+                    position = Vector3.zero,
+                    velocity = Vector3.zero,
+                    isDashing = false,
+                    isJumping = false
+                };
+            }
+            foreach (BigCharacter character in BigCharacter.Instance)
+            {
+                if (character.gameObject.activeInHierarchy && character != player.GetComponent<BigCharacter>())
+                {
+                    Vector3 dist = character.transform.position - player.position;                
+                    float distSqr = dist.sqrMagnitude;
+                    if (distSqr < minDistanceSqr)
+                    {
+                        minDistanceSqr = distSqr;
+                        minDist = dist;
+                        velocity = character.GetComponent<Rigidbody>().linearVelocity;
+                        isDashing = character.GetComponent<RigidbodyManager>().HasForce("Dash");
+                        isJumping = character.GetComponent<RigidbodyManager>().HasForce("Jump");
+                    }
+                }
+            }
+            UnityEngine.Debug.DrawLine(player.position, player.position + minDist, Color.orange, 0f);
+            ExoPlayer closestPlayer = new ExoPlayer
+            {
+                position = NormalizeVectorToRadius(minDist, radius),
+                velocity = NormalizeVectorToRadius(velocity, 1),
+                isDashing = isDashing,
+                isJumping = isJumping
+            };
+            return closestPlayer; // TODO: Make velocity normalization flexible
+        }
     }
 }

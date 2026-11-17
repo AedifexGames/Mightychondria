@@ -1,0 +1,52 @@
+{
+    "name": "joystick head",
+    "version": "1-0-11",
+    "description": "Fixed visual",
+    "learningRate": 0.0010000000474974514,
+    "batchSize": 64,
+    "epochs": 64000,
+    "lossType": "given",
+    "optimizer": "adam",
+    "optimizerArgs": {
+        "tau": 0.5,
+        "alpha": 1.0,
+        "gamma": 0.9900000095367432,
+        "epsilon": 0.0,
+        "beta": 0.0,
+        "delta": 0.0,
+        "sigma": 0.0,
+        "mu": 0.0,
+        "lambda": 1.0
+    },
+    "layerSizes": [
+        32,
+        16,
+        4
+    ],
+    "replayBufferSize": 2048,
+    "numSteps": 1,
+    "layerStartIndices": [
+        0,
+        32,
+        48
+    ],
+    "weightSizes": [
+        512,
+        64
+    ],
+    "weightStartIndices": [
+        0,
+        512
+    ],
+    "layerTypes": [
+        "linear",
+        "linear",
+        "linear"
+    ],
+    "layerActivations": [
+        "relu",
+        "relu",
+        "linear"
+    ],
+    "adamStep": 3000
+}

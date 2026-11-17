@@ -3,6 +3,7 @@ using System;
 using Unity.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.IO;
 
 namespace AI.Controller
 {
@@ -29,6 +30,7 @@ namespace AI.Controller
         public List<int> weightStartIndices;
         public List<string> layerTypes;
         public List<string> layerActivations;
+        public int adamStep;
 
         // Unity unmanaged arrays for high-performance & no garbage collection
         public NativeArray<float> weights;
@@ -37,7 +39,6 @@ namespace AI.Controller
         public NativeArray<float> biases;
         public NativeArray<float> mBiases;
         public NativeArray<float> vBiases;
-        public int adamStep;
         public NativeArray<float> preActivations;
         public NativeArray<float> activations;
         public NativeArray<float> activationGrads;
@@ -86,10 +87,10 @@ namespace AI.Controller
             // TODO: add logic to call approprate Saving functions before disposal.
             if (weights.IsCreated) weights.Dispose();
             if (mWeights.IsCreated) mWeights.Dispose();
-            if (vWeights.IsCreated) mWeights.Dispose();
+            if (vWeights.IsCreated) vWeights.Dispose();
             if (biases.IsCreated) biases.Dispose();
             if (mBiases.IsCreated) mBiases.Dispose();
-            if (vBiases.IsCreated) mBiases.Dispose();
+            if (vBiases.IsCreated) vBiases.Dispose();
             if (preActivations.IsCreated) preActivations.Dispose();
             if (activations.IsCreated) activations.Dispose();
             if (activationGrads.IsCreated) activationGrads.Dispose();
@@ -103,10 +104,10 @@ namespace AI.Controller
             // TODO: add logic to call approprate Saving functions before disposal.
             if (weights.IsCreated) weights.Dispose();
             if (mWeights.IsCreated) mWeights.Dispose();
-            if (vWeights.IsCreated) mWeights.Dispose();
+            if (vWeights.IsCreated) vWeights.Dispose();
             if (biases.IsCreated) biases.Dispose();
             if (mBiases.IsCreated) mBiases.Dispose();
-            if (vBiases.IsCreated) mBiases.Dispose();
+            if (vBiases.IsCreated) vBiases.Dispose();
             if (preActivations.IsCreated) preActivations.Dispose();
             if (activations.IsCreated) activations.Dispose();
             if (activationGrads.IsCreated) activationGrads.Dispose();
@@ -117,13 +118,49 @@ namespace AI.Controller
 
         public void Input(List<float> inputs)
         {
-            if (inputs.Count() != layerSizes[0]) {UnityEngine.Debug.LogError($"Input size mismatch: \nInputs: {string.Join(", ", inputs)}, \nInput Size: {layerSizes[0]};"); return;}
+            if (inputs.Count() != layerSizes[0]) {UnityEngine.Debug.LogError($"Input size mismatch: \n{inputs.Count} Inputs: {string.Join(", ", inputs)}, \nInput Size: {layerSizes[0]};"); return;}
             for (int i = 0; i < layerSizes[0]; i++) { activations[i] = inputs[i]; }
         }
 
         public readonly NativeSlice<float> Output(int lastIndex=1)
         {
             return new NativeSlice<float>(activations, layerStartIndices[^lastIndex], layerSizes[^lastIndex]);
+        }
+
+        public void Save(string path) => File.WriteAllText(path, JsonUtility.ToJson(this, true));
+        public void Load(string path) => JsonUtility.FromJsonOverwrite(File.ReadAllText(path), this);
+
+        public void SaveWeights(string path) => File.WriteAllText(path, JsonUtility.ToJson(new wieghtsLists
+        {
+            weightsList = weights.ToList(),
+            mWeightsList = mWeights.ToList(),
+            vWeightsList = vWeights.ToList(),
+            biasesList = biases.ToList(),
+            mBiasesList = mBiases.ToList(),
+            vBiasesList = vBiases.ToList(),
+            preActivationsList = preActivations.ToList(),
+            activationsList = activations.ToList(),
+            activationGradsList = activationGrads.ToList(),
+            preActivationGradsList = preActivationGrads.ToList(),
+            weightGradsList = weightGrads.ToList(),
+            biasGradsList = biasGrads.ToList()
+        }, true));
+
+        public void LoadWeights(string path)
+        {
+            wieghtsLists loadedWeights = JsonUtility.FromJson<wieghtsLists>(File.ReadAllText(path));
+            weights.CopyFrom(loadedWeights.weightsList.ToArray());
+            mWeights.CopyFrom(loadedWeights.mWeightsList.ToArray());
+            vWeights.CopyFrom(loadedWeights.vWeightsList.ToArray());
+            biases.CopyFrom(loadedWeights.biasesList.ToArray());
+            mBiases.CopyFrom(loadedWeights.mBiasesList.ToArray());
+            vBiases.CopyFrom(loadedWeights.vBiasesList.ToArray());
+            preActivations.CopyFrom(loadedWeights.preActivationsList.ToArray());
+            activations.CopyFrom(loadedWeights.activationsList.ToArray());
+            activationGrads.CopyFrom(loadedWeights.activationGradsList.ToArray());
+            preActivationGrads.CopyFrom(loadedWeights.preActivationGradsList.ToArray());
+            weightGrads.CopyFrom(loadedWeights.weightGradsList.ToArray());
+            biasGrads.CopyFrom(loadedWeights.biasGradsList.ToArray());
         }
     }
 }

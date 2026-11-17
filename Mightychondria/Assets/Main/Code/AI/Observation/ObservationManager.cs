@@ -3,14 +3,17 @@ using Unity.Collections;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Text;
+using AI.Observation.Entity_Tracking;
 
 namespace AI.Observation
 {
     public struct RewardBuffer
     {
         public int numCoins;
+        public int coinsCollected;
         public int numDeath;
         public float potential;
+        public int elapsedSteps;
     }
     public struct State
     {
@@ -30,6 +33,7 @@ namespace AI.Observation
         public CollectableManager collectableManager;
         public DeathManager deathManager;
         public LayerMask envLayerMask;
+        public int stage;
     }
     public static class ObservationManager
     {
@@ -53,22 +57,37 @@ namespace AI.Observation
             translatedState.Add(state.endoObservation.velocity.x);
             translatedState.Add(state.endoObservation.velocity.y);
             translatedState.Add(state.endoObservation.velocity.z);
+            translatedState.Add(state.endoObservation.isDashing ? 1f : 0f);
+            translatedState.Add(state.endoObservation.isJumping ? 1f : 0f);
             // Add other EndoObservations as needed
 
             // Translate ExoObservations
-            for (int i = 0; i < state.exoObservations.nearestEntities.Count; i++)
+            for (int i = 0; i < state.exoObservations.nearestCoin.Count; i++)
             {
-                translatedState.Add(state.exoObservations.nearestEntities[i].position.x);
-                translatedState.Add(state.exoObservations.nearestEntities[i].position.y);
-                translatedState.Add(state.exoObservations.nearestEntities[i].position.z);
-                // Add other ExoEntity properties as needed
+                translatedState.Add(state.exoObservations.nearestCoin[i].position.x);
+                translatedState.Add(state.exoObservations.nearestCoin[i].position.y);
+                translatedState.Add(state.exoObservations.nearestCoin[i].position.z);
+                UnityEngine.Debug.Log($"[INFO] Translated nearest coin {i}: ({state.exoObservations.nearestCoin[i].position.x}, {state.exoObservations.nearestCoin[i].position.y}, {state.exoObservations.nearestCoin[i].position.z})");
+                // Add other ExoCoin properties as needed
             }
-            // Add other ExoObservations as needed
+            for (int i = 0; i < state.exoObservations.nearestPlayer.Count; i++)
+            {
+                translatedState.Add(state.exoObservations.nearestPlayer[i].position.x);
+                translatedState.Add(state.exoObservations.nearestPlayer[i].position.y);
+                translatedState.Add(state.exoObservations.nearestPlayer[i].position.z);
+                translatedState.Add(state.exoObservations.nearestPlayer[i].velocity.x);
+                translatedState.Add(state.exoObservations.nearestPlayer[i].velocity.y);
+                translatedState.Add(state.exoObservations.nearestPlayer[i].velocity.z);
+                translatedState.Add(state.exoObservations.nearestPlayer[i].isDashing ? 1f : 0f);
+                translatedState.Add(state.exoObservations.nearestPlayer[i].isJumping ? 1f : 0f);
+                // Add other ExoPlayer properties as needed
+            }
 
             // Translate EnvironmentObservations
             foreach (EnvironmentInterface.EnvironmentEdge edge in state.environmentObservations.localEdges)
             {
                 translatedState.Add(edge.distance);
+                translatedState.Add(edge.layerType);
                 // Add other EnvironmentEdge properties as needed
             }
 
@@ -84,39 +103,47 @@ namespace AI.Observation
             return translatedStateActionPair;
         }
 
-        public static RewardBuffer GetRewardBuffer(StateParameters stateParameters)
+        public static RewardBuffer GetRewardBuffer(StateParameters stateParameters, int elapsedSteps)
         {
             // Record current metrics
             return new RewardBuffer{
                 numCoins = stateParameters.collectableManager.score,
                 numDeath = stateParameters.deathManager.score,
-                potential = Phi(stateParameters)
+                potential = Phi(stateParameters),
+                elapsedSteps = elapsedSteps
             };
         }
 
-        public static (float, RewardBuffer, bool) CalculateReward(RewardBuffer rewardBuffer, StateParameters stateParameters, float gamma, int numStationary, List<UnityEngine.Vector2> directionBuffer)
+        public static (float, RewardBuffer, bool, bool) CalculateReward(RewardBuffer rewardBuffer, StateParameters stateParameters, float gamma, int numStationary, int elapsedSteps, List<UnityEngine.Vector2> directionBuffer)
         {
-            RewardBuffer newRewardBuffer = GetRewardBuffer(stateParameters);
+            RewardBuffer newRewardBuffer = GetRewardBuffer(stateParameters, elapsedSteps);
             float coinReward = (float)(newRewardBuffer.numCoins - rewardBuffer.numCoins);
+            if (coinReward > 0) newRewardBuffer.coinsCollected++;
+
+            if (coinReward > 0) UnityEngine.Debug.Log($"[INFO] [B] Coin reward: {coinReward}, \ncoins = {ExoInterface.GetNumCoins()}");
+            newRewardBuffer.coinsCollected = rewardBuffer.coinsCollected + (coinReward > 0 ? 1 : 0);
 
             float deathReward = (float)(rewardBuffer.numDeath - newRewardBuffer.numDeath);
             bool deathFlag = deathReward != 0;
 
-            bool doneFlag = IsDone(deathFlag, stateParameters);
+            bool allCollected = newRewardBuffer.coinsCollected == BigCoin.Instance.Count;
+            bool doneFlag = IsDone(deathFlag, stateParameters) || (allCollected && !deathFlag) || (elapsedSteps >= 256);
 
-            float baseReward = deathFlag ? -5 : coinReward; // can use ExoInterface.GetNumCoins()
+            float baseReward = deathFlag ? -5f : coinReward * 5f; // can use ExoInterface.GetNumCoins()
+            float completion = (allCollected && !deathFlag) ? 10f : 0f;
 
-            float phiNext = doneFlag ? 0f : newRewardBuffer.potential;
+            float phiNext = (coinReward > 0) ? 0f : newRewardBuffer.potential;
             float shaping = gamma * phiNext - rewardBuffer.potential;
 
-            float push = (numStationary >= 5) ? -numStationary * 0.1f : 0f;
+            // float push = (numStationary >= 5) ? Mathf.Clamp(-numStationary * 0.1f, -1f, 0f) : 0f;
 
-            float directionalVariance = CircularVariance(directionBuffer);
-            float pull = (directionalVariance > 0.75) ? -directionalVariance : 0f;
+            // float directionalVariance = CircularVariance(directionBuffer);
+            // float pull = (directionalVariance > 0.85) ? Mathf.Clamp(-directionalVariance, -1, 0) : 0f;
 
-            float totalReward = baseReward + shaping + push + pull;
+            float totalReward = baseReward + completion + -0.01f + shaping; // + push + pull
             // if (coinFlag || doneFlag) UnityEngine.Debug.Log($"[INFO] [B] Reward values: \ncoinReward = {coinReward}, \ncoins = {ExoInterface.GetNumCoins()}, \ndeathReward = {deathReward}, \ntotalReward = {totalReward}, \ndoneFlag = {doneFlag}");
-            return (totalReward, newRewardBuffer, doneFlag);
+            if (coinReward > 0) UnityEngine.Debug.Log($"[INFO] [B] total reward = {totalReward}, \ncoinReward = {coinReward}"); // \nshaping = {shaping}, \npush = {push}, \npull = {pull}, \ndirectionalVariance = {directionalVariance}
+            return (totalReward, newRewardBuffer, doneFlag, coinReward > 0);
         }
 
         public static bool IsDone(bool doneFlag, StateParameters stateParameters)
@@ -128,7 +155,7 @@ namespace AI.Observation
 
         static float Phi(StateParameters p)
         {
-            const float scale = 0.1f, maxDist = 10f; // TODO: set maxDist to level size
+            const float scale = 2f, maxDist = 10f; // TODO: set maxDist to level size
             float d = ExoInterface.GetRawDistanceToClosestCoin(p.player);
             return -scale * Mathf.Clamp01(d / maxDist);
         }
