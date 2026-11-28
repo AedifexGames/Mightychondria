@@ -11,6 +11,7 @@ namespace AI.Observation
         {
             // Relative to the player
             public Vector3 position;
+            public float height;
             // public Vector3 velocity;
             // public float[] powerupEmbedding;
             // public (int, int, int) entityTypeID;
@@ -36,7 +37,7 @@ namespace AI.Observation
         {
             ExoObservations observations = new ExoObservations
             {
-                nearestCoin = new List<ExoCoin>(new ExoCoin[] { new ExoCoin { position = GetDistanceToClosestCoin(player, radius) } }), // Placeholder, replace with actual nearest entities calculation
+                nearestCoin = new List<ExoCoin> {GetDistanceToClosestCoin(player, radius) }, // Placeholder, replace with actual nearest entities calculation
                 nearestPlayer = new List<ExoPlayer>(new ExoPlayer[] { GetClosestPlayerInfo(player, radius) }), // Placeholder, replace with actual nearest entities calculation
             };
 
@@ -54,7 +55,7 @@ namespace AI.Observation
         //     return new List<ExoEntity>();
         // }
 
-        private static Vector3 GetDistanceToClosestCoin(Rigidbody player, int radius = 10)
+        private static ExoCoin GetDistanceToClosestCoin(Rigidbody player, int radius = 10)
         {
             // TODO: Add nearest N tracking
             Vector3 minDist = Vector3.zero;
@@ -73,9 +74,14 @@ namespace AI.Observation
                 }
             }
             UnityEngine.Debug.DrawLine(player.position, player.position + minDist, Color.orange, 0f);
+
             Vector3 flat = new Vector3(minDist.x, 0, minDist.z);
             Vector3 dir = flat.normalized;
-            return new Vector3(dir.x, Mathf.Clamp01(flat.magnitude / radius), dir.z);
+            return new ExoCoin
+            {
+                position = new Vector3(dir.x, Mathf.Clamp01(flat.magnitude / radius), dir.z),
+                height = Mathf.Clamp(minDist.y / radius, -1f, 1f)
+            };
         }
 
         public static int GetNumCoins()

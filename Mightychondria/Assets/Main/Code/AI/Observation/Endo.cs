@@ -42,9 +42,9 @@ namespace AI.Observation
 
         static Vector3 GetVelocity(Rigidbody player)
         {
-            float x = Mathf.Clamp(player.linearVelocity.x / 1f, -1, 1); // TODO: make these flexible
-            float y = Mathf.Clamp(player.linearVelocity.y / 1f, -1, 1);
-            float z = Mathf.Clamp(player.linearVelocity.z / 1f, -1, 1);
+            float x = Mathf.Clamp(player.linearVelocity.x / 10f, -10, 10); // TODO: make these flexible
+            float y = Mathf.Clamp(player.linearVelocity.y / 10f, -10, 10);
+            float z = Mathf.Clamp(player.linearVelocity.z / 10f, -10, 10);
             return new Vector3(x, y, z); // Placeholder, replace with actual velocity calculation
         }
 

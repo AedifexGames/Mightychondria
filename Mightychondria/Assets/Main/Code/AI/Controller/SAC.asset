@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: AI::AI.Controller.ModelSpecAsset
   Versioning:
     Name: SAC
-    Value: 1-0-11
+    Value: 1-0-17
     ExperimentDescription: Fixed visual
   HyperParameters:
   - SubModelName: actor
@@ -111,7 +111,7 @@ MonoBehaviour:
   - SubModelName: actor
     Layers:
     - Type: linear
-      Size: 132
+      Size: 133
       Activation: relu
     - Type: linear
       Size: 64
@@ -147,7 +147,7 @@ MonoBehaviour:
   - SubModelName: critic1
     Layers:
     - Type: linear
-      Size: 135
+      Size: 136
       Activation: relu
     - Type: linear
       Size: 64
@@ -165,7 +165,7 @@ MonoBehaviour:
   - SubModelName: critic2
     Layers:
     - Type: linear
-      Size: 135
+      Size: 136
       Activation: relu
     - Type: linear
       Size: 64

@@ -45,7 +45,7 @@ namespace AI.Controller
         private float epsilon = 0.001f; // Exploration decay rate
         private int replayBufferSize = 1000; // Size of the replay buffer
         private int batchSize = 64; // Size of the mini-batch for gradient updates
-        private bool training = true;
+        [SerializeField] private bool training = true;
         private int numSteps = 1;
         private int stepCount = 0;
         private float logAlpha = 0;
@@ -69,6 +69,7 @@ namespace AI.Controller
         [SerializeField] private int rayCastRadius;
         [SerializeField] private int rayCastCount;
         [SerializeField] private int stage;
+        [SerializeField] private int maxEpochSteps;
         private List<float> translatedState;
         private StateParameters stateParameters;
         private RewardBuffer rewardBuffer;
@@ -78,6 +79,13 @@ namespace AI.Controller
         private LevelResetter levelResetter;
         private CollectableManager collectableManager;
         private DeathManager deathManager;
+        [SerializeField] private Curriculum curriculum;
+        [SerializeField] private float defaultShapingScale = 2f;
+        [SerializeField] private float defaultExplorationBeta = 0f;
+        [SerializeField] private float explorationCellSize = 1f;
+        private ExplorationBonus exploration;
+        private Curriculum.StageSettings stageSettings;
+        private int episodeCoins = 0;
 
         // Start is called once before the first execution of Update after the MonoBehaviour is created
         void Start()
@@ -92,7 +100,7 @@ namespace AI.Controller
                 policy.Load($"Assets/Main/Model Weights/{policy.name}_{policy.version}.json");
                 policy.LoadWeights($"Assets/Main/Model Weights/{policy.name}_{policy.version}_weights.json");
             }
-            catch (System.Exception) { Initialization.HeInitialization(ref policy); loaded = false; }
+            catch (System.Exception) { Initialization.HeInitialization(ref policy); loaded = false; UnityEngine.Debug.Log("Initialized policy"); }
             RecordLayerActivity(ref policy, "policy", "SAC", metricsLog);
 
 
@@ -102,7 +110,7 @@ namespace AI.Controller
                 joystickHead.Load($"Assets/Main/Model Weights/{joystickHead.name}_{joystickHead.version}.json");
                 joystickHead.LoadWeights($"Assets/Main/Model Weights/{joystickHead.name}_{joystickHead.version}_weights.json");
             }
-            catch (System.Exception) { Initialization.HeInitialization(ref joystickHead); loaded = false; }
+            catch (System.Exception) { Initialization.HeInitialization(ref joystickHead); loaded = false; UnityEngine.Debug.Log("Initialized joystickHead"); }
             RecordLayerActivity(ref joystickHead, "joystick head", "SAC", metricsLog);
 
 
@@ -112,7 +120,7 @@ namespace AI.Controller
                 buttonHead.Load($"Assets/Main/Model Weights/{buttonHead.name}_{buttonHead.version}.json");
                 buttonHead.LoadWeights($"Assets/Main/Model Weights/{buttonHead.name}_{buttonHead.version}_weights.json");
             }
-            catch (System.Exception) { Initialization.HeInitialization(ref buttonHead); loaded = false; }
+            catch (System.Exception) { Initialization.HeInitialization(ref buttonHead); loaded = false; UnityEngine.Debug.Log("Initialized buttonHead"); }
             RecordLayerActivity(ref buttonHead, "button head", "SAC", metricsLog);
 
 
@@ -122,7 +130,7 @@ namespace AI.Controller
                 QFunction1.Load($"Assets/Main/Model Weights/{QFunction1.name}_{QFunction1.version}.json");
                 QFunction1.LoadWeights($"Assets/Main/Model Weights/{QFunction1.name}_{QFunction1.version}_weights.json");
             }
-            catch (System.Exception) { Initialization.HeInitialization(ref QFunction1); loaded = false; }
+            catch (System.Exception) { Initialization.HeInitialization(ref QFunction1); loaded = false; UnityEngine.Debug.Log("Initialized QFunction1"); }
             RecordLayerActivity(ref QFunction1, "Q function 1", "SAC", metricsLog);
 
 
@@ -132,33 +140,49 @@ namespace AI.Controller
                 QFunction2.Load($"Assets/Main/Model Weights/{QFunction2.name}_{QFunction2.version}.json");
                 QFunction2.LoadWeights($"Assets/Main/Model Weights/{QFunction2.name}_{QFunction2.version}_weights.json");
             }
-            catch (System.Exception) { Initialization.HeInitialization(ref QFunction2); loaded = false; }
+            catch (System.Exception) { Initialization.HeInitialization(ref QFunction2); loaded = false; UnityEngine.Debug.Log("Initialized QFunction2"); }
             RecordLayerActivity(ref QFunction2, "Q function 2", "SAC", metricsLog);
             
 
             QTarget1 = new SubModel(modelSpec, "critic1");
             if (debug) UnityEngine.Debug.Log($"Initializing target Q Function: \nLayer Types: {string.Join(", ", QTarget1.layerTypes)}, \n Nodes: {string.Join(", ", QTarget1.layerSizes)}, \n Weights: {string.Join(", ", QTarget1.weightSizes)}");
             try {
-                QTarget1.Load($"Assets/Main/Model Weights/{QTarget1.name}_{QTarget1.version}.json");
+                QTarget1.Load($"Assets/Main/Model Weights/target_{QTarget1.name}_{QTarget1.version}.json");
                 QTarget1.LoadWeights($"Assets/Main/Model Weights/target_{QTarget1.name}_{QTarget1.version}_weights.json");
             }
-            catch (System.Exception) { Initialization.HeInitialization(ref QTarget1); loaded = false; }
+            catch (System.Exception) { Initialization.HeInitialization(ref QTarget1); loaded = false; UnityEngine.Debug.Log("Initialized QTarget1"); }
             RecordLayerActivity(ref QTarget1, "target Q function 1", "SAC", metricsLog);
 
 
             QTarget2 = new SubModel(modelSpec, "critic2");
             if (debug) UnityEngine.Debug.Log($"Initializing target Q Function: \nLayer Types: {string.Join(", ", QTarget2.layerTypes)}, \n Nodes: {string.Join(", ", QTarget2.layerSizes)}, \n Weights: {string.Join(", ", QTarget2.weightSizes)}");
             try {
-                QTarget2.Load($"Assets/Main/Model Weights/{QTarget2.name}_{QTarget2.version}.json");
+                QTarget2.Load($"Assets/Main/Model Weights/target_{QTarget2.name}_{QTarget2.version}.json");
                 QTarget2.LoadWeights($"Assets/Main/Model Weights/target_{QTarget2.name}_{QTarget2.version}_weights.json");
             }
-            catch (System.Exception) { Initialization.HeInitialization(ref QTarget2); loaded = false; }
+            catch (System.Exception) { Initialization.HeInitialization(ref QTarget2); loaded = false; UnityEngine.Debug.Log("Initialized QTarget2"); }
             RecordLayerActivity(ref QTarget2, "target Q function 2", "SAC", metricsLog);
 
-            // if (loaded)
-            // {
-            //     policy.version
-            // }
+
+            string incrementString(string value)
+            {
+                string[] parts = value.Split('-');
+                int secondNumber = int.Parse(parts[^2]);
+                secondNumber++;
+                parts[^2] = secondNumber.ToString();
+                return string.Join('-', parts);
+            }
+            UnityEngine.Debug.Log($"Loaded = {loaded}");
+            if (loaded && training)
+            {
+                policy.version = incrementString(policy.version);
+                buttonHead.version = incrementString(buttonHead.version);
+                joystickHead.version = incrementString(joystickHead.version);
+                QFunction1.version = incrementString(QFunction1.version);
+                QFunction2.version = incrementString(QFunction2.version);
+                QTarget1.version = incrementString(QTarget1.version);
+                QTarget2.version = incrementString(QTarget2.version);
+            }
 
 
             // Get important components
@@ -176,8 +200,13 @@ namespace AI.Controller
                 collectableManager = collectableManager,
                 deathManager = deathManager,
                 envLayerMask = LayerMask.GetMask("Ground", "Hazard"),
-                stage = this.stage
+                stage = this.stage,
+                shapingScale = defaultShapingScale
             };
+
+            exploration = new ExplorationBonus(explorationCellSize);
+            if (curriculum == null) curriculum = GetComponent<Curriculum>();
+            BeginEpisode();
 
             // Initialize Buffer
             buffer = new ReplayBuffer(replayBufferSize);
@@ -209,11 +238,11 @@ namespace AI.Controller
             diagnosisCounter++;
             bool diagnoseNow = diagnosisMode && diagnosisCounter % inferencePerDiagnosis == 0;
 
-            elapsedSteps++;
-
             if (debug) UnityEngine.Debug.Log($"Buffer fill level: {buffer.Count()}");
             if (stepCount < numSteps)
             {
+                elapsedSteps++;
+
                 // Observe current state
                 State currentState = ObservationManager.GetState(stateParameters);
                 List<float> obs = ObservationManager.TranslateState(currentState);
@@ -225,15 +254,19 @@ namespace AI.Controller
                 else
                 {
                     // Score previous state
-                    (float reward, RewardBuffer newRewardBuffer, bool done, bool coinCollected) = ObservationManager.CalculateReward(rewardBuffer, stateParameters, gamma, numStationary, elapsedSteps, directionBuffer);
+                    (float reward, RewardBuffer newRewardBuffer, bool done, bool truncated, bool coinCollected) = ObservationManager.CalculateReward(rewardBuffer, stateParameters, gamma, numStationary, elapsedSteps, directionBuffer, maxEpochSteps);
                     rewardBuffer = newRewardBuffer;
                     metricsLog.Add("Environment Reward", reward);
 
+                    float beta = stageSettings != null ? stageSettings.explorationBeta : defaultExplorationBeta;
+                    float bonus = exploration.Visit(transform.position, beta);
+                    reward += bonus;
+                    metricsLog.Add("Exploration Bonus", bonus);
+
                     if (coinCollected) // TODO: Make more dynamic/fix in general
                     {
-                        obs[5] = 0;
-                        obs[6] = 0;
-                        obs[7] = 0;
+                        episodeCoins++;
+                        for (int k = 5; k <= 8; k++) obs[k] = 0;
                     }
 
                     Sample sample = new()
@@ -250,7 +283,7 @@ namespace AI.Controller
 
                     if (coinCollected) UnityEngine.Debug.Log($"[INFO] [D] Coin Collected: \nSee previous distance: {sample.translatedState_t[5]}, {sample.translatedState_t[6]}, {sample.translatedState_t[7]} \nSee next distance: {sample.translatedState_t_plus_1[5]}, {sample.translatedState_t_plus_1[6]}, {sample.translatedState_t_plus_1[7]}");
 
-                    if (done)
+                    if (done || truncated)
                     {
                         // Check for done sample
                         if (sample.done && diagnosisMode)
@@ -268,8 +301,23 @@ namespace AI.Controller
                             metricsLog.Add("reward variance", rewardVariance, "[SAC] Episode Metrics");
                             metricsLog.Add("reward proportion", rewardProportion, "[SAC] Episode Metrics");
                         }
+
+                        bool success = episodeCoins >= BigCoin.Instance.Count;
+                        if (curriculum != null && curriculum.HasStages)
+                        {
+                            curriculum.OnEpisodeEnd(success);
+                            UnityEngine.Debug.Log($"[CURRICULUM] stage {curriculum.EpisodeStage}/{curriculum.CurrentStage} | " +
+                                $"coins {episodeCoins}/{BigCoin.Instance.Count} | steps {elapsedSteps}/{maxEpochSteps} | " +
+                                $"terminal {done}, truncated {truncated} | success rate {curriculum.SuccessRate:P0}");
+                            metricsLog.Add("curriculum stage", curriculum.CurrentStage);
+                            metricsLog.Add("success rate", curriculum.SuccessRate);
+                        }
+                        metricsLog.Add("cells visited", exploration.CellsVisited);
+                        BeginEpisode();
+
                         hasPending = false;
                         elapsedSteps = 0;
+
                         return;
                     }
                 }
@@ -629,6 +677,18 @@ namespace AI.Controller
             }
         }
 
+        private void BeginEpisode()
+        {
+            exploration.Reset();
+            episodeCoins = 0;
+            if (curriculum == null || !curriculum.HasStages) return;
+
+            stageSettings = curriculum.BeginEpisode();
+            stateParameters.stage = stageSettings.rayStage;
+            stateParameters.shapingScale = stageSettings.shapingScale;
+            maxEpochSteps = stageSettings.maxEpochSteps;
+        }
+
         public List<Sample> GetMiniBatch(ReplayBuffer subBuffer = null, float p = 0f)
         {
             // Sample replay buffer uniformally without replacement
@@ -750,6 +810,7 @@ namespace AI.Controller
 
         public void Dispose()
         {
+            if (!training) return;
             policy.Save($"Assets/Main/Model Weights/{policy.name}_{policy.version}.json");
             policy.SaveWeights($"Assets/Main/Model Weights/{policy.name}_{policy.version}_weights.json");
             policy.Dispose();
@@ -775,6 +836,7 @@ namespace AI.Controller
 
         public void OnDestroy()
         {
+             if (!training) return;
             policy.Save($"Assets/Main/Model Weights/{policy.name}_{policy.version}.json");
             policy.SaveWeights($"Assets/Main/Model Weights/{policy.name}_{policy.version}_weights.json");
             policy.Dispose();
@@ -784,7 +846,7 @@ namespace AI.Controller
             buttonHead.Save($"Assets/Main/Model Weights/{buttonHead.name}_{buttonHead.version}.json");
             buttonHead.SaveWeights($"Assets/Main/Model Weights/{buttonHead.name}_{buttonHead.version}_weights.json");
             buttonHead.Dispose();
-            QFunction1.Save($"Assets/Main/Model Weights/target_{QFunction1.name}_{QFunction1.version}.json");
+            QFunction1.Save($"Assets/Main/Model Weights/{QFunction1.name}_{QFunction1.version}.json");
             QFunction1.SaveWeights($"Assets/Main/Model Weights/{QFunction1.name}_{QFunction1.version}_weights.json");
             QFunction1.Dispose();
             QFunction2.Save($"Assets/Main/Model Weights/{QFunction2.name}_{QFunction2.version}.json");
@@ -793,7 +855,7 @@ namespace AI.Controller
             QTarget1.Save($"Assets/Main/Model Weights/target_{QTarget1.name}_{QTarget1.version}.json");
             QTarget1.SaveWeights($"Assets/Main/Model Weights/target_{QTarget1.name}_{QTarget1.version}_weights.json");
             QTarget1.Dispose();
-            QTarget2.Save($"Assets/Main/Model Weights/{QTarget2.name}_{QTarget2.version}.json");
+            QTarget2.Save($"Assets/Main/Model Weights/target_{QTarget2.name}_{QTarget2.version}.json");
             QTarget2.SaveWeights($"Assets/Main/Model Weights/target_{QTarget2.name}_{QTarget2.version}_weights.json");
             QTarget2.Dispose();
 

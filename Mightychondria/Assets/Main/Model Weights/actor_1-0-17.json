@@ -1,0 +1,52 @@
+{
+    "name": "actor",
+    "version": "1-0-17",
+    "description": "Fixed visual",
+    "learningRate": 0.0010000000474974514,
+    "batchSize": 64,
+    "epochs": 64000,
+    "lossType": "given",
+    "optimizer": "adam",
+    "optimizerArgs": {
+        "tau": 0.5,
+        "alpha": 1.0,
+        "gamma": 0.9900000095367432,
+        "epsilon": 0.0,
+        "beta": 0.0,
+        "delta": 0.0,
+        "sigma": 0.0,
+        "mu": 0.0,
+        "lambda": 1.0
+    },
+    "layerSizes": [
+        133,
+        64,
+        32
+    ],
+    "replayBufferSize": 50000,
+    "numSteps": 1,
+    "layerStartIndices": [
+        0,
+        133,
+        197
+    ],
+    "weightSizes": [
+        8512,
+        2048
+    ],
+    "weightStartIndices": [
+        0,
+        8512
+    ],
+    "layerTypes": [
+        "linear",
+        "linear",
+        "linear"
+    ],
+    "layerActivations": [
+        "relu",
+        "relu",
+        "relu"
+    ],
+    "adamStep": 17844
+}
