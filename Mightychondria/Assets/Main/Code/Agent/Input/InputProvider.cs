@@ -12,6 +12,16 @@ namespace Agents.Input
         /// </summary>
         [SerializeField] protected List<Core> recipients = new List<Core>();
 
+        private int cellNumber;
+        public void SetCellNumber(int i)
+        {
+            cellNumber = i;
+        }
+        public int GetCellNumber()
+        {
+            return cellNumber;
+        }
+
         /// <summary>
         /// Send the specified input to our recipients.
         /// </summary>
@@ -22,6 +32,28 @@ namespace Agents.Input
             {
                 core.ProcessInput(input);
             }
+        }
+
+        public GameObject GetReceipient(int i)
+        {
+            if (i >= recipients.Count) return null;
+            if (recipients[i] == null) return null;
+            return recipients[i].gameObject;
+        }
+
+        public GameObject GetLastRecipient()
+        {
+            return recipients[^1].gameObject;
+        }
+
+        public void AddReceipient(Core c)
+        {
+            recipients.Add(c);
+        }
+
+        public void RemoveNullReceipients()
+        {
+            recipients.RemoveAll(x => x == null);
         }
     }
 }

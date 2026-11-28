@@ -197,11 +197,13 @@ GameObject:
   - component: {fileID: 8806166045712642825}
   - component: {fileID: 7136047121545467471}
   - component: {fileID: 2342380602489779997}
-  - component: {fileID: 2525614930552953347}
   - component: {fileID: 2812123405306874733}
   - component: {fileID: 8091708332888339870}
   - component: {fileID: 60933737339613232}
   - component: {fileID: 308576426226729470}
+  - component: {fileID: 6923601900586283247}
+  - component: {fileID: 4386263642828227056}
+  - component: {fileID: -1712627369070306042}
   m_Layer: 6
   m_Name: Player
   m_TagString: Untagged
@@ -289,7 +291,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 9201465658495670530}
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 13400000, guid: 61129af26f03d124eb637f574f844e1c, type: 2}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -337,11 +339,11 @@ Rigidbody:
     m_Bits: 0
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
-  m_UseGravity: 1
+  m_UseGravity: 0
   m_IsKinematic: 0
   m_Interpolate: 0
   m_Constraints: 112
-  m_CollisionDetection: 0
+  m_CollisionDetection: 1
 --- !u!114 &7215347181357850412
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -354,8 +356,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 76c6bbc142d9aa243a1c18dabe5d7ba3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: RigidbodyManager::Physics.GravityManager
-  _maxGravity: 5
-  _gravityAcceleration: 1
+  _maxGravity: 0.65
+  _gravityAcceleration: 15
   _inFreeFall: 0
 --- !u!114 &7323330066436537048
 MonoBehaviour:
@@ -369,6 +371,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9c15480622ce8fd41beb28b43f6af9b4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: RigidbodyManager::Physics.RigidbodyManager
+  Forces: []
   _terminalVelocity: {x: 100, y: 100, z: 100}
 --- !u!114 &8806166045712642825
 MonoBehaviour:
@@ -400,7 +403,7 @@ MonoBehaviour:
   _groundMask:
     serializedVersion: 2
     m_Bits: 8
-  _detectionLength: 1.7
+  _detectionLength: 0.4
   _numberOfRays: 4
 --- !u!114 &2342380602489779997
 MonoBehaviour:
@@ -419,22 +422,6 @@ MonoBehaviour:
     m_Bits: 128
   respawnPoint: {fileID: 0}
   score: 0
---- !u!114 &2525614930552953347
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 9201465658495670530}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1960850f578599940acbd38a44c3f9c4, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CollectableManager
-  collectableMask:
-    serializedVersion: 2
-    m_Bits: 256
-  score: 0
 --- !u!114 &2812123405306874733
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -451,9 +438,13 @@ MonoBehaviour:
   - Dash
   dashForce: 20
   dashUpperThreshold: 0.3
-  dashTime: 1.5
+  dashTime: 70
   dashCooldown: 0.25
   dashReady: 1
+  forwardVector: {x: 0, y: 0, z: 0}
+  onDash:
+    m_PersistentCalls:
+      m_Calls: []
 --- !u!114 &8091708332888339870
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -480,12 +471,45 @@ MonoBehaviour:
   m_EditorClassIdentifier: DashModule::Agents.Modules.JumpModule
   keys:
   - Dash
-  jumpForceMin: 30
-  jumpForceMax: 40
+  jumpForceMin: 25
+  jumpForceMax: 45
   jumpMinCharge: 0.3
-  jumpMaxCharge: 2
-  jumpTimeMin: 1.5
-  jumpTimeMax: 1.5
+  jumpMaxCharge: 1
+  jumpTimeMin: 40
+  jumpTimeMax: 60
+  maxIndicator: {fileID: 3339482002885107983, guid: a80662cd50190784e968ab7ba7ca42b2, type: 3}
+  minIndicator: {fileID: 3339482002885107983, guid: 2441a16e12c98f248b9c8ac92a6cab95, type: 3}
+  forwardVector: {x: 0, y: 0, z: 1}
+  onChargeBegin:
+    m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 8806166045712642825}
+        m_TargetAssemblyTypeName: Agents.Modules.MovementModule, MovementModule
+        m_MethodName: SetMovementMultiplier
+        m_Mode: 4
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0.33
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
+  onChargeEnd:
+    m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 8806166045712642825}
+        m_TargetAssemblyTypeName: Agents.Modules.MovementModule, MovementModule
+        m_MethodName: SetMovementMultiplier
+        m_Mode: 4
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 1
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!114 &308576426226729470
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -498,3 +522,55 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b5ae666c65fee9f40a84b2ed70701c82, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Damage::PlayerDamage
+--- !u!114 &6923601900586283247
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9201465658495670530}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d041bd554702c5e428224cb695d1c771, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerSplit
+  foodMask:
+    serializedVersion: 2
+    m_Bits: 256
+  currentFood: 0
+  baseSize: {x: 1, y: 1, z: 1}
+  maxSize: {x: 1.5, y: 1.5, z: 1.5}
+  maxFood: 5
+  foodNeededToSplit: 4
+--- !u!114 &4386263642828227056
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9201465658495670530}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1960850f578599940acbd38a44c3f9c4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: EnvSignals::CollectableManager
+  collectableMask:
+    serializedVersion: 2
+    m_Bits: 256
+  score: 0
+--- !u!114 &-1712627369070306042
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9201465658495670530}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d770c5f78b3a4d14ea4d3be78a51a971, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Powerup::PlayerPowerupManager
+  powerupMask:
+    serializedVersion: 2
+    m_Bits: 512
+  powerups: []

@@ -1,0 +1,18 @@
+{
+    "name": "PlayerGrowandSplit",
+    "rootNamespace": "",
+    "references": [
+        "GUID:8778079ece152f645b0b4f52b2f5aab8",
+        "GUID:0ee5e8af2f5297c42819239ea8baedf5",
+        "GUID:cb0eda631860ca74290dc54ff5875b20"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

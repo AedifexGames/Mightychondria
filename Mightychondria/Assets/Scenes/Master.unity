@@ -343,8 +343,8 @@ GameObject:
   m_Component:
   - component: {fileID: 1439747225}
   - component: {fileID: 1439747224}
-  - component: {fileID: 1439747223}
   - component: {fileID: 1439747226}
+  - component: {fileID: 1439747227}
   m_Layer: 0
   m_Name: Multiplayer Manager
   m_TagString: Untagged
@@ -352,20 +352,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1439747223
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1439747222}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 72634de34ed458c4a9f9ca22354304e1, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PlayerManager
-  playerPrefab: {fileID: 8393755789295625163, guid: b1ccdd3f8b6b00a4ebf27e2b5acaaa26, type: 3}
-  maxPlayers: 4
 --- !u!114 &1439747224
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -406,7 +392,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Unity.InputSystem::UnityEngine.InputSystem.PlayerInputManager
   m_NotificationBehavior: 0
-  m_MaxPlayerCount: -1
+  m_MaxPlayerCount: 4
   m_AllowJoining: 1
   m_JoinBehavior: 0
   m_PlayerJoinedEvent:
@@ -437,6 +423,20 @@ MonoBehaviour:
     y: 0
     width: 1
     height: 1
+--- !u!114 &1439747227
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1439747222}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 453379d495cede343bf1831d3e69e829, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Multiplayer::MultiplayerManager
+  playerPrefab: {fileID: 8393755789295625163, guid: b1ccdd3f8b6b00a4ebf27e2b5acaaa26, type: 3}
+  maxPlayers: 4
 --- !u!1 &1948312620
 GameObject:
   m_ObjectHideFlags: 0
@@ -495,6 +495,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GameManager
   currentGameState: 0
+  clonePlayer: {fileID: 3309103697952856456, guid: 574f348dad90b594f8119aeaaaa61e08, type: 3}
+  AITrainingModeOn: 1
+  numModels: 4
+  livePlayerCounts: 
+  interroundMenuName: InterroundMenu
   maps:
   - {fileID: 11400000, guid: 531afac155b1d344fa4b8ade7ec0fbaf, type: 2}
   - {fileID: 11400000, guid: 87102fa1d8fddd041a16c620f6ce0c9e, type: 2}

@@ -20,11 +20,11 @@ public class CharacterSelectMenuManager : SingletonBehaviour<CharacterSelectMenu
     CharacterButton GetFirstVacantCharacterButton() { foreach (CharacterButton characterButton in characterButtons) if (!characterButton.occupied) return characterButton; return null; }
     private void OnEnable()
     {
-        PlayerManager.onPlayerJoin.AddListener(JoinPlayer);
+        MultiplayerManager.onPlayerJoin.AddListener(JoinPlayer);
     }
     private void OnDisable()
     {
-        PlayerManager.onPlayerJoin.RemoveListener(JoinPlayer);
+        MultiplayerManager.onPlayerJoin.RemoveListener(JoinPlayer);
     }
     public void JoinPlayer(int i)
     {

@@ -2,7 +2,6 @@
     "name": "DynamicColors",
     "rootNamespace": "",
     "references": [
-        "GUID:79f8b754b6847fa47b37442ddc204441",
         "GUID:15fc0a57446b3144c949da3e2b9737a9"
     ],
     "includePlatforms": [],

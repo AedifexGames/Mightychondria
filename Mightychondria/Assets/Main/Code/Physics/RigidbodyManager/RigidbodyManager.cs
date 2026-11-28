@@ -79,8 +79,8 @@ namespace Physics
             foreach (Force f in Forces)
             {
                 if (f.DecayRate == 0) continue;
-                f.ApplyVelocity = Vector3.MoveTowards(f.ApplyVelocity, Vector3.zero, f.DecayRate);
-                //Debug.Log(f.ID + ": " + f.ApplyVelocity);
+                f.ApplyVelocity = Vector3.MoveTowards(f.ApplyVelocity, Vector3.zero, f.DecayRate * Time.fixedDeltaTime);
+                Debug.Log(f.ID + ": " + f.ApplyVelocity);
                 if (f.ApplyVelocity.magnitude < .5f)
                 {
                     // RemoveForce(f);
@@ -109,6 +109,7 @@ namespace Physics
         }
     }
 
+    [System.Serializable]
     public class Force
     {
         public Vector3 ApplyVelocity;

@@ -14,7 +14,15 @@ namespace Agents
         /// A list of all modules to pass input to.
         /// </summary>
         private readonly List<BaseModule> _modules = new List<BaseModule>();
-        public int playerIndex;
+        private int cellNumber;
+        public int GetCellNumber()
+        {
+            return cellNumber;
+        }
+        public void SetCellNumber(int cellNumber)
+        {
+            this.cellNumber = cellNumber;
+        }
         #endregion
         
         #region Functions

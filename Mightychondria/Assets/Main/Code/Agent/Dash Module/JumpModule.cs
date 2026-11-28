@@ -3,6 +3,7 @@ using Physics;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Events;
 
 namespace Agents.Modules
 {
@@ -24,6 +25,15 @@ namespace Agents.Modules
         [SerializeField] protected float jumpTimeMin = 0.4f;
         [SerializeField] protected float jumpTimeMax = 1f;
         private float _dashTimeCache;
+
+        [SerializeField] private GameObject maxIndicator;
+        [SerializeField] private GameObject minIndicator;
+
+        public Vector3 forwardVector = Vector3.forward;
+        private bool _jumpCharging = false;
+        public bool IsCharging() { return _jumpCharging; }
+        public UnityEvent onChargeBegin;
+        public UnityEvent onChargeEnd;
         #endregion
 
         #region Functions
@@ -34,19 +44,56 @@ namespace Agents.Modules
             {
                 if (input.State == InputState.ActiveInitial)
                 {
-                    _dashTimeCache = Time.time;
+                    BeginCharge();
                 }
-                else if (input.State == InputState.InactiveInitial && Time.time - _dashTimeCache > jumpMinCharge) 
+                if (input.State == InputState.InactiveInitial) 
                 {
-                    float charge = Mathf.Min(Time.time - _dashTimeCache, jumpMaxCharge);
-                    float percent = (charge - jumpMinCharge) / (jumpMaxCharge - jumpMinCharge);
-                    float force = percent * (jumpForceMax - jumpForceMin) + jumpForceMin;
-                    float time = percent * (jumpTimeMax - jumpTimeMin) + jumpTimeMin;
-                    //Add our dash force
-                    rb.AddForce("Jump",
-                        Quaternion.Euler(transform.rotation.eulerAngles.x, transform.rotation.eulerAngles.y, 0f) * Vector3.forward * force,
-                        time);
+                    EndCharge();
+                    if (Time.time - _dashTimeCache > jumpMinCharge)
+                    {
+                        float charge = Mathf.Min(Time.time - _dashTimeCache, jumpMaxCharge);
+                        float percent = charge / jumpMaxCharge;
+                        float force = percent * (jumpForceMax - jumpForceMin) + jumpForceMin;
+                        float time = percent * (jumpTimeMax - jumpTimeMin) + jumpTimeMin;
+                        //Add our dash force
+                        rb.AddForce("Jump",
+                            Quaternion.Euler(transform.rotation.eulerAngles.x, transform.rotation.eulerAngles.y, 0f) * forwardVector * force,
+                            time);
+                    }
                 }
+            }
+        }
+
+        void BeginCharge()
+        {
+            _dashTimeCache = Time.time;
+            _jumpCharging = true;
+            StartCoroutine(DisplayIndicator());
+            onChargeBegin.Invoke();
+        }
+
+        void EndCharge()
+        {
+            _jumpCharging = false;
+            StopAllCoroutines();
+            onChargeEnd.Invoke();
+        }
+
+        protected IEnumerator DisplayIndicator()
+        {
+            yield return new WaitForSeconds(jumpMinCharge);
+            if (_jumpCharging)
+            {
+                var obj = GameObject.Instantiate(minIndicator);
+                obj.transform.position = transform.position;
+                //obj.transform.parent = transform;
+            }
+            yield return new WaitForSeconds(jumpMaxCharge - jumpMinCharge);
+            if (_jumpCharging)
+            {
+                var obj = GameObject.Instantiate(maxIndicator);
+                obj.transform.position = transform.position;
+                //obj.transform.parent = transform;
             }
         }
         protected override IEnumerator UpdateModule()

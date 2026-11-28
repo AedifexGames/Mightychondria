@@ -17,7 +17,6 @@ namespace Agents.Input
         /// </summary>
         private InputActionMap _gameplayActionMap;
         private PlayerInput _playerInput;
-        public int playerIndex;
         #endregion
 
         #region Functions
@@ -44,7 +43,6 @@ namespace Agents.Input
         {
             _playerInput = GetComponent<PlayerInput>();
             _gameplayActionMap = _playerInput.actions.FindActionMap("Gameplay");
-            playerIndex = _playerInput.playerIndex;
         }
 
         private void Subscribe()
@@ -80,16 +78,7 @@ namespace Agents.Input
             }
         }
 
-        public void AddReceipient(Core c)
-        {
-            recipients.Add(c);
-            c.playerIndex = playerIndex;
-        }
-
-        public void RemoveNullReceipients()
-        {
-            recipients.RemoveAll(x => x == null);
-        }
+        
         #endregion
 
         #region Input Callbacks
