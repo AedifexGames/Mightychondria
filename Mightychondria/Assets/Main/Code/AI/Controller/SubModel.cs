@@ -128,7 +128,12 @@ namespace AI.Controller
         }
 
         public void Save(string path) => File.WriteAllText(path, JsonUtility.ToJson(this, true));
-        public void Load(string path) => JsonUtility.FromJsonOverwrite(File.ReadAllText(path), this);
+        public void Load(string path)
+        {
+            object boxed = this;
+            JsonUtility.FromJsonOverwrite(File.ReadAllText(path), boxed);
+            this = (SubModel)boxed;
+        }
 
         public void SaveWeights(string path) => File.WriteAllText(path, JsonUtility.ToJson(new wieghtsLists
         {

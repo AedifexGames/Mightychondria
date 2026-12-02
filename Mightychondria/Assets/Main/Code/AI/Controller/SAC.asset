@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: AI::AI.Controller.ModelSpecAsset
   Versioning:
     Name: SAC
-    Value: 1-0-17
-    ExperimentDescription: Fixed visual
+    Value: 1-0-23
+    ExperimentDescription: 
   HyperParameters:
   - SubModelName: actor
     LearningRate: 0.001
@@ -111,22 +111,22 @@ MonoBehaviour:
   - SubModelName: actor
     Layers:
     - Type: linear
-      Size: 133
+      Size: 137
       Activation: relu
     - Type: linear
-      Size: 64
+      Size: 256
       Activation: relu
     - Type: linear
-      Size: 32
+      Size: 256
       Activation: relu
     Whitsles: []
   - SubModelName: joystick head
     Layers:
     - Type: linear
-      Size: 32
+      Size: 256
       Activation: relu
     - Type: linear
-      Size: 16
+      Size: 64
       Activation: relu
     - Type: linear
       Size: 4
@@ -135,10 +135,10 @@ MonoBehaviour:
   - SubModelName: button head
     Layers:
     - Type: linear
-      Size: 32
+      Size: 256
       Activation: relu
     - Type: linear
-      Size: 16
+      Size: 64
       Activation: relu
     - Type: linear
       Size: 1
@@ -147,16 +147,16 @@ MonoBehaviour:
   - SubModelName: critic1
     Layers:
     - Type: linear
-      Size: 136
+      Size: 140
+      Activation: relu
+    - Type: linear
+      Size: 256
+      Activation: relu
+    - Type: linear
+      Size: 256
       Activation: relu
     - Type: linear
       Size: 64
-      Activation: relu
-    - Type: linear
-      Size: 32
-      Activation: relu
-    - Type: linear
-      Size: 16
       Activation: relu
     - Type: linear
       Size: 1
@@ -165,16 +165,16 @@ MonoBehaviour:
   - SubModelName: critic2
     Layers:
     - Type: linear
-      Size: 136
+      Size: 140
+      Activation: relu
+    - Type: linear
+      Size: 256
+      Activation: relu
+    - Type: linear
+      Size: 256
       Activation: relu
     - Type: linear
       Size: 64
-      Activation: relu
-    - Type: linear
-      Size: 32
-      Activation: relu
-    - Type: linear
-      Size: 16
       Activation: relu
     - Type: linear
       Size: 1

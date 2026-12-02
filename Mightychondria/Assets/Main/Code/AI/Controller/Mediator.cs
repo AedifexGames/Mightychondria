@@ -46,7 +46,6 @@ namespace AI.Controller
                     // UnityEngine.Debug.Log($"[INFO]: controller received ({controllerInput.movement.x}, {controllerInput.movement.y}), {controllerInput.buttonA}");
                     return controllerInput;
                 default:
-                    Debug.LogError("[ERROR] Unknown model name: " + modelName);
                     return new ControllerInput(); // Return a default value to satisfy the method's return type
             }
         }
@@ -67,7 +66,7 @@ namespace AI.Controller
                 buttonA = buttonAPress // modelOutput[3] > 0f, // positive means pressed, negative means not pressed
                 // buttonB = modelOutput[4] > 0f // positive means pressed, negative means not pressed
             };
-            UnityEngine.Debug.Log($"[INFO]: controller received ({controllerInput.movement.x}, {controllerInput.movement.y}), {controllerInput.buttonA}");
+            // UnityEngine.Debug.Log($"[INFO]: controller received ({controllerInput.movement.x}, {controllerInput.movement.y}), {controllerInput.buttonA}");
             return controllerInput;
         }
 

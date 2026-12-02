@@ -11,9 +11,22 @@ namespace AI.Observation
     {
         public int numCoins;
         public int coinsCollected;
+        public int numPowerups;
         public int numDeath;
+        public int numKills;
         public float potential;
         public int elapsedSteps;
+    }
+    [System.Serializable]
+    public class RewardWeights
+    {
+        public float coin = 1f;
+        public float powerup = 5f;
+        public float kill = 5f;
+        public float death = -5f;
+        public float completion = 10f;
+        public float lastStanding = 10f;
+        public float stepPenalty = -0.01f;
     }
     public struct State
     {
@@ -72,6 +85,15 @@ namespace AI.Observation
                 // UnityEngine.Debug.Log($"[INFO] Translated nearest coin {i}: ({state.exoObservations.nearestCoin[i].position.x}, {state.exoObservations.nearestCoin[i].position.y}, {state.exoObservations.nearestCoin[i].position.z})");
                 // Add other ExoCoin properties as needed
             }
+            for (int i = 0; i < state.exoObservations.nearestPowerup.Count; i++)
+            {
+                translatedState.Add(state.exoObservations.nearestPowerup[i].position.x);
+                translatedState.Add(state.exoObservations.nearestPowerup[i].position.y);
+                translatedState.Add(state.exoObservations.nearestPowerup[i].position.z);
+                translatedState.Add(state.exoObservations.nearestPowerup[i].height);
+                // UnityEngine.Debug.Log($"[INFO] Translated nearest coin {i}: ({state.exoObservations.nearestCoin[i].position.x}, {state.exoObservations.nearestCoin[i].position.y}, {state.exoObservations.nearestCoin[i].position.z})");
+                // Add other ExoCoin properties as needed
+            }
             for (int i = 0; i < state.exoObservations.nearestPlayer.Count; i++)
             {
                 translatedState.Add(state.exoObservations.nearestPlayer[i].position.x);
@@ -110,45 +132,32 @@ namespace AI.Observation
             // Record current metrics
             return new RewardBuffer{
                 numCoins = stateParameters.collectableManager.score,
+                numPowerups = stateParameters.collectableManager.powerups,
                 numDeath = stateParameters.deathManager.score,
+                numKills = stateParameters.deathManager.kills,
                 potential = Phi(stateParameters),
                 elapsedSteps = elapsedSteps
             };
         }
 
-        public static (float, RewardBuffer, bool, bool, bool) CalculateReward(RewardBuffer rewardBuffer, StateParameters stateParameters, float gamma, int numStationary, int elapsedSteps, List<UnityEngine.Vector2> directionBuffer, int maxEpoch)
+        public static (float, RewardBuffer, bool, bool, int, bool) CalculateReward(RewardBuffer rewardBuffer, StateParameters stateParameters, RewardWeights rewardWeights, int elapsedSteps)
         {
             RewardBuffer newRewardBuffer = GetRewardBuffer(stateParameters, elapsedSteps);
-            float coinReward = (float)(newRewardBuffer.numCoins - rewardBuffer.numCoins);
-            if (coinReward > 0) newRewardBuffer.coinsCollected++;
-
-            if (coinReward > 0) UnityEngine.Debug.Log($"[INFO] [B] Coin reward: {coinReward}, \ncoins = {ExoInterface.GetNumCoins()}");
-            newRewardBuffer.coinsCollected = rewardBuffer.coinsCollected + (coinReward > 0 ? 1 : 0);
-
-            float deathReward = (float)(rewardBuffer.numDeath - newRewardBuffer.numDeath);
+            int coinReward = Mathf.Max(0, newRewardBuffer.numCoins - rewardBuffer.numCoins);
+            int powerupReward = Mathf.Max(0, newRewardBuffer.numPowerups - rewardBuffer.numPowerups);
+            int killReward = Mathf.Max(0, newRewardBuffer.numKills - rewardBuffer.numKills);
             bool deathFlag = newRewardBuffer.numDeath > rewardBuffer.numDeath;
+            newRewardBuffer.coinsCollected = rewardBuffer.coinsCollected + coinReward;
 
-            bool allCollected = newRewardBuffer.coinsCollected == BigCoin.Instance.Count;
-            UnityEngine.Debug.Log($"Past max epoch length? {elapsedSteps >= maxEpoch} based on {elapsedSteps} >= {maxEpoch}");
-            bool terminal = IsDone(deathFlag, stateParameters) || (allCollected && !deathFlag);
-            bool truncated = !terminal && elapsedSteps >= maxEpoch;
-            if (truncated) stateParameters.levelResetter.ResetLevel();
-
-            float baseReward = deathFlag ? -5f : coinReward * 5f; // can use ExoInterface.GetNumCoins()
-            float completion = (allCollected && !deathFlag) ? 10f : 0f;
+            float baseReward = deathFlag ? rewardWeights.death : coinReward * rewardWeights.coin + powerupReward * rewardWeights.powerup;
+            float killBonus = killReward * rewardWeights.kill;
 
             float phiNext = (coinReward > 0) ? 0f : newRewardBuffer.potential;
             float shaping = phiNext - rewardBuffer.potential;
 
-            // float push = (numStationary >= 5) ? Mathf.Clamp(-numStationary * 0.1f, -1f, 0f) : 0f;
-
-            // float directionalVariance = CircularVariance(directionBuffer);
-            // float pull = (directionalVariance > 0.85) ? Mathf.Clamp(-directionalVariance, -1, 0) : 0f;
-
-            float totalReward = baseReward + completion + -0.01f + shaping; // + push + pull
-            // if (coinFlag || doneFlag) UnityEngine.Debug.Log($"[INFO] [B] Reward values: \ncoinReward = {coinReward}, \ncoins = {ExoInterface.GetNumCoins()}, \ndeathReward = {deathReward}, \ntotalReward = {totalReward}, \ndoneFlag = {doneFlag}");
-            if (coinReward > 0) UnityEngine.Debug.Log($"[INFO] [B] total reward = {totalReward}, \ncoinReward = {coinReward}"); // \nshaping = {shaping}, \npush = {push}, \npull = {pull}, \ndirectionalVariance = {directionalVariance}
-            return (totalReward, newRewardBuffer, terminal, truncated, coinReward > 0);
+            float totalReward = baseReward + killBonus + rewardWeights.stepPenalty + shaping;
+            if (coinReward > 0 || killReward > 0 || powerupReward > 0) UnityEngine.Debug.Log($"[INFO] [B] total reward = {totalReward}, \ncoinReward = {coinReward}, \nkillReward = {killReward}, \npowerupReward = {powerupReward}");
+            return (totalReward, newRewardBuffer, deathFlag, coinReward > 0, killReward, powerupReward > 0);
         }
 
         public static bool IsDone(bool doneFlag, StateParameters stateParameters)

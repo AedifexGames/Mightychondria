@@ -7,7 +7,7 @@ namespace AI.Observation
 {
     public static class ExoInterface
     {
-        public struct ExoCoin
+        public struct ExoObj
         {
             // Relative to the player
             public Vector3 position;
@@ -29,16 +29,18 @@ namespace AI.Observation
         // Define a struct to customizably store all environmental obervation values.
         public struct ExoObservations
         {
-            public List<ExoCoin> nearestCoin;
+            public List<ExoObj> nearestCoin;
             public List<ExoPlayer> nearestPlayer;
+            public List<ExoObj> nearestPowerup;
         }
 
         public static ExoObservations GetExoObservations(Rigidbody player, int radius = 10)
         {
             ExoObservations observations = new ExoObservations
             {
-                nearestCoin = new List<ExoCoin> {GetDistanceToClosestCoin(player, radius) }, // Placeholder, replace with actual nearest entities calculation
-                nearestPlayer = new List<ExoPlayer>(new ExoPlayer[] { GetClosestPlayerInfo(player, radius) }), // Placeholder, replace with actual nearest entities calculation
+                nearestCoin = new List<ExoObj> { GetDistanceToClosestCoin(player, radius) }, // Placeholder, replace with actual nearest entities calculation
+                nearestPlayer = new List<ExoPlayer>{ GetClosestPlayerInfo(player, radius) }, // Placeholder, replace with actual nearest entities calculation
+                nearestPowerup = new List<ExoObj> { GetDistanceToClosestPowerup(player, radius) }
             };
 
             return observations;
@@ -55,7 +57,7 @@ namespace AI.Observation
         //     return new List<ExoEntity>();
         // }
 
-        private static ExoCoin GetDistanceToClosestCoin(Rigidbody player, int radius = 10)
+        private static ExoObj GetDistanceToClosestCoin(Rigidbody player, int radius = 10)
         {
             // TODO: Add nearest N tracking
             Vector3 minDist = Vector3.zero;
@@ -77,7 +79,36 @@ namespace AI.Observation
 
             Vector3 flat = new Vector3(minDist.x, 0, minDist.z);
             Vector3 dir = flat.normalized;
-            return new ExoCoin
+            return new ExoObj
+            {
+                position = new Vector3(dir.x, Mathf.Clamp01(flat.magnitude / radius), dir.z),
+                height = Mathf.Clamp(minDist.y / radius, -1f, 1f)
+            };
+        }
+
+        private static ExoObj GetDistanceToClosestPowerup(Rigidbody player, int radius = 10)
+        {
+            // TODO: Add nearest N tracking
+            Vector3 minDist = Vector3.zero;
+            float minDistanceSqr = float.MaxValue;
+            foreach (BigUps powerup in BigUps.Instance)
+            {
+                if (powerup.IsAvailable)
+                {
+                    Vector3 dist = powerup.transform.position - player.position;                
+                    float distSqr = dist.sqrMagnitude;
+                    if (distSqr < minDistanceSqr)
+                    {
+                        minDistanceSqr = distSqr;
+                        minDist = dist;
+                    }
+                }
+            }
+            UnityEngine.Debug.DrawLine(player.position, player.position + minDist, Color.orange, 0f);
+
+            Vector3 flat = new Vector3(minDist.x, 0, minDist.z);
+            Vector3 dir = flat.normalized;
+            return new ExoObj
             {
                 position = new Vector3(dir.x, Mathf.Clamp01(flat.magnitude / radius), dir.z),
                 height = Mathf.Clamp(minDist.y / radius, -1f, 1f)
@@ -115,19 +146,10 @@ namespace AI.Observation
             Vector3 velocity = Vector3.zero;
             bool isDashing = false;
             bool isJumping = false;
-            if (BigCharacter.Instance == null)
-            {
-                return new ExoPlayer
-                {
-                    position = Vector3.zero,
-                    velocity = Vector3.zero,
-                    isDashing = false,
-                    isJumping = false
-                };
-            }
+            BigCharacter self = player.GetComponent<BigCharacter>();
             foreach (BigCharacter character in BigCharacter.Instance)
             {
-                if (character.gameObject.activeInHierarchy && character != player.GetComponent<BigCharacter>())
+                if (character != self && character.IsAlive)
                 {
                     Vector3 dist = character.transform.position - player.position;                
                     float distSqr = dist.sqrMagnitude;
@@ -135,9 +157,9 @@ namespace AI.Observation
                     {
                         minDistanceSqr = distSqr;
                         minDist = dist;
-                        velocity = character.GetComponent<Rigidbody>().linearVelocity;
-                        isDashing = character.GetComponent<RigidbodyManager>().HasForce("Dash");
-                        isJumping = character.GetComponent<RigidbodyManager>().HasForce("Jump");
+                        velocity = character.Body != null ? character.Body.linearVelocity : Vector3.zero;
+                        isDashing = character.Forces != null && character.Forces.HasForce("Dash");
+                        isJumping = character.Forces != null && character.Forces.HasForce("Jump");
                     }
                 }
             }
