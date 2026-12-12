@@ -46,6 +46,8 @@ namespace AI.Controller
         private float logAlpha = 0;
         [SerializeField] private float alphaLR = 0.001f;
         [SerializeField] private float targetEntropy = -3f;
+        [SerializeField] private float minAlpha = 0.02f; 
+        [SerializeField] private bool learnAlpha = true;
         [SerializeField] private float targetUpdateRate = 0.005f; // Exponential moving average coefficient for the target Q functions
 
         // Minibatch splitting
@@ -64,12 +66,15 @@ namespace AI.Controller
         private int[] shuffleIndices = new int[0];
         private int[] shuffleSubIndices = new int[0];
         [SerializeField] private int bufferFillLevel = 100;
-        [SerializeField, Range(0f, 1f)] private float subBufferProportion = 0.15f; // Proportion of each minibatch taken from the sub buffer (coins, kills, deaths, round ends)
+        [SerializeField, Range(0f, 1f)] private float subBufferProportion = 0.15f; // Proportion of each minibatch taken from the sub buffer
         [SerializeField] private bool loadReplayBuffer = true;
         [SerializeField] private bool saveReplayBuffer = true;
         [SerializeField] private string replayDirectory = "Assets/Main/Replay Buffers";
-        [SerializeField] private string replayLoadVersion = ""; // Leave empty to load the buffer matching the loaded weights
+        [SerializeField] private string replayLoadVersion = ""; 
         [SerializeField] private int checkpointEveryNUpdates = 0; // 0 means only save on exit
+        [SerializeField] private bool saveMetrics = true;
+        [SerializeField] private bool continueMetrics = false; 
+        [SerializeField] private string metricsDirectory = "Assets/Main/Metrics";
         private const int actionSize = 3; // dir1, dir2, button
 
         // Agents and rounds
@@ -199,6 +204,7 @@ namespace AI.Controller
             buffer = new ReplayBuffer(replayBufferSize);
             subBuffer = new ReplayBuffer(replayBufferSize);
             if (loadReplayBuffer) LoadBuffers();
+            if (continueMetrics) LoadMetrics(string.IsNullOrEmpty(replayLoadVersion) ? loadedVersion : replayLoadVersion);
 
             modelsReady = true;
         }
@@ -234,12 +240,18 @@ namespace AI.Controller
             foreach (SACAgent agent in stepAgents) agent.Observe();
 
             // Check for end of round
-            int alive = 0;
-            foreach (SACAgent agent in stepAgents) if (!agent.IsDead) alive++;
-            RoundEndReason reason = curriculum.Evaluate(alive);
+            HashSet<int> aliveCells = new();
+            int aliveUnassigned = 0;
+            foreach (SACAgent agent in stepAgents)
+            {
+                if (agent.IsDead) continue;
+                if (agent.CellId >= 0) aliveCells.Add(agent.CellId); else aliveUnassigned++;
+            }
+            RoundEndReason reason = curriculum.Evaluate(aliveCells.Count + aliveUnassigned);
+            bool lastStandingNow = curriculum.JustReachedLastStanding;
 
             // Save to buffer
-            foreach (SACAgent agent in stepAgents) agent.Commit(reason);
+            foreach (SACAgent agent in stepAgents) agent.Commit(reason, lastStandingNow);
 
             if (reason != RoundEndReason.None)
             {
@@ -283,7 +295,7 @@ namespace AI.Controller
             metricsLog.Add("coins", coins, "[SAC] Episode Outcomes");
             metricsLog.Add("kills", kills, "[SAC] Episode Outcomes");
             metricsLog.Add("died", died ? 1f : 0f, "[SAC] Episode Outcomes");
-            metricsLog.Add("won", (!died && reason == RoundEndReason.LastStanding) ? 1f : 0f, "[SAC] Episode Outcomes");
+            metricsLog.Add("won", (!died && reason == RoundEndReason.Complete) ? 1f : 0f, "[SAC] Episode Outcomes");
         }
 
         private void TrainStep()
@@ -503,9 +515,12 @@ namespace AI.Controller
             int numBatches = miniBatch != null ? miniBatch.Count : 1;
 
             // Learn alpha
-            logAlpha += alphaLR * (logAlphaGradAccum / numBatches);
+            if (learnAlpha) logAlpha += alphaLR * (logAlphaGradAccum / numBatches);
+            logAlpha = Mathf.Max(logAlpha, Mathf.Log(minAlpha));
             alpha = Mathf.Exp(logAlpha);
             metricsLog.Add("alpha", alpha);
+            metricsLog.Add("log alpha", logAlpha);
+            metricsLog.Add("policy entropy", -(logAlphaGradAccum / numBatches - targetEntropy));
 
             QFunction1.UpdatePass(debug, metricsLog);
             if (diagnoseNow && diagnosisMode && !basicTracking)
@@ -632,6 +647,34 @@ namespace AI.Controller
             catch (System.Exception e) { subBuffer.Clear(); UnityEngine.Debug.LogWarning($"[WARNING] Sub buffer not loaded: {e.Message}"); }
         }
 
+                private void SaveMetrics()
+        {
+            try
+            {
+                AI.Saving.Directory.CreateDirectoryIfNotExists(metricsDirectory);
+                string path = $"{metricsDirectory}/metrics_{policy.version}.json";
+                metricsLog.Save(path);
+                #if UNITY_EDITOR
+                // Write the MetricsLog asset to disk too, play mode changes otherwise stay in memory
+                UnityEditor.EditorUtility.SetDirty(metricsLog);
+                UnityEditor.AssetDatabase.SaveAssetIfDirty(metricsLog);
+                #endif
+                UnityEngine.Debug.Log($"[INFO] Saved metrics ({metricsLog.metrics.Count} series) to {path}");
+            }
+            catch (System.Exception e) { UnityEngine.Debug.LogError($"[ERROR] Metrics save failed: {e.Message}"); }
+        }
+
+        private void LoadMetrics(string version)
+        {
+            string path = $"{metricsDirectory}/metrics_{version}.json";
+            try
+            {
+                metricsLog.Load(path);
+                UnityEngine.Debug.Log($"[INFO] Continuing metrics from {path} ({metricsLog.metrics.Count} series)");
+            }
+            catch (System.Exception e) { UnityEngine.Debug.LogWarning($"[WARNING] Metrics not loaded: {e.Message}"); }
+        }
+
         public void Save()
         {
             if (!modelsReady) return;
@@ -651,6 +694,8 @@ namespace AI.Controller
             QTarget1.SaveWeights($"{weightsDirectory}/target_{QTarget1.name}_{QTarget1.version}_weights.json");
             QTarget2.Save($"{weightsDirectory}/target_{QTarget2.name}_{QTarget2.version}.json");
             QTarget2.SaveWeights($"{weightsDirectory}/target_{QTarget2.name}_{QTarget2.version}_weights.json");
+
+            if (saveMetrics) SaveMetrics();
 
             if (!saveReplayBuffer) return;
             try

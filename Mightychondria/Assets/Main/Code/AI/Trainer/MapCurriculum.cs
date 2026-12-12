@@ -8,9 +8,9 @@ namespace AI.Controller
     public enum RoundEndReason
     {
         None,
-        LastStanding,
-        AllGoals,
-        StepCap
+        Complete,
+        StepCap,
+        NoSurvivors
     }
 
     // Runs training rounds through GameManager: load a map, spawn at least 2 agents, end the round, reload
@@ -28,7 +28,7 @@ namespace AI.Controller
             public int roundsPerMap = 10;
 
             [Header("Agents")]
-            public int numAgents = 2;
+            public int numAgents = 4;
 
             [Header("Observation")]
             public int rayStage = 2;
@@ -39,13 +39,14 @@ namespace AI.Controller
             public float explorationBeta = 0.05f;
 
             [Header("Round")]
-            public int maxRoundSteps = 2000;
+            public int maxRoundSteps = 350;
             public int roundsInStage = 0;
         }
 
         [SerializeField] private List<StageSettings> stages = new();
         [SerializeField] private int currentStage = 0;
         [SerializeField] private float delayBetweenRounds = 0f; // Real time seconds between rounds
+        [SerializeField] private bool stopAfterFinalStage = false;
         [SerializeField] private MetricsLog metricsLog;
 
         private int roundsInStage = 0;
@@ -66,6 +67,8 @@ namespace AI.Controller
         public bool RoundActive { get; private set; }
         public int RoundStep { get; private set; }
         public int AgentsAtRoundStart { get; private set; }
+        public bool LastStandingReached { get; private set; }
+        public bool JustReachedLastStanding { get; private set; }
 
         void Start()
         {
@@ -97,11 +100,24 @@ namespace AI.Controller
             RoundStep++;
         }
 
-        public RoundEndReason Evaluate(int aliveAgents)
+                // Ends only on a full clear (last team standing + all coins + all powerups), the step cap, or nobody left
+        public RoundEndReason Evaluate(int aliveTeams)
         {
+            JustReachedLastStanding = false;
             if (!RoundActive) return RoundEndReason.None;
-            if (BigCoin.Instance.Count > 0 && BigCoin.GetLiveCount() == 0) return RoundEndReason.AllGoals;
-            if (AgentsAtRoundStart >= 2 && aliveAgents <= 1) return RoundEndReason.LastStanding;
+            if (aliveTeams == 0) return RoundEndReason.NoSurvivors;
+
+            bool lastStanding = aliveTeams <= 1;
+            if (lastStanding && !LastStandingReached && AgentsAtRoundStart >= 2)
+            {
+                LastStandingReached = true;
+                JustReachedLastStanding = true;
+            }
+
+            bool coinsDone = BigCoin.Instance.Count == 0 || BigCoin.GetLiveCount() == 0;
+            bool powerupsDone = BigUps.Instance.Count == 0 || BigUps.GetLiveCount() == 0; // No powerup on the map counts as done
+            if (lastStanding && coinsDone && powerupsDone) return RoundEndReason.Complete;
+
             if (RoundStep >= Active.maxRoundSteps) return RoundEndReason.StepCap;
             return RoundEndReason.None;
         }
@@ -135,6 +151,19 @@ namespace AI.Controller
                 Debug.Log($"[CURRICULUM] Promoted to stage {currentStage} ({stages[currentStage].name})");
             }
 
+            // Last stage finished its rounds, stop training (SACTrainer saves weights, buffers, and metrics on the way out)
+            bool finalStageDone = currentStage == stages.Count - 1 && Active.roundsInStage > 0 && roundsInStage >= Active.roundsInStage;
+            if (stopAfterFinalStage && finalStageDone)
+            {
+                Debug.Log($"[CURRICULUM] Final stage ({Active.name}) finished after {totalRounds} rounds, stopping.");
+                #if UNITY_EDITOR
+                UnityEditor.EditorApplication.isPlaying = false;
+                #else
+                Application.Quit();
+                #endif
+                return;
+            }
+
             StartCoroutine(BeginRound(changeMap));
         }
 
@@ -154,15 +183,17 @@ namespace AI.Controller
             // Always reload, even on the same map, so coins, powerups, and hazards are fresh
             yield return TrainingHost.Instance.LoadMapRoutine(currentMap);
 
-            int numAgents = Mathf.Max(2, Active.numAgents);
+            int numAgents = Mathf.Max(1, Active.numAgents);
             try { spawnedAgents.AddRange(TrainingHost.Instance.SpawnTrainingAgents(numAgents)); }
             catch (System.Exception e) { Debug.LogWarning($"[CURRICULUM] Spawning failed: {e.Message}"); }
-            if (spawnedAgents.Count < 2) Debug.LogWarning($"[CURRICULUM] Only {spawnedAgents.Count}/{numAgents} agents spawned, check MultiplayerManager.maxPlayers. Last standing is off this round.");
+            if (spawnedAgents.Count < numAgents) Debug.LogWarning($"[CURRICULUM] Only {spawnedAgents.Count}/{numAgents} agents spawned, check MultiplayerManager.maxPlayers and the map's spawn points.");
 
             yield return null; // Agents run Start and register with SACTrainer
 
             AgentsAtRoundStart = spawnedAgents.Count;
             RoundStep = 0;
+            LastStandingReached = false;
+            JustReachedLastStanding = false;
             RoundActive = true;
             if (spawnedAgents.Count > 0) restarts = 0;
         }

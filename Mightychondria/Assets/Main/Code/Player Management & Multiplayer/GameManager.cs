@@ -92,11 +92,13 @@ public class GameManager : SingletonBehaviour<GameManager>, ITrainingHost
     public void OnPlayerSplit(int splitterID, Transform splitterTransform)
     {
         livePlayerCounts[splitterID]++;
+        splitterTransform.BroadcastMessage("OnSplit", SendMessageOptions.DontRequireReceiver); // Added by Brandon: reward for splitting
         var obj = GameObject.Instantiate(clonePlayer);
         obj.transform.parent = splitterTransform.parent;
         obj.transform.position = splitterTransform.position + Vector3.up;
         var pm = obj.GetComponent<PlayerManager>();
         pm.CreatePlayer(splitterID);
+        obj.BroadcastMessage("SetCellId", splitterID, SendMessageOptions.DontRequireReceiver); // Added by Brandon: for tracking teams
     }
 
     public void OnRoundEnd()

@@ -14,7 +14,10 @@ namespace AI.Observation
         public int numPowerups;
         public int numDeath;
         public int numKills;
-        public float potential;
+        public int numSplits;
+        public float elevation;
+        public float potentialCoin;
+        public float potentialPowerup;
         public int elapsedSteps;
     }
     [System.Serializable]
@@ -24,9 +27,13 @@ namespace AI.Observation
         public float powerup = 5f;
         public float kill = 5f;
         public float death = -5f;
-        public float completion = 10f;
+        public float completion = 30f;
         public float lastStanding = 10f;
         public float stepPenalty = -0.01f;
+        public float split = 2f;
+        public float elevationGain = 1f; 
+        public float elevationHold = 0.002f; 
+        public float elevationRange = 5f;
     }
     public struct State
     {
@@ -48,6 +55,7 @@ namespace AI.Observation
         public LayerMask envLayerMask;
         public int stage;
         public float shapingScale;
+        public float baseElevation;
     }
     public static class ObservationManager
     {
@@ -92,7 +100,7 @@ namespace AI.Observation
                 translatedState.Add(state.exoObservations.nearestPowerup[i].position.z);
                 translatedState.Add(state.exoObservations.nearestPowerup[i].height);
                 // UnityEngine.Debug.Log($"[INFO] Translated nearest coin {i}: ({state.exoObservations.nearestCoin[i].position.x}, {state.exoObservations.nearestCoin[i].position.y}, {state.exoObservations.nearestCoin[i].position.z})");
-                // Add other ExoCoin properties as needed
+                // Add other ExoPowerup properties as needed
             }
             for (int i = 0; i < state.exoObservations.nearestPlayer.Count; i++)
             {
@@ -105,6 +113,18 @@ namespace AI.Observation
                 translatedState.Add(state.exoObservations.nearestPlayer[i].isDashing ? 1f : 0f);
                 translatedState.Add(state.exoObservations.nearestPlayer[i].isJumping ? 1f : 0f);
                 // Add other ExoPlayer properties as needed
+            }
+            // UnityEngine.Debug.Log($"[INFO] nearestPlayer... pos x={translatedState[^8]}, pos y={translatedState[^7]}, pos z={translatedState[^6]}, vel x={translatedState[^5]}, vel y={translatedState[^4]}, vel z={translatedState[^3]}, isDashing={translatedState[^2]}, isJumping={translatedState[^1]}");
+
+            for (int i = 0; i < state.exoObservations.nearestRamp.Count; i++)
+            {
+                translatedState.Add(state.exoObservations.nearestRamp[i].position.x);
+                translatedState.Add(state.exoObservations.nearestRamp[i].position.y);
+                translatedState.Add(state.exoObservations.nearestRamp[i].position.z);
+                translatedState.Add(state.exoObservations.nearestRamp[i].height);
+                translatedState.Add(state.exoObservations.nearestRamp[i].direction.x);
+                translatedState.Add(state.exoObservations.nearestRamp[i].direction.y);
+                translatedState.Add(state.exoObservations.nearestRamp[i].rise);
             }
 
             // Translate EnvironmentObservations
@@ -135,29 +155,57 @@ namespace AI.Observation
                 numPowerups = stateParameters.collectableManager.powerups,
                 numDeath = stateParameters.deathManager.score,
                 numKills = stateParameters.deathManager.kills,
-                potential = Phi(stateParameters),
+                numSplits = stateParameters.collectableManager.splits,
+                elevation = GetGroundHeight(stateParameters),
+                potentialCoin = PhiCoin(stateParameters),
+                potentialPowerup = PhiPowerup(stateParameters),
                 elapsedSteps = elapsedSteps
             };
         }
 
-        public static (float, RewardBuffer, bool, bool, int, bool) CalculateReward(RewardBuffer rewardBuffer, StateParameters stateParameters, RewardWeights rewardWeights, int elapsedSteps)
+        public static (float, RewardBuffer, bool, bool, int, bool, int) CalculateReward(RewardBuffer rewardBuffer, StateParameters stateParameters, RewardWeights rewardWeights, int elapsedSteps)
         {
             RewardBuffer newRewardBuffer = GetRewardBuffer(stateParameters, elapsedSteps);
             int coinReward = Mathf.Max(0, newRewardBuffer.numCoins - rewardBuffer.numCoins);
             int powerupReward = Mathf.Max(0, newRewardBuffer.numPowerups - rewardBuffer.numPowerups);
             int killReward = Mathf.Max(0, newRewardBuffer.numKills - rewardBuffer.numKills);
+            int splitReward = Mathf.Max(0, newRewardBuffer.numSplits - rewardBuffer.numSplits);
             bool deathFlag = newRewardBuffer.numDeath > rewardBuffer.numDeath;
             newRewardBuffer.coinsCollected = rewardBuffer.coinsCollected + coinReward;
 
+            // Nothing below (falling, off an edge), keep the last ground height
+            if (float.IsNaN(newRewardBuffer.elevation)) newRewardBuffer.elevation = rewardBuffer.elevation;
+
             float baseReward = deathFlag ? rewardWeights.death : coinReward * rewardWeights.coin + powerupReward * rewardWeights.powerup;
             float killBonus = killReward * rewardWeights.kill;
+            float splitBonus = splitReward * rewardWeights.split;
 
-            float phiNext = (coinReward > 0) ? 0f : newRewardBuffer.potential;
-            float shaping = phiNext - rewardBuffer.potential;
+            float elevationPrev = NormalizedElevation(rewardBuffer.elevation, stateParameters, rewardWeights);
+            float elevationNext = NormalizedElevation(newRewardBuffer.elevation, stateParameters, rewardWeights);
+            float elevationBonus = deathFlag ? 0f : rewardWeights.elevationGain * (elevationNext - elevationPrev) + rewardWeights.elevationHold * elevationNext;
 
-            float totalReward = baseReward + killBonus + rewardWeights.stepPenalty + shaping;
-            if (coinReward > 0 || killReward > 0 || powerupReward > 0) UnityEngine.Debug.Log($"[INFO] [B] total reward = {totalReward}, \ncoinReward = {coinReward}, \nkillReward = {killReward}, \npowerupReward = {powerupReward}");
-            return (totalReward, newRewardBuffer, deathFlag, coinReward > 0, killReward, powerupReward > 0);
+            float phiNextCoin = (coinReward > 0) ? 0f : newRewardBuffer.potentialCoin;
+            float shapingCoin = phiNextCoin - rewardBuffer.potentialCoin;
+
+            float phiNextPowerup = (powerupReward > 0) ? 0f : newRewardBuffer.potentialPowerup;
+            float shapingPowerup = phiNextPowerup - rewardBuffer.potentialPowerup;
+
+            float totalReward = baseReward + killBonus + splitBonus + elevationBonus + rewardWeights.stepPenalty + shapingCoin + shapingPowerup;
+            // if (coinReward > 0 || killReward > 0 || powerupReward > 0 || splitReward > 0) UnityEngine.Debug.Log($"[INFO] [B] total reward = {totalReward}, \ncoinReward = {coinReward}, \nkillReward = {killReward}, \npowerupReward = {powerupReward}, \nsplitReward = {splitReward}");
+            return (totalReward, newRewardBuffer, deathFlag, coinReward > 0, killReward, powerupReward > 0, splitReward);
+        }
+
+        public static float GetGroundHeight(StateParameters stateParameters)
+        {
+            if (UnityEngine.Physics.Raycast(stateParameters.player.position, UnityEngine.Vector3.down, out RaycastHit hit, 50f, LayerMask.GetMask("Ground"), QueryTriggerInteraction.Ignore))
+                return hit.point.y;
+            return float.NaN;
+        }
+
+        static float NormalizedElevation(float elevation, StateParameters stateParameters, RewardWeights rewardWeights)
+        {
+            if (float.IsNaN(elevation)) return 0f;
+            return Mathf.Clamp((elevation - stateParameters.baseElevation) / Mathf.Max(rewardWeights.elevationRange, 0.01f), -1f, 1f);
         }
 
         public static bool IsDone(bool doneFlag, StateParameters stateParameters)
@@ -168,10 +216,17 @@ namespace AI.Observation
             return doneFlag;
         }
 
-        static float Phi(StateParameters p)
+        static float PhiCoin(StateParameters p)
         {
             const float maxDist = 10f; // TODO: set maxDist to level size
             float d = ExoInterface.GetRawDistanceToClosestCoin(p.player);
+            return -p.shapingScale * Mathf.Clamp01(d / maxDist);
+        }
+
+        static float PhiPowerup(StateParameters p)
+        {
+            const float maxDist = 10f; // TODO: set maxDist to level size
+            float d = ExoInterface.GetRawDistanceToClosestPowerup(p.player);
             return -p.shapingScale * Mathf.Clamp01(d / maxDist);
         }
 

@@ -53,6 +53,7 @@ namespace AI.Controller
 
         public bool Finished { get; private set; }
         public bool IsDead => deathManager != null && deathManager.IsDead;
+        public int CellId => deathManager != null ? deathManager.cellId : -1;
         public int EpisodeCoins => episodeCoins;
 
         // Start is called once before the first execution of Update after the MonoBehaviour is created
@@ -107,7 +108,7 @@ namespace AI.Controller
                         if (component is IControllerInputReceiver)
                         {
                             inputProvider = component;
-                            UnityEngine.Debug.Log($"[INFO] {name} input provider set to {component.GetType().Name} on {current.name}");
+                            // UnityEngine.Debug.Log($"[INFO] {name} input provider set to {component.GetType().Name} on {current.name}");
                             return;
                         }
                     }
@@ -144,7 +145,7 @@ namespace AI.Controller
 
         public void SetInputProvider(MonoBehaviour provider)
         {
-            inputProvider = provider; // Override from code if needed
+            inputProvider = provider;
         }
 
         public void OnDestroy()
@@ -183,13 +184,22 @@ namespace AI.Controller
 
             if (!hasPending)
             {
+                float ground = ObservationManager.GetGroundHeight(stateParameters);
+                stateParameters.baseElevation = float.IsNaN(ground) ? transform.position.y : ground;
                 rewardBuffer = ObservationManager.GetRewardBuffer(stateParameters, elapsedSteps);
+                if (float.IsNaN(rewardBuffer.elevation)) rewardBuffer.elevation = stateParameters.baseElevation;
                 return;
             }
 
             // Score previous state
-            (float reward, RewardBuffer newRewardBuffer, bool died, bool coinCollected, int kills, bool powerupCollected) = ObservationManager.CalculateReward(rewardBuffer, stateParameters, trainer.Rewards, elapsedSteps);
+            (float reward, RewardBuffer newRewardBuffer, bool died, bool coinCollected, int kills, bool powerupCollected, int splits) = ObservationManager.CalculateReward(rewardBuffer, stateParameters, trainer.Rewards, elapsedSteps);
             rewardBuffer = newRewardBuffer;
+            // Sparse event series, one point per event, readable however long the run gets
+            if (coinCollected) trainer.Metrics.Add("coin", reward, "[SAC] Reward Events");
+            if (powerupCollected) trainer.Metrics.Add("powerup", reward, "[SAC] Reward Events");
+            if (kills > 0) trainer.Metrics.Add("kill", reward, "[SAC] Reward Events");
+            if (splits > 0) trainer.Metrics.Add("split", reward, "[SAC] Reward Events");
+            if (died) trainer.Metrics.Add("death", reward, "[SAC] Reward Events");
             trainer.Metrics.Add("Environment Reward", reward);
 
             float bonus = IsDead ? 0f : exploration.Visit(transform.position, explorationBeta);
@@ -204,24 +214,22 @@ namespace AI.Controller
 
             stepReward = reward + bonus;
             stepDied = died || IsDead;
-            stepToSubBuffer = coinCollected || kills > 0 || stepDied;stepToSubBuffer = coinCollected || powerupCollected || kills > 0 || stepDied;
+            stepToSubBuffer = coinCollected || powerupCollected || kills > 0 || splits > 0 || stepDied;
             stepReady = true;
         }
 
         // Save the sample now that the round outcome is known
-        public void Commit(RoundEndReason reason)
+        public void Commit(RoundEndReason reason, bool lastStandingNow)
         {
             if (Finished) return;
 
             if (stepReady)
             {
                 float reward = stepReward;
-                if (!stepDied && reason == RoundEndReason.LastStanding) reward += trainer.Rewards.lastStanding;
-                if (!stepDied && reason == RoundEndReason.AllGoals) reward += trainer.Rewards.completion;
+                if (!stepDied && lastStandingNow) reward += trainer.Rewards.lastStanding;
+                if (!stepDied && reason == RoundEndReason.Complete) reward += trainer.Rewards.completion;
 
-                // Dying, being last standing, and collecting every goal are terminal
-                // Hitting the step cap is truncated, so done stays false and the critic bootstraps
-                bool done = stepDied || reason == RoundEndReason.LastStanding || reason == RoundEndReason.AllGoals;
+                bool done = stepDied || reason == RoundEndReason.Complete || reason == RoundEndReason.NoSurvivors;
 
                 Sample sample = new()
                 {
@@ -231,7 +239,7 @@ namespace AI.Controller
                     translatedState_t_plus_1 = obs,
                     done = done
                 };
-                trainer.AddSample(sample, stepToSubBuffer || done);
+                trainer.AddSample(sample, stepToSubBuffer || done || lastStandingNow);
                 episodeReward += reward;
 
                 if (debug && done) UnityEngine.Debug.Log($"[INFO] {name} done sample: reward {reward}, died {stepDied}, reason {reason}");

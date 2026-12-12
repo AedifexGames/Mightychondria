@@ -466,9 +466,70 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f9fe41536469bc34989a818ee62d2535, type: 3}
   m_Name: 
   m_EditorClassIdentifier: AI::AI.Controller.MapCurriculum
-  stages: []
+  stages:
+  - name: Learn to chase
+    mapIndices: 05000000
+    shuffleMaps: 0
+    roundsPerMap: 75
+    numAgents: 1
+    rayStage: 2
+    shapingScale: 2
+    explorationBeta: 0
+    maxRoundSteps: 1024
+    roundsInStage: 75
+  - name: Learn to balance
+    mapIndices: 03000000
+    shuffleMaps: 0
+    roundsPerMap: 75
+    numAgents: 1
+    rayStage: 2
+    shapingScale: 1
+    explorationBeta: 0
+    maxRoundSteps: 512
+    roundsInStage: 75
+  - name: Learn to jump
+    mapIndices: 04000000
+    shuffleMaps: 0
+    roundsPerMap: 75
+    numAgents: 1
+    rayStage: 2
+    shapingScale: 3
+    explorationBeta: 0
+    maxRoundSteps: 1024
+    roundsInStage: 75
+  - name: Learn to climb
+    mapIndices: 01000000
+    shuffleMaps: 0
+    roundsPerMap: 75
+    numAgents: 1
+    rayStage: 2
+    shapingScale: 1
+    explorationBeta: 0.25
+    maxRoundSteps: 1024
+    roundsInStage: 75
+  - name: Learn to kill
+    mapIndices: 00000000
+    shuffleMaps: 0
+    roundsPerMap: 75
+    numAgents: 4
+    rayStage: 2
+    shapingScale: 0
+    explorationBeta: 0
+    maxRoundSteps: 512
+    roundsInStage: 75
+  - name: Learn to compete
+    mapIndices: 01000000
+    shuffleMaps: 0
+    roundsPerMap: 75
+    numAgents: 4
+    rayStage: 2
+    shapingScale: 0
+    explorationBeta: 0
+    maxRoundSteps: 2048
+    roundsInStage: 75
   currentStage: 0
   delayBetweenRounds: 0
+  stopAfterFinalStage: 0
   metricsLog: {fileID: 11400000, guid: b762ec8af63336b4e8577d5c760c8828, type: 2}
   maxRestarts: 5
 --- !u!4 &1726770871
@@ -517,32 +578,41 @@ MonoBehaviour:
   m_EditorClassIdentifier: AI::AI.Controller.SACTrainer
   debug: 0
   diagnosisMode: 1
-  basicTracking: 1
-  updatesPerDiagnosis: 50
+  basicTracking: 0
+  updatesPerDiagnosis: 100
   metricsLog: {fileID: 11400000, guid: b762ec8af63336b4e8577d5c760c8828, type: 2}
   modelSpec: {fileID: 11400000, guid: 601801d998e70b7498083d481bcff8bf, type: 2}
   weightsDirectory: Assets/Main/Model Weights
   rewardScale: 1
   training: 1
   alphaLR: 0.001
-  targetEntropy: 0.5
+  targetEntropy: 0.25
+  minAlpha: 0.05
+  learnAlpha: 1
   targetUpdateRate: 0.005
-  framesPerUpdate: 8
-  bufferFillLevel: 100
+  framesPerUpdate: 16
+  bufferFillLevel: 2048
   subBufferProportion: 0.18
-  loadReplayBuffer: 0
+  loadReplayBuffer: 1
   saveReplayBuffer: 1
   replayDirectory: Assets/Main/Replay Buffers
   replayLoadVersion: 
-  checkpointEveryNUpdates: 0
+  checkpointEveryNUpdates: 1000
+  saveMetrics: 1
+  continueMetrics: 1
+  metricsDirectory: Assets/Main/Metrics
   rewardWeights:
-    coin: 2.5
+    coin: 2
     powerup: 5
     kill: 5
     death: -5
-    completion: 10
+    completion: 30
     lastStanding: 10
     stepPenalty: -0.01
+    split: 5
+    elevationGain: 2
+    elevationHold: 0.002
+    elevationRange: 5
   curriculum: {fileID: 1726770870}
 --- !u!4 &1928831674
 Transform:
@@ -619,7 +689,7 @@ MonoBehaviour:
   currentGameState: 0
   clonePlayer: {fileID: 3309103697952856456, guid: 574f348dad90b594f8119aeaaaa61e08, type: 3}
   AITrainingModeOn: 1
-  numModels: 2
+  numModels: 4
   liveCellCount: 0
   livePlayerCounts: 
   interroundMenuName: InterroundMenu
@@ -627,6 +697,9 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 531afac155b1d344fa4b8ade7ec0fbaf, type: 2}
   - {fileID: 11400000, guid: 87102fa1d8fddd041a16c620f6ce0c9e, type: 2}
   - {fileID: 11400000, guid: 7ce6b7142b967e244a61d79f6f4de109, type: 2}
+  - {fileID: 11400000, guid: 6621250b32fb0bf4ca80d3d470b8a488, type: 2}
+  - {fileID: 11400000, guid: b74b10ba765fc4e489a28162c5730f37, type: 2}
+  - {fileID: 11400000, guid: b2b4a12913d170743a859d1433aba065, type: 2}
   currentMap: {fileID: 11400000, guid: 7ce6b7142b967e244a61d79f6f4de109, type: 2}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:

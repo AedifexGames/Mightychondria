@@ -69,8 +69,10 @@
   <Project Path="AgentInput.csproj" />
   <Project Path="Unity.VisualScripting.Shared.Editor.csproj" />
   <Project Path="Unity.Recorder.Base.csproj" />
+  <Project Path="Multiplayer.csproj" />
   <Project Path="Unity.Toolchain.Win-x86_64-Linux-x86_64.csproj" />
   <Project Path="DynamicColors.csproj" />
+  <Project Path="IndividualPowerups.csproj" />
   <Project Path="Damage.csproj" />
   <Project Path="EnvSignals.csproj" />
   <Project Path="Unity.CollabProxy.Editor.csproj" />
@@ -81,7 +83,6 @@
   <Project Path="Unity.Bindings.OpenImageIO.Editor.csproj" />
   <Project Path="RaycastFunctions.csproj" />
   <Project Path="Unity.SysrootPackage.Editor.csproj" />
-  <Project Path="Multiplayer.csproj" />
   <Project Path="Unity.Rendering.LightTransport.Editor.csproj" />
   <Project Path="Unity.InputSystem.DocCodeSamples.csproj" />
   <Project Path="DashModule.csproj" />
@@ -94,6 +95,7 @@
   <Project Path="Unity.VisualScripting.DocCodeExamples.csproj" />
   <Project Path="Unity.PlasticSCM.Editor.Entities.csproj" />
   <Project Path="UIMovementModule.csproj" />
+  <Project Path="PlayerGrowandSplit.csproj" />
   <Project Path="SceneReference.csproj" />
   <Project Path="Map.csproj" />
   <Project Path="SingletonBehavior.csproj" />

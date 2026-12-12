@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: AI::AI.Controller.ModelSpecAsset
   Versioning:
     Name: SAC
-    Value: 1-0-23
+    Value: 1-0-52
     ExperimentDescription: 
   HyperParameters:
   - SubModelName: actor
@@ -23,7 +23,7 @@ MonoBehaviour:
     Epochs: 64000
     LossType: given
     Optimizer: adam
-    ReplayBufferSize: 50000
+    ReplayBufferSize: 15000
     NumStepsPerIteration: 1
     optimizerArgs:
       tau: 0.5
@@ -45,7 +45,7 @@ MonoBehaviour:
     NumStepsPerIteration: 1
     optimizerArgs:
       tau: 0.5
-      alpha: 1
+      alpha: 0.8
       gamma: 0.99
       epsilon: 0
       beta: 0
@@ -63,7 +63,7 @@ MonoBehaviour:
     NumStepsPerIteration: 1
     optimizerArgs:
       tau: 0.5
-      alpha: 1
+      alpha: 0.8
       gamma: 0.99
       epsilon: 0
       beta: 0
@@ -81,7 +81,7 @@ MonoBehaviour:
     NumStepsPerIteration: 1
     optimizerArgs:
       tau: 0.5
-      alpha: 1
+      alpha: 0.8
       gamma: 0.99
       epsilon: 0
       beta: 0
@@ -99,7 +99,7 @@ MonoBehaviour:
     NumStepsPerIteration: 1
     optimizerArgs:
       tau: 0.5
-      alpha: 1
+      alpha: 0.8
       gamma: 0.99
       epsilon: 0
       beta: 0
@@ -111,7 +111,7 @@ MonoBehaviour:
   - SubModelName: actor
     Layers:
     - Type: linear
-      Size: 137
+      Size: 148
       Activation: relu
     - Type: linear
       Size: 256
@@ -147,7 +147,7 @@ MonoBehaviour:
   - SubModelName: critic1
     Layers:
     - Type: linear
-      Size: 140
+      Size: 151
       Activation: relu
     - Type: linear
       Size: 256
@@ -165,7 +165,7 @@ MonoBehaviour:
   - SubModelName: critic2
     Layers:
     - Type: linear
-      Size: 140
+      Size: 151
       Activation: relu
     - Type: linear
       Size: 256
