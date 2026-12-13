@@ -20,10 +20,12 @@ namespace AI.Observation
 
         public struct ExoPlayer
         {
+            public bool exists;
             public Vector3 position;
             public Vector3 velocity;
             public bool isDashing;
             public bool isJumping;
+            public float[] powerups;
         }
 
         public struct ExoRamp
@@ -38,34 +40,26 @@ namespace AI.Observation
         public struct ExoObservations
         {
             public List<ExoObj> nearestCoin;
-            public List<ExoPlayer> nearestPlayer;
+            public ExoPlayer nearestTeammate; // Same cellId (split clones and teammates)
+            public ExoPlayer nearestOpponent; // Any other cellId
             public List<ExoObj> nearestPowerup;
             public List<ExoRamp> nearestRamp;
         }
 
         public static ExoObservations GetExoObservations(Rigidbody player, int radius = 10)
         {
+            (ExoPlayer teammate, ExoPlayer opponent) = GetClosestPlayers(player, radius);
             ExoObservations observations = new ExoObservations
             {
                 nearestCoin = GetDistanceToClosestCoin(player, radius), // Placeholder, replace with actual nearest entities calculation
-                nearestPlayer = new List<ExoPlayer>{ GetClosestPlayerInfo(player, radius) }, // Placeholder, replace with actual nearest entities calculation
+                nearestTeammate = teammate,
+                nearestOpponent = opponent,
                 nearestPowerup = new List<ExoObj> { GetDistanceToClosestPowerup(player, radius) },
                 nearestRamp = new List<ExoRamp> { GetDistanceToClosestRamp(player, radius) }
             };
 
             return observations;
         }
-        // private List<ExoEntity> GetNearestEntities()
-        // {
-        //     // Placeholder implementation, replace with actual nearest entities calculation
-        //     return new List<ExoEntity>();
-        // }
-
-        // private List<ExoEntity> GetExoEntities()
-        // {
-        //     // Placeholder implementation, replace with actual exo entities calculation
-        //     return new List<ExoEntity>();
-        // }
 
         private static List<ExoObj> GetDistanceToClosestCoin(Rigidbody player, int radius = 10)
         {
@@ -166,7 +160,7 @@ namespace AI.Observation
             return minSqr == float.MaxValue ? 0f : Mathf.Sqrt(minSqr);
         }
 
-        private static Vector3 NormalizeVectorToRadius(Vector3 vector, int radius)
+        private static Vector3 NormalizeVectorToRadius(Vector3 vector, float radius)
         {
             return new Vector3(
                 Mathf.Clamp(vector.x / radius, -1f, 1f),
@@ -216,6 +210,74 @@ namespace AI.Observation
             return closestPlayer; // TODO: Make velocity normalization flexible
         }
 
+        // Team of the player behind this rigidbody, -1 when it has no cell
+        public static int GetTeam(Rigidbody player)
+        {
+            DeathManager death = player.GetComponent<DeathManager>();
+            if (death == null) death = player.GetComponentInParent<DeathManager>();
+            return death != null ? death.cellId : -1;
+        }
+
+        private static bool IsSelf(BigCharacter character, Rigidbody player)
+        {
+            // BigCharacter may be on the rigidbody's object, parent, child, or a sibling
+            if (character.Body == player) return true;
+            if (character.transform.IsChildOf(player.transform) || player.transform.IsChildOf(character.transform)) return true;
+            Vector3 target = character.Body != null ? character.Body.position : character.transform.position;
+            return (target - player.position).sqrMagnitude < 1e-4f; // Same spot as this player, almost certainly itself
+        }
+
+        // Closest live teammate (same cellId) and closest live opponent (different or unassigned cellId)
+        public static (ExoPlayer teammate, ExoPlayer opponent) GetClosestPlayers(Rigidbody player, int radius = 10)
+        {
+            int selfTeam = GetTeam(player);
+            BigCharacter closestTeammate = null, closestOpponent = null;
+            Vector3 teammateDist = Vector3.zero, opponentDist = Vector3.zero;
+            float teammateSqr = float.MaxValue, opponentSqr = float.MaxValue;
+
+            foreach (BigCharacter character in BigCharacter.Instance)
+            {
+                if (character == null || !character.IsAlive || IsSelf(character, player)) continue;
+
+                Vector3 target = character.Body != null ? character.Body.position : character.transform.position;
+                Vector3 dist = target - player.position;
+                float distSqr = dist.sqrMagnitude;
+
+                int team = character.Death != null ? character.Death.cellId : -1;
+                bool isTeammate = selfTeam >= 0 && team == selfTeam;
+                if (isTeammate && distSqr < teammateSqr)
+                {
+                    teammateSqr = distSqr; teammateDist = dist; closestTeammate = character;
+                }
+                else if (!isTeammate && distSqr < opponentSqr)
+                {
+                    opponentSqr = distSqr; opponentDist = dist; closestOpponent = character;
+                }
+            }
+
+            if (closestTeammate != null) UnityEngine.Debug.DrawLine(player.position, player.position + teammateDist, Color.green, 0f);
+            if (closestOpponent != null) UnityEngine.Debug.DrawLine(player.position, player.position + opponentDist, Color.red, 0f);
+            return (Describe(closestTeammate, teammateDist, radius), Describe(closestOpponent, opponentDist, radius));
+        }
+
+        private static ExoPlayer Describe(BigCharacter character, Vector3 dist, int radius)
+        {
+            if (character == null)
+            {
+                return new ExoPlayer { exists = false, powerups = PowerupVocabulary.Encode(null) };
+            }
+            Vector3 velocity = character.Body != null ? character.Body.linearVelocity : Vector3.zero;
+            return new ExoPlayer
+            {
+                exists = true,
+                position = NormalizeVectorToRadius(dist, radius),
+                velocity = NormalizeVectorToRadius(velocity, EndoInterface.VelocityScale),
+                isDashing = character.Forces != null && character.Forces.HasForce("Dash"),
+                isJumping = character.Forces != null && character.Forces.HasForce("Jump"),
+                powerups = PowerupVocabulary.Encode(character.Collector != null ? character.Collector.HeldPowerups : null)
+            };
+        }
+
         private static ExoRamp GetDistanceToClosestRamp(Rigidbody player, int radius = 10)
         {
             // TODO: Add nearest N tracking
@@ -244,7 +306,7 @@ namespace AI.Observation
             {
                 position = new Vector3(dir.x, Mathf.Clamp01(flat.magnitude / radius), dir.z),
                 height = Mathf.Clamp(minDist.y / radius, -1f, 1f),
-                direction = new Vector2(rampDirection.x, rampDirection.z),
+                direction = new Vector3(rampDirection.x, rampDirection.z, 0f),
                 rise = Mathf.Clamp(closest.rise / radius, -1f, 1f)
             };
         }

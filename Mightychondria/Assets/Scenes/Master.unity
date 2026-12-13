@@ -470,67 +470,78 @@ MonoBehaviour:
   - name: Learn to chase
     mapIndices: 05000000
     shuffleMaps: 0
-    roundsPerMap: 75
+    roundsPerMap: 1
     numAgents: 1
     rayStage: 2
     shapingScale: 2
     explorationBeta: 0
     maxRoundSteps: 1024
-    roundsInStage: 75
+    roundsInStage: 300
   - name: Learn to balance
     mapIndices: 03000000
     shuffleMaps: 0
-    roundsPerMap: 75
+    roundsPerMap: 1
     numAgents: 1
     rayStage: 2
     shapingScale: 1
     explorationBeta: 0
     maxRoundSteps: 512
-    roundsInStage: 75
+    roundsInStage: 300
   - name: Learn to jump
     mapIndices: 04000000
     shuffleMaps: 0
-    roundsPerMap: 75
+    roundsPerMap: 1
     numAgents: 1
     rayStage: 2
     shapingScale: 3
     explorationBeta: 0
-    maxRoundSteps: 1024
-    roundsInStage: 75
+    maxRoundSteps: 2046
+    roundsInStage: 400
   - name: Learn to climb
     mapIndices: 01000000
     shuffleMaps: 0
-    roundsPerMap: 75
+    roundsPerMap: 1
     numAgents: 1
     rayStage: 2
     shapingScale: 1
     explorationBeta: 0.25
-    maxRoundSteps: 1024
-    roundsInStage: 75
+    maxRoundSteps: 4096
+    roundsInStage: 500
   - name: Learn to kill
     mapIndices: 00000000
     shuffleMaps: 0
-    roundsPerMap: 75
+    roundsPerMap: 1
     numAgents: 4
     rayStage: 2
     shapingScale: 0
     explorationBeta: 0
-    maxRoundSteps: 512
-    roundsInStage: 75
+    maxRoundSteps: 2046
+    roundsInStage: 500
   - name: Learn to compete
     mapIndices: 01000000
     shuffleMaps: 0
-    roundsPerMap: 75
+    roundsPerMap: 1
+    numAgents: 4
+    rayStage: 2
+    shapingScale: 0
+    explorationBeta: 0
+    maxRoundSteps: 4096
+    roundsInStage: 600
+  - name: Learn to compete
+    mapIndices: 000000000100000002000000
+    shuffleMaps: 0
+    roundsPerMap: 1
     numAgents: 4
     rayStage: 2
     shapingScale: 0
     explorationBeta: 0
     maxRoundSteps: 2048
-    roundsInStage: 75
+    roundsInStage: 600
   currentStage: 0
   delayBetweenRounds: 0
   stopAfterFinalStage: 0
   metricsLog: {fileID: 11400000, guid: b762ec8af63336b4e8577d5c760c8828, type: 2}
+  countTeamsFromCharacters: 1
   maxRestarts: 5
 --- !u!4 &1726770871
 Transform:
@@ -590,9 +601,16 @@ MonoBehaviour:
   minAlpha: 0.05
   learnAlpha: 1
   targetUpdateRate: 0.005
+  rayCastRadius: 10
+  rayCastCount: 8
+  powerupSlots: 8
+  knownPowerups: []
+  actorTrainsPowerupHead: 0
   framesPerUpdate: 16
   bufferFillLevel: 2048
   subBufferProportion: 0.18
+  recencyMix: 0.5
+  recencyHalfLife: 10000
   loadReplayBuffer: 1
   saveReplayBuffer: 1
   replayDirectory: Assets/Main/Replay Buffers
@@ -601,6 +619,28 @@ MonoBehaviour:
   saveMetrics: 1
   continueMetrics: 1
   metricsDirectory: Assets/Main/Metrics
+  continual:
+    continualBackprop: 1
+    replacementRate: 0.0001
+    utilityDecay: 0.99
+    maturityThreshold: 1000
+    weightDecay: 0.00001
+    shrinkPerturbEvery: 20000
+    shrinkFactor: 0.98
+    perturbScale: 0.02
+    resetLastLayersEvery: 0
+    resetWarmup: 10000
+    synapticIntelligence: 1
+    siStrengthActor: 0.1
+    siStrengthCritic: 0.01
+    siDamping: 0.1
+    siImportanceDecay: 0.9
+    consolidateOn: 0
+    consolidateEveryNUpdates: 5000
+    minUpdatesBetweenConsolidations: 200
+    dormantThreshold: 0.025
+    rankSamples: 256
+  trackPlasticity: 1
   rewardWeights:
     coin: 2
     powerup: 5

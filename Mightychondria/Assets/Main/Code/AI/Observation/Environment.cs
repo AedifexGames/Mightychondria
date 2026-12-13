@@ -1,7 +1,6 @@
 using UnityEngine;
 using System.Collections.Generic;
 using System.Linq;
-using UnityEditor;
 
 namespace AI.Observation
 {
@@ -22,6 +21,9 @@ namespace AI.Observation
             public List<EnvironmentEdge> localEdges;
         }
 
+        private static readonly float[] fanElevations = { -30f, -15f, 0f, 15f, 30f };
+        private const float bandLimit = 30f;
+
         public static EnvironmentObservations GetEnvironmentalObservations(Rigidbody player, StateParameters stateParameters)
         {
             // UnityEngine.Debug.Log($"Getting environmental observations for player at position {player.position} with radius {radius} and edge count {edgeCount}");
@@ -32,6 +34,26 @@ namespace AI.Observation
             };
 
             return observations;
+        }
+
+        // Number of edges GetLocalEdges returns for this ray count, independent of the stage (low stages cast zero-length rays)
+        // SACTrainer sizes the networks' input layers from this
+        public static int CountEdges(int edgeCount)
+        {
+            if (edgeCount <= 0) return 0;
+            float angleStep = 360f / edgeCount;
+            int thetaSteps = Mathf.RoundToInt(180f / angleStep);
+            int phiSteps = Mathf.RoundToInt(360f / angleStep);
+
+            int count = 0;
+            for (int i = 0; i <= thetaSteps; i++)
+            {
+                float thetaDeg = -90f + i * angleStep;
+                if (i == 0 || i == thetaSteps) { count++; continue; }
+                if (Mathf.Abs(thetaDeg) <= bandLimit + 0.01f) continue;
+                count += phiSteps;
+            }
+            return count + phiSteps * fanElevations.Length;
         }
 
         private static List<EnvironmentEdge> GetLocalEdges(Rigidbody player, StateParameters stateParameters)
@@ -64,13 +86,13 @@ namespace AI.Observation
 
             int radius = stateParameters.radius;
             int edgeCount = stateParameters.edgeCount;
+            List<EnvironmentEdge> edges = new List<EnvironmentEdge>();
+            if (edgeCount <= 0) return edges;
 
             Vector3 center = player.position;
             float angleStep = 360f / edgeCount;
 
             // Measure edges in a spherical pattern around the player, starting from forward, shifting it by the andleStep, then rotating by the angleStep until a full circle is completed. Then shifting again until 180 degrees is completed.
-            List<EnvironmentEdge> edges = new List<EnvironmentEdge>();
-
             Vector3 forward = Vector3.forward;
             Vector3 up = Vector3.up;
             Vector3 right = Vector3.Cross(up, forward).normalized;
@@ -78,9 +100,6 @@ namespace AI.Observation
 
             int thetaSteps = Mathf.RoundToInt(180f / angleStep);
             int phiSteps = Mathf.RoundToInt(360f / angleStep);
-
-            float[] fanElevations = { -30f, -15f, 0f, 15f, 30f };
-            float bandLimit = 30f;
 
             for (int i = 0; i <= thetaSteps; i++)
             {

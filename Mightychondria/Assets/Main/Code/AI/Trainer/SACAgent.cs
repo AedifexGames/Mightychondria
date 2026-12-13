@@ -18,8 +18,7 @@ namespace AI.Controller
         private IControllerInputReceiver inputReceiver => inputProvider as IControllerInputReceiver;
         private ControllerInput lastControllerInput;
         private bool missingReceiverLogged = false;
-        [SerializeField] private int rayCastRadius = 10;
-        [SerializeField] private int rayCastCount = 8;
+        private bool sizeMismatchLogged = false;
         [SerializeField] private int stage = 2; // Used when no curriculum stage is active
         [SerializeField] private float defaultShapingScale = 2f;
         [SerializeField] private float defaultExplorationBeta = 0f;
@@ -65,14 +64,15 @@ namespace AI.Controller
             // Get important components
             collectableManager = GetComponent<CollectableManager>();
             deathManager = GetComponent<DeathManager>();
+            if (collectableManager == null || deathManager == null) { UnityEngine.Debug.LogError($"[ERROR] {name} needs a CollectableManager and a DeathManager for rewards."); enabled = false; return; }
             FindInputProvider();
 
             // Get initial state parameters
             stateParameters = new StateParameters
             {
                 player = GetComponent<Rigidbody>(),
-                radius = rayCastRadius,
-                edgeCount = rayCastCount,
+                radius = trainer.RayCastRadius,
+                edgeCount = trainer.RayCastCount,
                 levelResetter = null, // Rounds are reset by reloading the map
                 collectableManager = collectableManager,
                 deathManager = deathManager,
@@ -182,6 +182,12 @@ namespace AI.Controller
             State currentState = ObservationManager.GetState(stateParameters);
             obs = ObservationManager.TranslateState(currentState);
 
+            if (!sizeMismatchLogged && obs.Count != trainer.Layout.RawSize)
+            {
+                UnityEngine.Debug.LogError($"[ERROR] {name} observation has {obs.Count} values, SACTrainer's layout expects {trainer.Layout.RawSize} ({trainer.Layout}).");
+                sizeMismatchLogged = true;
+            }
+
             if (!hasPending)
             {
                 float ground = ObservationManager.GetGroundHeight(stateParameters);
@@ -209,6 +215,9 @@ namespace AI.Controller
             {
                 episodeCoins++;
                 for (int k = 5; k <= 8 && k < obs.Count; k++) obs[k] = 0;
+                // The collected coin can still show this frame, blank the high-coin features
+                int coinEnd = ObservationLayout.CoinStart + ObservationLayout.CoinFeatures;
+                for (int k = ObservationLayout.CoinStart; k < coinEnd && k < obs.Count; k++) obs[k] = 0;
             }
             episodeKills += kills;
 

@@ -24,6 +24,7 @@ namespace AI.Saving
         private readonly Sample[] buffer;
         private int head = 0;
         private int count = 0;
+        private long totalAdded = 0;
 
         public ReplayBuffer(int capacity)
         {
@@ -31,8 +32,12 @@ namespace AI.Saving
             buffer = new Sample[this.capacity];
         }
 
+        public int Capacity => capacity;
+        public long TotalAdded => totalAdded;
+
         public void Add(Sample sample)
         {
+            totalAdded++;
             if (count < capacity)
             {
                 buffer[(head + count) % capacity] = sample;
@@ -66,19 +71,24 @@ namespace AI.Saving
 
         public Sample GetSample(int index)
         {
-            if (index < 0 || index >= buffer.Length)
+            if (index < 0 || index >= count)
             {
-                Debug.LogError("[ERROR] Index out of bounds.");
+                Debug.LogError($"[ERROR] Replay index {index} out of bounds (count {count}).");
                 return default(Sample);
             }
             return buffer[(head + index) % capacity];
+        }
+
+        public Sample GetRecent(int age)
+        {
+            return GetSample(count - 1 - age);
         }
 
         // ? Episodes are interleaved with multiple agents
         public List<Sample> GetEpisode()
         {
             List<Sample> episode = new();
-            if (buffer.Length == 0) return episode;
+            if (count == 0) return episode;
             for (int i = 1; i <= count; i++)
             {
                 Sample sample = GetSample(count - i);

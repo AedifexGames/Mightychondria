@@ -6,6 +6,7 @@ public class DeathManager : MonoBehaviour
 {
     [SerializeField] LayerMask hazardMask;
     [SerializeField] Transform respawnPoint;
+    [SerializeField] bool deferPlayerKillsToPlayerDamage = true;
     public bool eliminateOnDeath = true;
     public int score;
     public int kills;
@@ -16,10 +17,12 @@ public class DeathManager : MonoBehaviour
     public event System.Action<DeathManager, DeathManager> OnDied; // victim, killer (null for hazards)
 
     private Rigidbody rb;
+    private bool deferPlayerKills;
 
     private void Awake()
     {
         rb = GetComponent<Rigidbody>();
+        deferPlayerKills = deferPlayerKillsToPlayerDamage && GetComponent("PlayerDamage") != null;
     }
 
     private void OnCollisionEnter(Collision collision)
@@ -33,8 +36,10 @@ public class DeathManager : MonoBehaviour
         }
 
         // Jumped on another player
+        if (deferPlayerKills) return;
+
         DeathManager other = collision.collider.GetComponentInParent<DeathManager>();
-        if (other != null && other != this && !other.IsDead && IsAttacking())
+        if (other != null && other != this && !other.IsDead && IsAttacking() && !SameTeam(other))
         {
             other.Die(this);
         }
@@ -43,9 +48,14 @@ public class DeathManager : MonoBehaviour
     // Added by Brandon
     private void OnCollisionStay(Collision collision)
     {
-        if (IsDead || !IsAttacking()) return;
+        if (deferPlayerKills || IsDead || !IsAttacking()) return;
         DeathManager other = collision.collider.GetComponentInParent<DeathManager>();
-        if (other != null && other != this && !other.IsDead) other.Die(this);
+        if (other != null && other != this && !other.IsDead && !SameTeam(other)) other.Die(this);
+    }
+
+    private bool SameTeam(DeathManager other)
+    {
+        return cellId >= 0 && other.cellId == cellId;
     }
 
     public bool IsAttacking()

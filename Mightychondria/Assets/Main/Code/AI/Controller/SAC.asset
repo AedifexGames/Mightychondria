@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: AI::AI.Controller.ModelSpecAsset
   Versioning:
     Name: SAC
-    Value: 1-0-52
-    ExperimentDescription: 
+    Value: 2-0-0
+    ExperimentDescription: Teammate + opponent observations, shared powerup embedding head, CBP + SI + shrink-perturb, recency-biased replay
   HyperParameters:
   - SubModelName: actor
     LearningRate: 0.001
@@ -107,11 +107,29 @@ MonoBehaviour:
       sigma: 0
       mu: 0
       lambda: 1
+  - SubModelName: powerup head
+    LearningRate: 0.001
+    BatchSize: 64
+    Epochs: 64000
+    LossType: given
+    Optimizer: adam
+    ReplayBufferSize: 2048
+    NumStepsPerIteration: 1
+    optimizerArgs:
+      tau: 0.5
+      alpha: 0.8
+      gamma: 0.99
+      epsilon: 0
+      beta: 0
+      delta: 0
+      sigma: 0
+      mu: 0
+      lambda: 1
   Architecture:
   - SubModelName: actor
     Layers:
     - Type: linear
-      Size: 148
+      Size: 167
       Activation: relu
     - Type: linear
       Size: 256
@@ -147,7 +165,7 @@ MonoBehaviour:
   - SubModelName: critic1
     Layers:
     - Type: linear
-      Size: 151
+      Size: 170
       Activation: relu
     - Type: linear
       Size: 256
@@ -165,7 +183,7 @@ MonoBehaviour:
   - SubModelName: critic2
     Layers:
     - Type: linear
-      Size: 151
+      Size: 170
       Activation: relu
     - Type: linear
       Size: 256
@@ -179,5 +197,17 @@ MonoBehaviour:
     - Type: linear
       Size: 1
       Activation: linear
+    Whitsles: []
+  - SubModelName: powerup head
+    Layers:
+    - Type: linear
+      Size: 8
+      Activation: relu
+    - Type: linear
+      Size: 8
+      Activation: relu
+    - Type: linear
+      Size: 3
+      Activation: tanh
     Whitsles: []
   Observations: []

@@ -63,6 +63,7 @@ public class GameManager : SingletonBehaviour<GameManager>, ITrainingHost
 
     public void OnPlayerKilled(int victimID, int killerID)
     {
+        if (victimID < 0 || victimID >= livePlayerCounts.Count) return; // Added by Brandon: PlayerDamage/BigCharacter can report cells this round doesn't track
         livePlayerCounts[victimID]--;
         //print(killerID + " killed " + victimID + ", who now has " + livePlayerCounts[victimID] + " cells remaining.");
         if (livePlayerCounts[victimID] <= 0)

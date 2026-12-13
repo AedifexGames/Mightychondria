@@ -10,6 +10,10 @@ namespace AI.Controller
 {
     // One shared SAC learner for every agent in the scene (replaces the per-agent SAC component)
     // Each frame: N observations -> round check -> N samples into one buffer -> N inference passes -> one slice of the minibatch backward pass
+    //
+    // Model input = [base observation][emb(own powerups)][emb(teammate powerups)][emb(opponent powerups)]
+    // The three embeddings come from one shared "powerup head" (multi-hot -> 2-3 values). The head is trained by the critics'
+    // TD loss (like a shared encoder in SAC-AE / DrQ) and, optionally, by the actor loss. Its EMA copy feeds the target critics.
     [DefaultExecutionOrder(-50)]
     public class SACTrainer : MonoBehaviour
     {
@@ -31,6 +35,8 @@ namespace AI.Controller
         private SubModel QFunction2;
         private SubModel QTarget1;
         private SubModel QTarget2;
+        private SubModel powerupHead;
+        private SubModel powerupTarget;
         private bool loaded = true;
         private bool modelsReady = false;
         private bool shutDown = false;
@@ -46,9 +52,25 @@ namespace AI.Controller
         private float logAlpha = 0;
         [SerializeField] private float alphaLR = 0.001f;
         [SerializeField] private float targetEntropy = -3f;
-        [SerializeField] private float minAlpha = 0.02f; 
+        [SerializeField] private float minAlpha = 0.02f;
         [SerializeField] private bool learnAlpha = true;
         [SerializeField] private float targetUpdateRate = 0.005f; // Exponential moving average coefficient for the target Q functions
+
+        // Observation (shared by every agent, the networks' input sizes are derived from it)
+        [Header("Observation")]
+        [SerializeField] private int rayCastRadius = 10;
+        [SerializeField] private int rayCastCount = 8;
+        [Tooltip("Length of each powerup multi-hot vector. The last slot catches powerups that don't fit.")]
+        [SerializeField, Min(1)] private int powerupSlots = 8;
+        [Tooltip("Powerup names in slot order (matched case-insensitively against the pickup object's name). Others get the next free slot.")]
+        [SerializeField] private List<string> knownPowerups = new();
+        [Tooltip("Also train the powerup head through the actor loss. Off = only the critics train it and the actor reads it as a fixed input.")]
+        [SerializeField] private bool actorTrainsPowerupHead = false;
+        private const string powerupHeadName = "powerup head";
+        private bool usePowerupHead = false;
+        private ObservationLayout layout;
+        private bool recordActivity = false;
+        private bool Recording => trackPlasticity || continual.continualBackprop;
 
         // Minibatch splitting
         [Tooltip("Frames a single minibatch is spread across. 1 = whole minibatch and update in one frame, K = ceil(batchSize / K) samples per frame and the update on frame K + 1.")]
@@ -65,17 +87,30 @@ namespace AI.Controller
         private ReplayBuffer subBuffer;
         private int[] shuffleIndices = new int[0];
         private int[] shuffleSubIndices = new int[0];
+        private readonly HashSet<int> drawnIndices = new();
         [SerializeField] private int bufferFillLevel = 100;
         [SerializeField, Range(0f, 1f)] private float subBufferProportion = 0.15f; // Proportion of each minibatch taken from the sub buffer
+        [Header("Recency bias")]
+        [Tooltip("Share of main-buffer draws taken by age instead of uniformly. 0 = uniform sampling.")]
+        [SerializeField, Range(0f, 1f)] private float recencyMix = 0.5f;
+        [Tooltip("Age, in samples, at which a recency draw is half as likely as the newest sample (exponential in age).")]
+        [SerializeField, Min(1f)] private float recencyHalfLife = 10000f;
         [SerializeField] private bool loadReplayBuffer = true;
         [SerializeField] private bool saveReplayBuffer = true;
         [SerializeField] private string replayDirectory = "Assets/Main/Replay Buffers";
-        [SerializeField] private string replayLoadVersion = ""; 
+        [SerializeField] private string replayLoadVersion = "";
         [SerializeField] private int checkpointEveryNUpdates = 0; // 0 means only save on exit
         [SerializeField] private bool saveMetrics = true;
-        [SerializeField] private bool continueMetrics = false; 
+        [SerializeField] private bool continueMetrics = false;
         [SerializeField] private string metricsDirectory = "Assets/Main/Metrics";
         private const int actionSize = 3; // dir1, dir2, button
+
+        // Continual learning
+        [Header("Continual learning")]
+        [SerializeField] private ContinualLearningSettings continual = new();
+        [Tooltip("Log dead / dormant units, ranks, and weight magnitude every diagnosis (cheap, independent of basicTracking).")]
+        [SerializeField] private bool trackPlasticity = true;
+        private ContinualLearner clPolicy, clJoystick, clButton, clQ1, clQ2, clPowerup;
 
         // Agents and rounds
         [SerializeField] private RewardWeights rewardWeights = new();
@@ -88,6 +123,9 @@ namespace AI.Controller
         public float RewardScale => rewardScale;
         public int BufferCount => buffer != null ? buffer.Count() : 0;
         public int UpdateCount => updateCount;
+        public int RayCastRadius => rayCastRadius;
+        public int RayCastCount => rayCastCount;
+        public ObservationLayout Layout => layout;
 
         // Awake instead of Start so the models exist before any agent registers
         void Awake()
@@ -97,86 +135,52 @@ namespace AI.Controller
 
             GetParameters();
             logAlpha = Mathf.Log(Mathf.Max(alpha, 1e-6f));
-            metricsLog.metrics.Clear();
+            if (metricsLog != null) metricsLog.metrics.Clear();
+            else UnityEngine.Debug.LogError("[ERROR] SACTrainer has no MetricsLog assigned.");
 
             if (curriculum == null) curriculum = FindFirstObjectByType<MapCurriculum>();
             if (curriculum == null) UnityEngine.Debug.LogError("[ERROR] No MapCurriculum found, rounds will never start.");
-
-            policy = new SubModel(modelSpec, "actor");
-            if (debug) UnityEngine.Debug.Log($"Initializing policy: \nLayer Types: {string.Join(", ", policy.layerTypes)}, \n Nodes: {string.Join(", ", policy.layerSizes)}, \n Weights: {string.Join(", ", policy.weightSizes)}");
-            try {
-                policy.Load($"{weightsDirectory}/{policy.name}_{policy.version}.json");
-                policy.LoadWeights($"{weightsDirectory}/{policy.name}_{policy.version}_weights.json");
+            else
+            {
+                curriculum.MapChanged += OnMapChanged;
+                curriculum.StageChanged += OnStageChanged;
             }
-            catch (System.Exception) { Initialization.HeInitialization(ref policy); loaded = false; UnityEngine.Debug.Log("Initialized policy"); }
-            // RecordLayerActivity(ref policy, "policy", "SAC", metricsLog);
 
-
-            joystickHead = new SubModel(modelSpec, "joystick head");
-            if (debug) UnityEngine.Debug.Log($"Initializing joystick head: \nLayer Types: {string.Join(", ", joystickHead.layerTypes)}, \n Nodes: {string.Join(", ", joystickHead.layerSizes)}, \n Weights: {string.Join(", ", joystickHead.weightSizes)}");
-            try {
-                joystickHead.Load($"{weightsDirectory}/{joystickHead.name}_{joystickHead.version}.json");
-                joystickHead.LoadWeights($"{weightsDirectory}/{joystickHead.name}_{joystickHead.version}_weights.json");
+            // Observation layout decides every input size
+            string specVersion = modelSpec.Versioning.Value;
+            PowerupVocabulary.Configure(powerupSlots, knownPowerups);
+            PowerupVocabulary.Load($"{weightsDirectory}/powerup_vocab_{specVersion}.json");
+            usePowerupHead = SubModel.SpecHas(modelSpec, powerupHeadName);
+            int embeddingSize = powerupSlots; // Without a head the multi-hot vectors go straight in
+            if (usePowerupHead)
+            {
+                powerupHead = CreateModel(powerupHeadName, powerupSlots, "");
+                powerupTarget = CreateModel(powerupHeadName, powerupSlots, "target_");
+                embeddingSize = powerupHead.layerSizes[^1];
             }
-            catch (System.Exception) { Initialization.HeInitialization(ref joystickHead); loaded = false; UnityEngine.Debug.Log("Initialized joystickHead"); }
-            // RecordLayerActivity(ref joystickHead, "joystick head", "SAC", metricsLog);
+            else UnityEngine.Debug.LogWarning($"[WARNING] {modelSpec.name} has no '{powerupHeadName}' architecture, raw powerup vectors are fed to the networks.");
+            layout = ObservationLayout.FromRays(rayCastCount, powerupSlots, embeddingSize);
+            UnityEngine.Debug.Log($"[INFO] Observation layout: {layout}");
 
+            policy = CreateModel("actor", layout.ModelInputSize, "", scaleOutputLayer: false); // Trunk output is a representation, not an output
+            joystickHead = CreateModel("joystick head", -1, "");
+            buttonHead = CreateModel("button head", -1, "");
+            QFunction1 = CreateModel("critic1", layout.ModelInputSize + actionSize, "");
+            QFunction2 = CreateModel("critic2", layout.ModelInputSize + actionSize, "");
+            QTarget1 = CreateModel("critic1", layout.ModelInputSize + actionSize, "target_");
+            QTarget2 = CreateModel("critic2", layout.ModelInputSize + actionSize, "target_");
 
-            buttonHead = new SubModel(modelSpec, "button head");
-            if (debug) UnityEngine.Debug.Log($"Initializing button head: \nLayer Types: {string.Join(", ", buttonHead.layerTypes)}, \n Nodes: {string.Join(", ", buttonHead.layerSizes)}, \n Weights: {string.Join(", ", buttonHead.weightSizes)}");
-            try {
-                buttonHead.Load($"{weightsDirectory}/{buttonHead.name}_{buttonHead.version}.json");
-                buttonHead.LoadWeights($"{weightsDirectory}/{buttonHead.name}_{buttonHead.version}_weights.json");
-            }
-            catch (System.Exception) { Initialization.HeInitialization(ref buttonHead); loaded = false; UnityEngine.Debug.Log("Initialized buttonHead"); }
-            // RecordLayerActivity(ref buttonHead, "button head", "SAC", metricsLog);
-
-
-            QFunction1 = new SubModel(modelSpec, "critic1");
-            if (debug) UnityEngine.Debug.Log($"Initializing Q Function 1: \nLayer Types: {string.Join(", ", QFunction1.layerTypes)}, \n Nodes: {string.Join(", ", QFunction1.layerSizes)}, \n Weights: {string.Join(", ", QFunction1.weightSizes)}");
-            try {
-                QFunction1.Load($"{weightsDirectory}/{QFunction1.name}_{QFunction1.version}.json");
-                QFunction1.LoadWeights($"{weightsDirectory}/{QFunction1.name}_{QFunction1.version}_weights.json");
-            }
-            catch (System.Exception) { Initialization.HeInitialization(ref QFunction1); loaded = false; UnityEngine.Debug.Log("Initialized QFunction1"); }
-            // RecordLayerActivity(ref QFunction1, "Q function 1", "SAC", metricsLog);
-
-
-            QFunction2 = new SubModel(modelSpec, "critic2");
-            if (debug) UnityEngine.Debug.Log($"Initializing Q Function 2: \nLayer Types: {string.Join(", ", QFunction2.layerTypes)}, \n Nodes: {string.Join(", ", QFunction2.layerSizes)}, \n Weights: {string.Join(", ", QFunction2.weightSizes)}");
-            try {
-                QFunction2.Load($"{weightsDirectory}/{QFunction2.name}_{QFunction2.version}.json");
-                QFunction2.LoadWeights($"{weightsDirectory}/{QFunction2.name}_{QFunction2.version}_weights.json");
-            }
-            catch (System.Exception) { Initialization.HeInitialization(ref QFunction2); loaded = false; UnityEngine.Debug.Log("Initialized QFunction2"); }
-            // RecordLayerActivity(ref QFunction2, "Q function 2", "SAC", metricsLog);
-
-
-            QTarget1 = new SubModel(modelSpec, "critic1");
-            if (debug) UnityEngine.Debug.Log($"Initializing target Q Function 1: \nLayer Types: {string.Join(", ", QTarget1.layerTypes)}, \n Nodes: {string.Join(", ", QTarget1.layerSizes)}, \n Weights: {string.Join(", ", QTarget1.weightSizes)}");
-            try {
-                QTarget1.Load($"{weightsDirectory}/target_{QTarget1.name}_{QTarget1.version}.json");
-                QTarget1.LoadWeights($"{weightsDirectory}/target_{QTarget1.name}_{QTarget1.version}_weights.json");
-            }
-            catch (System.Exception) { Initialization.HeInitialization(ref QTarget1); loaded = false; UnityEngine.Debug.Log("Initialized QTarget1"); }
-            // RecordLayerActivity(ref QTarget1, "target Q function 1", "SAC", metricsLog);
-
-
-            QTarget2 = new SubModel(modelSpec, "critic2");
-            if (debug) UnityEngine.Debug.Log($"Initializing target Q Function 2: \nLayer Types: {string.Join(", ", QTarget2.layerTypes)}, \n Nodes: {string.Join(", ", QTarget2.layerSizes)}, \n Weights: {string.Join(", ", QTarget2.weightSizes)}");
-            try {
-                QTarget2.Load($"{weightsDirectory}/target_{QTarget2.name}_{QTarget2.version}.json");
-                QTarget2.LoadWeights($"{weightsDirectory}/target_{QTarget2.name}_{QTarget2.version}_weights.json");
-            }
-            catch (System.Exception) { Initialization.HeInitialization(ref QTarget2); loaded = false; UnityEngine.Debug.Log("Initialized QTarget2"); }
-            // RecordLayerActivity(ref QTarget2, "target Q function 2", "SAC", metricsLog);
-
+            if (joystickHead.layerSizes[0] != policy.layerSizes[^1] || buttonHead.layerSizes[0] != policy.layerSizes[^1])
+                UnityEngine.Debug.LogError($"[ERROR] Head inputs ({joystickHead.layerSizes[0]}, {buttonHead.layerSizes[0]}) must match the actor output ({policy.layerSizes[^1]}).");
+            if (joystickHead.layerSizes[^1] != 4 || buttonHead.layerSizes[^1] != 1)
+                UnityEngine.Debug.LogError("[ERROR] The joystick head needs 4 outputs (mu1, rho1, mu2, rho2) and the button head 1.");
 
             // Only copy into the targets when starting fresh, loaded targets are kept
             if (!loaded)
             {
                 Initialization.CopyWeightsAndBiases(ref QTarget1, ref QFunction1);
                 Initialization.CopyWeightsAndBiases(ref QTarget2, ref QFunction2);
+                if (usePowerupHead) Initialization.CopyWeightsAndBiases(ref powerupTarget, ref powerupHead);
             }
 
             string incrementString(string value)
@@ -198,7 +202,20 @@ namespace AI.Controller
                 QFunction2.version = incrementString(QFunction2.version);
                 QTarget1.version = incrementString(QTarget1.version);
                 QTarget2.version = incrementString(QTarget2.version);
+                if (usePowerupHead)
+                {
+                    powerupHead.version = incrementString(powerupHead.version);
+                    powerupTarget.version = incrementString(powerupTarget.version);
+                }
             }
+
+            // Continual learning state, one per trained network (targets follow by EMA)
+            clPolicy = new ContinualLearner(policy, continual, "policy", isCritic: false, outputIsHidden: true, scaleOutputLayer: false);
+            clJoystick = new ContinualLearner(joystickHead, continual, "joystick head", isCritic: false);
+            clButton = new ContinualLearner(buttonHead, continual, "button head", isCritic: false);
+            clQ1 = new ContinualLearner(QFunction1, continual, "Q function 1", isCritic: true);
+            clQ2 = new ContinualLearner(QFunction2, continual, "Q function 2", isCritic: true);
+            if (usePowerupHead) clPowerup = new ContinualLearner(powerupHead, continual, "powerup head", isCritic: true);
 
             // Initialize Buffer
             buffer = new ReplayBuffer(replayBufferSize);
@@ -207,6 +224,21 @@ namespace AI.Controller
             if (continueMetrics) LoadMetrics(string.IsNullOrEmpty(replayLoadVersion) ? loadedVersion : replayLoadVersion);
 
             modelsReady = true;
+        }
+
+        // Builds a model with its input size from the observation layout, loads saved weights when the architecture matches
+        private SubModel CreateModel(string specName, int inputSize, string filePrefix, bool scaleOutputLayer = true)
+        {
+            SubModel model = new SubModel(modelSpec, specName, Allocator.Persistent, inputSize);
+            if (debug) UnityEngine.Debug.Log($"Initializing {filePrefix}{specName}: \nLayer Types: {string.Join(", ", model.layerTypes)}, \n Nodes: {string.Join(", ", model.layerSizes)}, \n Weights: {string.Join(", ", model.weightSizes)}");
+            string basePath = $"{weightsDirectory}/{filePrefix}{model.name}_{model.version}";
+            if (!model.TryLoad($"{basePath}.json", $"{basePath}_weights.json", out string reason))
+            {
+                Initialization.HeInitialization(ref model, Initialization.BiasConstant, scaleOutputLayer);
+                loaded = false;
+                UnityEngine.Debug.Log($"[INFO] Initialized {filePrefix}{specName} ({reason})");
+            }
+            return model;
         }
 
         // Update is called once per frame
@@ -239,7 +271,7 @@ namespace AI.Controller
             // Observe and score the previous action (N observations)
             foreach (SACAgent agent in stepAgents) agent.Observe();
 
-            // Check for end of round
+            // Check for end of round (MapCurriculum counts teams itself, this count is its fallback)
             HashSet<int> aliveCells = new();
             int aliveUnassigned = 0;
             foreach (SACAgent agent in stepAgents)
@@ -265,10 +297,72 @@ namespace AI.Controller
             curriculum.Tick();
         }
 
+        #region Model input
+
+        // [base][emb(own)][emb(teammate)][emb(opponent)] from a translated state (raw observation)
+        private List<float> ModelInput(List<float> raw, bool useTarget, int extraCapacity = 0)
+        {
+            List<float> input = new(layout.ModelInputSize + extraCapacity);
+            if (raw == null || raw.Count != layout.RawSize)
+            {
+                UnityEngine.Debug.LogError($"[ERROR] Observation has {raw?.Count} values, the layout expects {layout.RawSize}. Check rayCastCount and powerupSlots.");
+                for (int i = 0; i < layout.ModelInputSize; i++) input.Add(0f);
+                return input;
+            }
+            for (int i = 0; i < layout.BaseSize; i++) input.Add(raw[i]);
+            for (int group = 0; group < ObservationLayout.PowerupGroups; group++) AppendEmbedding(raw, group, useTarget, input);
+            return input;
+        }
+
+        private void AppendEmbedding(List<float> raw, int group, bool useTarget, List<float> destination)
+        {
+            int start = layout.PowerupStart(group);
+            if (!usePowerupHead)
+            {
+                for (int i = 0; i < layout.PowerupSlots; i++) destination.Add(raw[start + i]);
+                return;
+            }
+            List<float> multiHot = raw.GetRange(start, layout.PowerupSlots);
+            if (useTarget)
+            {
+                powerupTarget.ForwardPass(multiHot, debug, metricsLog);
+                NativeSlice<float> embedding = powerupTarget.Output();
+                for (int i = 0; i < embedding.Length; i++) destination.Add(embedding[i]);
+            }
+            else
+            {
+                powerupHead.ForwardPass(multiHot, debug, metricsLog);
+                if (recordActivity) clPowerup.Record(ref powerupHead);
+                NativeSlice<float> embedding = powerupHead.Output();
+                for (int i = 0; i < embedding.Length; i++) destination.Add(embedding[i]);
+            }
+        }
+
+        // Pushes d(loss)/d(embedding) from a network's input gradients back through the powerup head, once per group
+        // The head is re-run on each group's multi-hot first because a SubModel only keeps its last forward pass
+        private void BackpropPowerupHead(List<float> raw, List<float> inputGrads, int numBatches)
+        {
+            if (!usePowerupHead || inputGrads == null) return;
+            int size = layout.EmbeddingSize;
+            for (int group = 0; group < ObservationLayout.PowerupGroups; group++)
+            {
+                int gradStart = layout.EmbeddingStart(group);
+                List<float> grads = inputGrads.GetRange(gradStart, size);
+                bool any = false;
+                foreach (float g in grads) if (g != 0f) { any = true; break; }
+                if (!any) continue;
+
+                powerupHead.ForwardPass(raw.GetRange(layout.PowerupStart(group), layout.PowerupSlots), debug, metricsLog);
+                powerupHead.BackPass(null, grads, numBatches, debug, metricsLog);
+            }
+        }
+
+        #endregion
+
         public float[] SampleAction(List<float> obs)
         {
             // Run Inference
-            policy.ForwardPass(obs, debug, metricsLog);
+            policy.ForwardPass(ModelInput(obs, false), debug, metricsLog);
             List<float> policyOutput = MSC.NativeArrayToList(policy.Output());
             joystickHead.ForwardPass(policyOutput, debug, metricsLog);
             buttonHead.ForwardPass(policyOutput, debug, metricsLog);
@@ -322,6 +416,7 @@ namespace AI.Controller
                 Initialization.ZeroOutWeightAndBiasGrads(ref buttonHead);
                 Initialization.ZeroOutWeightAndBiasGrads(ref QFunction1);
                 Initialization.ZeroOutWeightAndBiasGrads(ref QFunction2);
+                if (usePowerupHead) Initialization.ZeroOutWeightAndBiasGrads(ref powerupHead);
 
                 if (diagnoseNow)
                 {
@@ -351,10 +446,18 @@ namespace AI.Controller
 
         private void TrainOnSample(Sample sample, int numBatches)
         {
+            recordActivity = Recording;
+
+            // Inputs for this sample: current powerup head for the online networks, its EMA copy for the target critics
+            List<float> stateInput = ModelInput(sample.translatedState_t, false, actionSize);
+            List<float> nextInput = ModelInput(sample.translatedState_t_plus_1, false, actionSize);
+            List<float> nextTargetInput = usePowerupHead ? ModelInput(sample.translatedState_t_plus_1, true, actionSize) : nextInput;
+            recordActivity = false;
+
             // Train Q Functions
 
             // Sample new action from policy at next state
-            policy.ForwardPass(sample.translatedState_t_plus_1, debug, metricsLog);
+            policy.ForwardPass(nextInput, debug, metricsLog);
             List<float> policyOutput = MSC.NativeArrayToList(policy.Output());
             joystickHead.ForwardPass(policyOutput, debug, metricsLog);
             buttonHead.ForwardPass(policyOutput, debug, metricsLog);
@@ -382,7 +485,7 @@ namespace AI.Controller
             Check("lambda", lambda_btn); Check("button", buttonPress); Check("hard button", hardPress);
 
             // Evaluate action taken
-            var criticInput = MSC.CombineLists(sample.translatedState_t_plus_1, new List<float> { dir1, dir2, hardPress });
+            var criticInput = MSC.CombineLists(nextTargetInput, new List<float> { dir1, dir2, hardPress });
             QTarget1.ForwardPass(criticInput, debug, metricsLog);
             if (diagnoseNow && diagnosisMode) { metricsLog.Add("[SAC] Target Q Function 1 Output", QTarget1.Output()[0]); }
             QTarget2.ForwardPass(criticInput, debug, metricsLog);
@@ -408,9 +511,11 @@ namespace AI.Controller
             // Train real Q functions
 
             // Sample new value prediction
-            criticInput = MSC.CombineLists(sample.translatedState_t, sample.action_t);
+            criticInput = MSC.CombineLists(stateInput, sample.action_t);
             QFunction1.ForwardPass(criticInput, debug, metricsLog);
+            if (Recording) clQ1.Record(ref QFunction1);
             QFunction2.ForwardPass(criticInput, debug, metricsLog);
+            if (Recording) clQ2.Record(ref QFunction2);
 
             // Update based on estimated value
             float Q1LossGrad = QFunction1.optimizerArgs.lambda * (QFunction1.Output()[0] - value);
@@ -419,19 +524,31 @@ namespace AI.Controller
             Check("Q1LossGrad", Q1LossGrad); Check("Q2LossGrad", Q2LossGrad);
 
             QFunction1.BackPass(null, Q1LossGrad, numBatches, debug, metricsLog);
+            List<float> criticInputGrads = usePowerupHead ? QFunction1.GetInputGrads() : null;
             if (diagnoseNow && diagnosisMode) { metricsLog.Add("[SAC] Q Function 1 Loss Gradient", Q1LossGrad); }
 
             QFunction2.BackPass(null, Q2LossGrad, numBatches, debug, metricsLog);
+            if (usePowerupHead)
+            {
+                List<float> q2Grads = QFunction2.GetInputGrads();
+                for (int j = 0; j < criticInputGrads.Count; j++) criticInputGrads[j] += q2Grads[j];
+            }
             if (diagnoseNow && diagnosisMode) { metricsLog.Add("[SAC] Q Function 2 Loss Gradient", Q2LossGrad); }
+
+            // The TD loss trains the powerup head through both critics
+            BackpropPowerupHead(sample.translatedState_t, criticInputGrads, numBatches);
 
 
             // Train actor
 
             // Sample new action from policy at this state
-            policy.ForwardPass(sample.translatedState_t, debug, metricsLog);
+            policy.ForwardPass(stateInput, debug, metricsLog);
+            if (Recording) clPolicy.Record(ref policy);
             policyOutput = MSC.NativeArrayToList(policy.Output());
             joystickHead.ForwardPass(policyOutput, debug, metricsLog);
+            if (Recording) clJoystick.Record(ref joystickHead);
             buttonHead.ForwardPass(policyOutput, debug, metricsLog);
+            if (Recording) clButton.Record(ref buttonHead);
             modelOutput = MSC.CombineLists(joystickHead.Output(), buttonHead.Output()).ToArray();
 
             rho_dir1 = modelOutput[1];
@@ -468,7 +585,7 @@ namespace AI.Controller
             logAlphaGradAccum += (logpi + targetEntropy);
 
             // Get the smaller Q prediction
-            criticInput = MSC.CombineLists(sample.translatedState_t, new List<float> { dir1, dir2, hardPress });
+            criticInput = MSC.CombineLists(stateInput, new List<float> { dir1, dir2, hardPress });
             QFunction1.ForwardPass(criticInput, debug, metricsLog);
             QFunction2.ForwardPass(criticInput, debug, metricsLog);
             var chosen = (QFunction1.Output()[0] < QFunction2.Output()[0]) ? QFunction1 : QFunction2;
@@ -508,6 +625,9 @@ namespace AI.Controller
 
             // Accumulate weight/bias gradients in trunk
             policy.BackPass(null, trunkGrads, numBatches, debug, metricsLog);
+
+            // Optionally let the actor loss shape the powerup embedding too
+            if (actorTrainsPowerupHead && usePowerupHead) BackpropPowerupHead(sample.translatedState_t, policy.GetInputGrads(), numBatches);
         }
 
         private void ApplyUpdate()
@@ -522,46 +642,43 @@ namespace AI.Controller
             metricsLog.Add("log alpha", logAlpha);
             metricsLog.Add("policy entropy", -(logAlphaGradAccum / numBatches - targetEntropy));
 
-            QFunction1.UpdatePass(debug, metricsLog);
-            if (diagnoseNow && diagnosisMode && !basicTracking)
-            {
-                RecordLayerActivity(ref QFunction1, "Q function 1", "SAC", metricsLog);
-                RecordLayerGradActivity(ref QFunction1, "Q function 1 Grad", "SAC", metricsLog);
-            }
+            UpdateModel(ref QFunction1, clQ1, "Q function 1");
+            UpdateModel(ref QFunction2, clQ2, "Q function 2");
+            UpdateModel(ref policy, clPolicy, "policy");
+            UpdateModel(ref joystickHead, clJoystick, "joystick head");
+            UpdateModel(ref buttonHead, clButton, "button head");
+            if (usePowerupHead) UpdateModel(ref powerupHead, clPowerup, "powerup head");
 
-            QFunction2.UpdatePass(debug, metricsLog);
-            if (diagnoseNow && diagnosisMode && !basicTracking)
-            {
-                RecordLayerActivity(ref QFunction2, "Q function 2", "SAC", metricsLog);
-                RecordLayerGradActivity(ref QFunction2, "Q function 2 Grad", "SAC", metricsLog);
-            }
-
-            policy.UpdatePass(debug, metricsLog);
-            if (diagnoseNow && diagnosisMode && !basicTracking)
-            {
-                RecordLayerActivity(ref policy, "policy", "SAC", metricsLog);
-                RecordLayerGradActivity(ref policy, "policy Grad", "SAC", metricsLog);
-            }
-
-            joystickHead.UpdatePass(debug, metricsLog);
-            if (diagnoseNow && diagnosisMode && !basicTracking)
-            {
-                RecordLayerActivity(ref joystickHead, "joystick head", "SAC", metricsLog);
-                RecordLayerGradActivity(ref joystickHead, "joystick head Grad", "SAC", metricsLog);
-            }
-
-            buttonHead.UpdatePass(debug, metricsLog);
-            if (diagnoseNow && diagnosisMode && !basicTracking)
-            {
-                RecordLayerActivity(ref buttonHead, "button head", "SAC", metricsLog);
-                RecordLayerGradActivity(ref buttonHead, "button head Grad", "SAC", metricsLog);
-            }
+            // Continual backprop: generate-and-test after the gradient step. The trunk's output units feed both heads,
+            // so their utility uses the heads' input weights and replacing one zeroes those weights
+            int replaced = 0;
+            replaced += clQ1.StepContinualBackprop(ref QFunction1);
+            replaced += clQ2.StepContinualBackprop(ref QFunction2);
+            replaced += clJoystick.StepContinualBackprop(ref joystickHead);
+            replaced += clButton.StepContinualBackprop(ref buttonHead);
+            replaced += clPolicy.StepContinualBackprop(ref policy, new[] { new Consumer(joystickHead, clJoystick), new Consumer(buttonHead, clButton) });
+            if (usePowerupHead) replaced += clPowerup.StepContinualBackprop(ref powerupHead);
+            if (replaced > 0 && debug) UnityEngine.Debug.Log($"[INFO] Continual backprop replaced {replaced} units at update {updateCount}");
 
             Initialization.ExponentialMovingAverage(ref QTarget1, ref QFunction1, targetUpdateRate);
             if (diagnoseNow && diagnosisMode && !basicTracking) { RecordLayerActivity(ref QTarget1, "target Q function 1", "SAC", metricsLog); }
 
             Initialization.ExponentialMovingAverage(ref QTarget2, ref QFunction2, targetUpdateRate);
             if (diagnoseNow && diagnosisMode && !basicTracking) { RecordLayerActivity(ref QTarget2, "target Q function 2", "SAC", metricsLog); }
+
+            if (usePowerupHead) Initialization.ExponentialMovingAverage(ref powerupTarget, ref powerupHead, targetUpdateRate);
+
+            // Primacy bias: soft (shrink & perturb) and hard (last layer) resets, the replay buffer is kept
+            int nextUpdate = updateCount + 1;
+            bool pastWarmup = nextUpdate >= continual.resetWarmup;
+            if (pastWarmup && continual.shrinkPerturbEvery > 0 && nextUpdate % continual.shrinkPerturbEvery == 0) ShrinkAndPerturbAll();
+            if (pastWarmup && continual.resetLastLayersEvery > 0 && nextUpdate % continual.resetLastLayersEvery == 0) ResetLastLayers();
+
+            // Forgetting: fixed-interval consolidation (map and stage changes arrive as events)
+            if (continual.consolidateOn == ConsolidationTrigger.EveryNUpdates && continual.consolidateEveryNUpdates > 0 && nextUpdate % continual.consolidateEveryNUpdates == 0)
+                ConsolidateAll("interval");
+
+            if (diagnoseNow && diagnosisMode && trackPlasticity) LogPlasticity();
 
             // Cleanup for next minibatch
             miniBatch = null;
@@ -571,9 +688,86 @@ namespace AI.Controller
             if (checkpointEveryNUpdates > 0 && updateCount % checkpointEveryNUpdates == 0) Save();
         }
 
+        private void UpdateModel(ref SubModel model, ContinualLearner learner, string label)
+        {
+            learner?.BeforeUpdate(ref model);
+            model.UpdatePass(debug, metricsLog);
+            learner?.AfterUpdate(ref model);
+            if (diagnoseNow && diagnosisMode && !basicTracking)
+            {
+                RecordLayerActivity(ref model, label, "SAC", metricsLog);
+                RecordLayerGradActivity(ref model, $"{label} Grad", "SAC", metricsLog);
+            }
+        }
+
+        #region Continual learning
+
+        private void LogPlasticity()
+        {
+            clPolicy.LogDiagnostics(ref policy, metricsLog);
+            clJoystick.LogDiagnostics(ref joystickHead, metricsLog);
+            clButton.LogDiagnostics(ref buttonHead, metricsLog);
+            clQ1.LogDiagnostics(ref QFunction1, metricsLog);
+            clQ2.LogDiagnostics(ref QFunction2, metricsLog);
+            if (usePowerupHead) clPowerup.LogDiagnostics(ref powerupHead, metricsLog);
+        }
+
+        private void ShrinkAndPerturbAll()
+        {
+            clPolicy.ShrinkAndPerturb(ref policy);
+            clJoystick.ShrinkAndPerturb(ref joystickHead);
+            clButton.ShrinkAndPerturb(ref buttonHead);
+            clQ1.ShrinkAndPerturb(ref QFunction1);
+            clQ2.ShrinkAndPerturb(ref QFunction2);
+            if (usePowerupHead) clPowerup.ShrinkAndPerturb(ref powerupHead);
+            metricsLog.Add("shrink & perturb", updateCount, "[SAC] Resets");
+            UnityEngine.Debug.Log($"[INFO] Shrink & perturb at update {updateCount}");
+        }
+
+        private void ResetLastLayers()
+        {
+            clJoystick.ResetLastLayer(ref joystickHead);
+            clButton.ResetLastLayer(ref buttonHead);
+            clQ1.ResetLastLayer(ref QFunction1);
+            clQ2.ResetLastLayer(ref QFunction2);
+            Initialization.CopyLastLayer(ref QTarget1, ref QFunction1);
+            Initialization.CopyLastLayer(ref QTarget2, ref QFunction2);
+            metricsLog.Add("last layer reset", updateCount, "[SAC] Resets");
+            UnityEngine.Debug.Log($"[INFO] Reset the last layers of the heads and critics at update {updateCount}");
+        }
+
+        public void ConsolidateAll(string trigger)
+        {
+            if (!modelsReady || !continual.synapticIntelligence) return;
+            bool any = false;
+            any |= clPolicy.Consolidate(ref policy);
+            any |= clJoystick.Consolidate(ref joystickHead);
+            any |= clButton.Consolidate(ref buttonHead);
+            any |= clQ1.Consolidate(ref QFunction1);
+            any |= clQ2.Consolidate(ref QFunction2);
+            if (usePowerupHead) any |= clPowerup.Consolidate(ref powerupHead);
+            if (!any) return;
+            metricsLog.Add(trigger, updateCount, "[SAC] SI Consolidations");
+            if (debug) UnityEngine.Debug.Log($"[INFO] SI consolidation ({trigger}) at update {updateCount}");
+        }
+
+        private void OnMapChanged(int previousMap, int newMap)
+        {
+            if (continual.consolidateOn == ConsolidationTrigger.MapChange) ConsolidateAll($"map {previousMap} -> {newMap}");
+        }
+
+        private void OnStageChanged(int previousStage, int newStage)
+        {
+            if (continual.consolidateOn == ConsolidationTrigger.StageChange || continual.consolidateOn == ConsolidationTrigger.MapChange)
+                ConsolidateAll($"stage {previousStage} -> {newStage}");
+        }
+
+        #endregion
+
+        #region Replay sampling
+
         public List<Sample> GetMiniBatch(ReplayBuffer subBuffer = null, float p = 0f)
         {
-            // Sample replay buffer uniformally without replacement
             int count = buffer.Count();
             int size = Mathf.Min(batchSize, count);
             int fraction = 0;
@@ -582,19 +776,42 @@ namespace AI.Controller
             List<Sample> batch = new List<Sample>();
             if (size == 0 && fraction == 0) return batch;
 
-            if (shuffleIndices.Length != count)
+            // Main buffer: a recencyMix share of draws by age (exponential, newest most likely), the rest uniform, no repeats
+            // Uniform replay favors old data generated by long-gone policies; leaning toward recent samples counters the
+            // primacy bias, while the uniform share and the event sub buffer keep old situations in rehearsal
+            if (recencyMix > 0f && count > 2 * size)
             {
-                shuffleIndices = new int[count];
-                for (int i = 0; i < count; i++) {shuffleIndices[i] = i;}
+                drawnIndices.Clear();
+                float ageSum = 0f;
+                int attempts = 0;
+                while (drawnIndices.Count < size && attempts < size * 20)
+                {
+                    attempts++;
+                    int index = UnityEngine.Random.value < recencyMix ? count - 1 - RecentAge(count) : UnityEngine.Random.Range(0, count);
+                    if (!drawnIndices.Add(index)) continue;
+                    batch.Add(buffer.GetSample(index));
+                    ageSum += count - 1 - index;
+                }
+                if (DiagnoseNext()) metricsLog.Add("mean age / buffer size", batch.Count > 0 ? ageSum / batch.Count / count : 0f, "[SAC] Replay Recency");
+            }
+            else
+            {
+                // Sample replay buffer uniformally without replacement
+                if (shuffleIndices.Length != count)
+                {
+                    shuffleIndices = new int[count];
+                    for (int i = 0; i < count; i++) {shuffleIndices[i] = i;}
+                }
+
+                for (int i = 0; i < size; i++)
+                {
+                    int j = UnityEngine.Random.Range(i, count);
+                    (shuffleIndices[i], shuffleIndices[j]) = (shuffleIndices[j], shuffleIndices[i]); // swap places
+                    batch.Add(buffer.GetSample(shuffleIndices[i])); // add random sample to minibatch
+                }
             }
 
-            for (int i = 0; i < size; i++)
-            {
-                int j = UnityEngine.Random.Range(i, count);
-                (shuffleIndices[i], shuffleIndices[j]) = (shuffleIndices[j], shuffleIndices[i]); // swap places
-                batch.Add(buffer.GetSample(shuffleIndices[i])); // add random sample to minibatch
-            }
-
+            // Event sub buffer stays uniform: rare outcomes (coins, kills, deaths) are rehearsed regardless of age
             if (subBuffer != null && fraction != 0)
             {
                 if (shuffleSubIndices.Length != subCount)
@@ -614,6 +831,22 @@ namespace AI.Controller
             return batch;
         }
 
+        // Age from a truncated exponential with the given half-life: P(age) ~ 2^(-age / halfLife), 0 <= age < count
+        private int RecentAge(int count)
+        {
+            float scale = recencyHalfLife / Mathf.Log(2f);
+            float maxCdf = 1f - Mathf.Exp(-count / scale);
+            float u = Mathf.Clamp(UnityEngine.Random.value, 0f, 0.999999f) * maxCdf;
+            float age = -scale * Mathf.Log(1f - u);
+            if (float.IsNaN(age) || float.IsInfinity(age)) return count - 1;
+            return Mathf.Clamp((int)age, 0, count - 1);
+        }
+
+        // GetMiniBatch runs before diagnoseNow is set for the batch it builds
+        private bool DiagnoseNext() => diagnosisMode && updatesPerDiagnosis > 0 && updateCount % updatesPerDiagnosis == 0;
+
+        #endregion
+
         public void GetParameters()
         {
             // TODO: Make more flexible
@@ -632,7 +865,7 @@ namespace AI.Controller
         private void LoadBuffers()
         {
             string version = string.IsNullOrEmpty(replayLoadVersion) ? loadedVersion : replayLoadVersion;
-            int obsSize = policy.layerSizes[0];
+            int obsSize = layout.RawSize; // Samples store the raw observation, powerups as multi-hot vectors
 
             try {
                 int n = buffer.Load(BufferPath(version, "main"), obsSize, actionSize);
@@ -647,7 +880,7 @@ namespace AI.Controller
             catch (System.Exception e) { subBuffer.Clear(); UnityEngine.Debug.LogWarning($"[WARNING] Sub buffer not loaded: {e.Message}"); }
         }
 
-                private void SaveMetrics()
+        private void SaveMetrics()
         {
             try
             {
@@ -675,25 +908,31 @@ namespace AI.Controller
             catch (System.Exception e) { UnityEngine.Debug.LogWarning($"[WARNING] Metrics not loaded: {e.Message}"); }
         }
 
+        private void SaveModel(ref SubModel model, string prefix = "")
+        {
+            model.Save($"{weightsDirectory}/{prefix}{model.name}_{model.version}.json");
+            model.SaveWeights($"{weightsDirectory}/{prefix}{model.name}_{model.version}_weights.json");
+        }
+
         public void Save()
         {
             if (!modelsReady) return;
             AI.Saving.Directory.CreateDirectoryIfNotExists(weightsDirectory);
 
-            policy.Save($"{weightsDirectory}/{policy.name}_{policy.version}.json");
-            policy.SaveWeights($"{weightsDirectory}/{policy.name}_{policy.version}_weights.json");
-            joystickHead.Save($"{weightsDirectory}/{joystickHead.name}_{joystickHead.version}.json");
-            joystickHead.SaveWeights($"{weightsDirectory}/{joystickHead.name}_{joystickHead.version}_weights.json");
-            buttonHead.Save($"{weightsDirectory}/{buttonHead.name}_{buttonHead.version}.json");
-            buttonHead.SaveWeights($"{weightsDirectory}/{buttonHead.name}_{buttonHead.version}_weights.json");
-            QFunction1.Save($"{weightsDirectory}/{QFunction1.name}_{QFunction1.version}.json");
-            QFunction1.SaveWeights($"{weightsDirectory}/{QFunction1.name}_{QFunction1.version}_weights.json");
-            QFunction2.Save($"{weightsDirectory}/{QFunction2.name}_{QFunction2.version}.json");
-            QFunction2.SaveWeights($"{weightsDirectory}/{QFunction2.name}_{QFunction2.version}_weights.json");
-            QTarget1.Save($"{weightsDirectory}/target_{QTarget1.name}_{QTarget1.version}.json");
-            QTarget1.SaveWeights($"{weightsDirectory}/target_{QTarget1.name}_{QTarget1.version}_weights.json");
-            QTarget2.Save($"{weightsDirectory}/target_{QTarget2.name}_{QTarget2.version}.json");
-            QTarget2.SaveWeights($"{weightsDirectory}/target_{QTarget2.name}_{QTarget2.version}_weights.json");
+            SaveModel(ref policy);
+            SaveModel(ref joystickHead);
+            SaveModel(ref buttonHead);
+            SaveModel(ref QFunction1);
+            SaveModel(ref QFunction2);
+            SaveModel(ref QTarget1, "target_");
+            SaveModel(ref QTarget2, "target_");
+            if (usePowerupHead)
+            {
+                SaveModel(ref powerupHead);
+                SaveModel(ref powerupTarget, "target_");
+            }
+            try { PowerupVocabulary.Save($"{weightsDirectory}/powerup_vocab_{policy.version}.json"); }
+            catch (System.Exception e) { UnityEngine.Debug.LogError($"[ERROR] Powerup vocabulary save failed: {e.Message}"); }
 
             if (saveMetrics) SaveMetrics();
 
@@ -711,6 +950,11 @@ namespace AI.Controller
         {
             if (shutDown || !modelsReady) return;
             shutDown = true;
+            if (curriculum != null)
+            {
+                curriculum.MapChanged -= OnMapChanged;
+                curriculum.StageChanged -= OnStageChanged;
+            }
             if (training) Save();
             policy.Dispose();
             joystickHead.Dispose();
@@ -719,6 +963,11 @@ namespace AI.Controller
             QFunction2.Dispose();
             QTarget1.Dispose();
             QTarget2.Dispose();
+            if (usePowerupHead)
+            {
+                powerupHead.Dispose();
+                powerupTarget.Dispose();
+            }
         }
 
         public void OnApplicationQuit()
@@ -742,6 +991,8 @@ namespace AI.Controller
             MeanMinMaxStd(ref model, model.activationGrads, model.preActivationGrads, model.biasGrads, model.weightGrads, name, algorithm, metricsLog);
         }
 
+        // Single-forward-pass statistics. "prop dead" here is only |x| <= 1e-7 on the last pass; the whole-window
+        // dead / dormant measurements are under "[SAC] Dead Units" and "[SAC] Plasticity ..."
         public static void MeanMinMaxStd (ref SubModel model, NativeArray<float> activations, NativeArray<float> preActivations, NativeArray<float> biases, NativeArray<float> weights, string name, string algorithm, MetricsLog metricsLog)
         {
             List<float> stds, means, mins, maxs, prop_dead;
@@ -752,7 +1003,7 @@ namespace AI.Controller
                 metricsLog.Add($"min", mins[i], $"[{algorithm}] {name} Activations (layer {i})");
                 metricsLog.Add($"max", maxs[i], $"[{algorithm}] {name} Activations (layer {i})");
                 metricsLog.Add($"std", stds[i], $"[{algorithm}] {name} Activations (layer {i})");
-                metricsLog.Add($"prop dead", prop_dead[i], $"[{algorithm}] {name} Activations (layer {i})");
+                metricsLog.Add($"prop zero (last pass)", prop_dead[i], $"[{algorithm}] {name} Activations (layer {i})");
             }
             (means, mins, maxs, stds, prop_dead) = Diagnostics.GetLayerStdMeanMinMax(ref model.layerTypes, ref preActivations, ref model.layerSizes, ref model.layerStartIndices);
             for (int i = 0; i < stds.Count; i++)
@@ -761,7 +1012,7 @@ namespace AI.Controller
                 metricsLog.Add($"min", mins[i], $"[{algorithm}] {name} Pre-Activations (layer {i})");
                 metricsLog.Add($"max", maxs[i], $"[{algorithm}] {name} Pre-Activations (layer {i})");
                 metricsLog.Add($"std", stds[i], $"[{algorithm}] {name} Pre-Activations (layer {i})");
-                metricsLog.Add($"prop dead", prop_dead[i], $"[{algorithm}] {name} Pre-Activations (layer {i})");
+                metricsLog.Add($"prop zero (last pass)", prop_dead[i], $"[{algorithm}] {name} Pre-Activations (layer {i})");
             }
             (means, mins, maxs, stds, prop_dead) = Diagnostics.GetLayerStdMeanMinMax(ref model.layerTypes, ref biases, ref model.layerSizes, ref model.layerStartIndices);
             for (int i = 0; i < stds.Count; i++)
@@ -770,7 +1021,7 @@ namespace AI.Controller
                 metricsLog.Add($"min", mins[i], $"[{algorithm}] {name} Biases (layer {i})");
                 metricsLog.Add($"max", maxs[i], $"[{algorithm}] {name} Biases (layer {i})");
                 metricsLog.Add($"std", stds[i], $"[{algorithm}] {name} Biases (layer {i})");
-                metricsLog.Add($"prop dead", prop_dead[i], $"[{algorithm}] {name} Biases (layer {i})");
+                metricsLog.Add($"prop zero (last pass)", prop_dead[i], $"[{algorithm}] {name} Biases (layer {i})");
             }
             (means, mins, maxs, stds, prop_dead) = Diagnostics.GetLayerStdMeanMinMax(ref model.layerTypes, ref weights, ref model.weightSizes, ref model.weightStartIndices);
             for (int i = 0; i < stds.Count; i++)
@@ -779,7 +1030,7 @@ namespace AI.Controller
                 metricsLog.Add($"min", mins[i], $"[{algorithm}] {name} Weights (layer {i})");
                 metricsLog.Add($"max", maxs[i], $"[{algorithm}] {name} Weights (layer {i})");
                 metricsLog.Add($"std", stds[i], $"[{algorithm}] {name} Weights (layer {i})");
-                metricsLog.Add($"prop dead", prop_dead[i], $"[{algorithm}] {name} Weights (layer {i})");
+                metricsLog.Add($"prop zero (last pass)", prop_dead[i], $"[{algorithm}] {name} Weights (layer {i})");
             }
         }
 

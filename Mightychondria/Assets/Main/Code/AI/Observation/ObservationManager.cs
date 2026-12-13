@@ -1,7 +1,6 @@
 using UnityEngine;
 using Unity.Collections;
 using System.Collections.Generic;
-using System.Numerics;
 using System.Text;
 using AI.Observation.Entity_Tracking;
 
@@ -31,8 +30,8 @@ namespace AI.Observation
         public float lastStanding = 10f;
         public float stepPenalty = -0.01f;
         public float split = 2f;
-        public float elevationGain = 1f; 
-        public float elevationHold = 0.002f; 
+        public float elevationGain = 1f;
+        public float elevationHold = 0.002f;
         public float elevationRange = 5f;
     }
     public struct State
@@ -57,6 +56,51 @@ namespace AI.Observation
         public float shapingScale;
         public float baseElevation;
     }
+
+    // Where each feature sits in the translated state (raw observation) and in the model input built from it
+    // Raw:   [base features][own powerups P][teammate powerups P][opponent powerups P]
+    // Model: [base features][own embedding D][teammate embedding D][opponent embedding D]
+    public readonly struct ObservationLayout
+    {
+        public const int EndoSize = 5;            // velocity xyz, dashing, jumping
+        public const int CoinStart = EndoSize;    // high coin then low coin
+        public const int CoinFeatures = 4;
+        public const int NumCoins = 2;
+        public const int PowerupLocationFeatures = 4;
+        public const int PlayerFeatures = 9;      // exists, position xyz, velocity xyz, dashing, jumping
+        public const int TeammateStart = CoinStart + NumCoins * CoinFeatures + PowerupLocationFeatures;
+        public const int OpponentStart = TeammateStart + PlayerFeatures;
+        public const int RampFeatures = 7;
+        public const int EdgeFeatures = 2;
+        public const int PowerupGroups = 3;       // own, teammate, opponent
+        public const int FixedSize = OpponentStart + PlayerFeatures + RampFeatures;
+
+        public readonly int EdgeCount;
+        public readonly int PowerupSlots;
+        public readonly int EmbeddingSize;
+
+        public ObservationLayout(int edgeCount, int powerupSlots, int embeddingSize)
+        {
+            EdgeCount = edgeCount;
+            PowerupSlots = powerupSlots;
+            EmbeddingSize = embeddingSize;
+        }
+
+        public static ObservationLayout FromRays(int rayCastCount, int powerupSlots, int embeddingSize)
+        {
+            return new ObservationLayout(EnvironmentInterface.CountEdges(rayCastCount), powerupSlots, embeddingSize);
+        }
+
+        public int BaseSize => FixedSize + EdgeFeatures * EdgeCount;
+        public int RawSize => BaseSize + PowerupGroups * PowerupSlots;
+        public int ModelInputSize => BaseSize + PowerupGroups * EmbeddingSize;
+        public int PowerupStart(int group) => BaseSize + group * PowerupSlots;
+        public int EmbeddingStart(int group) => BaseSize + group * EmbeddingSize;
+
+        public override string ToString() =>
+            $"base {BaseSize} ({FixedSize} fixed + {EdgeCount} edges x {EdgeFeatures}), powerups {PowerupGroups} x {PowerupSlots} -> embeddings {PowerupGroups} x {EmbeddingSize}, raw {RawSize}, model input {ModelInputSize}";
+    }
+
     public static class ObservationManager
     {
         public static State GetState(StateParameters stateParameters)
@@ -64,7 +108,7 @@ namespace AI.Observation
             return new State
             {
                 endoObservation = EndoInterface.GetEndoObservations(stateParameters.player),
-                exoObservations = ExoInterface.GetExoObservations(stateParameters.player),
+                exoObservations = ExoInterface.GetExoObservations(stateParameters.player, Mathf.Max(1, stateParameters.radius)),
                 environmentObservations = EnvironmentInterface.GetEnvironmentalObservations(stateParameters.player, stateParameters),
             };
         }
@@ -90,8 +134,6 @@ namespace AI.Observation
                 translatedState.Add(state.exoObservations.nearestCoin[i].position.y);
                 translatedState.Add(state.exoObservations.nearestCoin[i].position.z);
                 translatedState.Add(state.exoObservations.nearestCoin[i].height);
-                // UnityEngine.Debug.Log($"[INFO] Translated nearest coin {i}: ({state.exoObservations.nearestCoin[i].position.x}, {state.exoObservations.nearestCoin[i].position.y}, {state.exoObservations.nearestCoin[i].position.z})");
-                // Add other ExoCoin properties as needed
             }
             for (int i = 0; i < state.exoObservations.nearestPowerup.Count; i++)
             {
@@ -99,22 +141,10 @@ namespace AI.Observation
                 translatedState.Add(state.exoObservations.nearestPowerup[i].position.y);
                 translatedState.Add(state.exoObservations.nearestPowerup[i].position.z);
                 translatedState.Add(state.exoObservations.nearestPowerup[i].height);
-                // UnityEngine.Debug.Log($"[INFO] Translated nearest coin {i}: ({state.exoObservations.nearestCoin[i].position.x}, {state.exoObservations.nearestCoin[i].position.y}, {state.exoObservations.nearestCoin[i].position.z})");
-                // Add other ExoPowerup properties as needed
             }
-            for (int i = 0; i < state.exoObservations.nearestPlayer.Count; i++)
-            {
-                translatedState.Add(state.exoObservations.nearestPlayer[i].position.x);
-                translatedState.Add(state.exoObservations.nearestPlayer[i].position.y);
-                translatedState.Add(state.exoObservations.nearestPlayer[i].position.z);
-                translatedState.Add(state.exoObservations.nearestPlayer[i].velocity.x);
-                translatedState.Add(state.exoObservations.nearestPlayer[i].velocity.y);
-                translatedState.Add(state.exoObservations.nearestPlayer[i].velocity.z);
-                translatedState.Add(state.exoObservations.nearestPlayer[i].isDashing ? 1f : 0f);
-                translatedState.Add(state.exoObservations.nearestPlayer[i].isJumping ? 1f : 0f);
-                // Add other ExoPlayer properties as needed
-            }
-            // UnityEngine.Debug.Log($"[INFO] nearestPlayer... pos x={translatedState[^8]}, pos y={translatedState[^7]}, pos z={translatedState[^6]}, vel x={translatedState[^5]}, vel y={translatedState[^4]}, vel z={translatedState[^3]}, isDashing={translatedState[^2]}, isJumping={translatedState[^1]}");
+
+            AddPlayer(translatedState, state.exoObservations.nearestTeammate);
+            AddPlayer(translatedState, state.exoObservations.nearestOpponent);
 
             for (int i = 0; i < state.exoObservations.nearestRamp.Count; i++)
             {
@@ -135,9 +165,31 @@ namespace AI.Observation
                 // Add other EnvironmentEdge properties as needed
             }
 
-            // UnityEngine.Debug.Log($"[INFO] Translated State: {string.Join(", ", translatedState)}");
+            // Powerups last, SACTrainer swaps each block for its learned embedding
+            AddPowerups(translatedState, state.endoObservation.powerups);
+            AddPowerups(translatedState, state.exoObservations.nearestTeammate.powerups);
+            AddPowerups(translatedState, state.exoObservations.nearestOpponent.powerups);
 
             return translatedState;
+        }
+
+        private static void AddPlayer(List<float> translatedState, ExoInterface.ExoPlayer player)
+        {
+            translatedState.Add(player.exists ? 1f : 0f);
+            translatedState.Add(player.position.x);
+            translatedState.Add(player.position.y);
+            translatedState.Add(player.position.z);
+            translatedState.Add(player.velocity.x);
+            translatedState.Add(player.velocity.y);
+            translatedState.Add(player.velocity.z);
+            translatedState.Add(player.isDashing ? 1f : 0f);
+            translatedState.Add(player.isJumping ? 1f : 0f);
+        }
+
+        private static void AddPowerups(List<float> translatedState, float[] powerups)
+        {
+            int size = PowerupVocabulary.Size;
+            for (int i = 0; i < size; i++) translatedState.Add(powerups != null && i < powerups.Length ? powerups[i] : 0f);
         }
 
         public static List<float> StateActionPair(List<float> translatedState, float[] action)
@@ -191,7 +243,6 @@ namespace AI.Observation
             float shapingPowerup = phiNextPowerup - rewardBuffer.potentialPowerup;
 
             float totalReward = baseReward + killBonus + splitBonus + elevationBonus + rewardWeights.stepPenalty + shapingCoin + shapingPowerup;
-            // if (coinReward > 0 || killReward > 0 || powerupReward > 0 || splitReward > 0) UnityEngine.Debug.Log($"[INFO] [B] total reward = {totalReward}, \ncoinReward = {coinReward}, \nkillReward = {killReward}, \npowerupReward = {powerupReward}, \nsplitReward = {splitReward}");
             return (totalReward, newRewardBuffer, deathFlag, coinReward > 0, killReward, powerupReward > 0, splitReward);
         }
 
@@ -210,7 +261,7 @@ namespace AI.Observation
 
         public static bool IsDone(bool doneFlag, StateParameters stateParameters)
         {
-            UnityEngine.Debug.Log($"done flag? {doneFlag}");
+            if (stateParameters.levelResetter == null) return doneFlag || ExoInterface.GetNumCoins() == 0; // Rounds are reset by MapCurriculum
             if (doneFlag) stateParameters.levelResetter.ResetLevel();
             else if (ExoInterface.GetNumCoins() == 0) {doneFlag = true; stateParameters.levelResetter.ResetLevel();}
             return doneFlag;
@@ -228,33 +279,6 @@ namespace AI.Observation
             const float maxDist = 10f; // TODO: set maxDist to level size
             float d = ExoInterface.GetRawDistanceToClosestPowerup(p.player);
             return -p.shapingScale * Mathf.Clamp01(d / maxDist);
-        }
-
-        static float CircularVariance(List<UnityEngine.Vector2> directionBuffer)
-        {
-            if (directionBuffer == null || directionBuffer.Count == 0)
-                return 0;
-
-            float sumCos = 0f;
-            float sumSin = 0f;
-
-            foreach (var direction in directionBuffer)
-            {
-                // if (direction.sqrMagnitude < 1e-6f) direction = direction.normalized;
-
-                float angle = Mathf.Atan2(direction.y, direction.x);
-
-                sumCos += Mathf.Cos(angle);
-                sumSin += Mathf.Sin(angle);
-            }
-
-            float n = directionBuffer.Count;
-            float meanCos = sumCos / n;
-            float meanSin = sumSin / n;
-
-            float R = Mathf.Sqrt(meanCos * meanCos + meanSin * meanSin);
-
-            return 1f - R;
         }
     }
 }

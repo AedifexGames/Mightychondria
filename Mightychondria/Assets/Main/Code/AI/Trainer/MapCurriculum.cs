@@ -15,6 +15,8 @@ namespace AI.Controller
 
     // Runs training rounds through GameManager: load a map, spawn at least 2 agents, end the round, reload
     // One round is one episode for every agent in it (an "epoch")
+    // Player-vs-player kills arrive from PlayerDamage through KillFeed; team survival is read from the BigCharacter registry,
+    // which also sees hazard deaths and split clones
     public class MapCurriculum : MonoBehaviour
     {
         [System.Serializable]
@@ -48,6 +50,8 @@ namespace AI.Controller
         [SerializeField] private float delayBetweenRounds = 0f; // Real time seconds between rounds
         [SerializeField] private bool stopAfterFinalStage = false;
         [SerializeField] private MetricsLog metricsLog;
+        [Tooltip("Count teams from every live BigCharacter (agents, splits, and humans). Off = only the agents SACTrainer steps.")]
+        [SerializeField] private bool countTeamsFromCharacters = true;
 
         private int roundsInStage = 0;
         private int roundsOnMap = 0;
@@ -59,6 +63,12 @@ namespace AI.Controller
         private int restarts = 0;
         [SerializeField] private int maxRestarts = 5;
 
+        // Kill bookkeeping from PlayerDamage
+        private int roundKills = 0;
+        private int roundTeamKills = 0;
+        private int firstKillStep = -1;
+        private readonly HashSet<int> teamsWithKills = new();
+
         public bool HasStages => stages != null && stages.Count > 0;
         public StageSettings Active => HasStages ? stages[currentStage] : null;
         public int CurrentStage => currentStage;
@@ -69,6 +79,24 @@ namespace AI.Controller
         public int AgentsAtRoundStart { get; private set; }
         public bool LastStandingReached { get; private set; }
         public bool JustReachedLastStanding { get; private set; }
+        public int RoundKills => roundKills;
+        public int AliveTeams { get; private set; }
+
+        // Task boundaries for continual learning (SACTrainer consolidates on these)
+        public event System.Action<int, int> MapChanged;   // previous map, new map
+        public event System.Action<int, int> StageChanged; // previous stage, new stage
+        public event System.Action<RoundEndReason> RoundEnded;
+        public event System.Action<KillEvent> KillDuringRound;
+
+        void OnEnable()
+        {
+            KillFeed.OnKill += HandleKill;
+        }
+
+        void OnDisable()
+        {
+            KillFeed.OnKill -= HandleKill;
+        }
 
         void Start()
         {
@@ -100,11 +128,45 @@ namespace AI.Controller
             RoundStep++;
         }
 
-                // Ends only on a full clear (last team standing + all coins + all powerups), the step cap, or nobody left
-        public RoundEndReason Evaluate(int aliveTeams)
+        private void HandleKill(KillEvent kill)
+        {
+            if (!RoundActive) return;
+            roundKills++;
+            if (kill.IsTeamKill) roundTeamKills++;
+            if (firstKillStep < 0) firstKillStep = RoundStep;
+            if (kill.killerTeam >= 0) teamsWithKills.Add(kill.killerTeam);
+            KillDuringRound?.Invoke(kill);
+        }
+
+        // Teams with at least one live member. Unassigned characters (cellId < 0) count as their own team
+        public int CountAliveTeams(int fallback = -1)
+        {
+            if (!countTeamsFromCharacters) return Mathf.Max(fallback, 0);
+
+            HashSet<int> teams = new();
+            int unassigned = 0;
+            bool anyCharacter = false;
+            foreach (BigCharacter character in BigCharacter.Instance)
+            {
+                if (character == null) continue;
+                anyCharacter = true;
+                if (!character.IsAlive) continue;
+                int team = character.Death != null ? character.Death.cellId : -1;
+                if (team >= 0) teams.Add(team); else unassigned++;
+            }
+            if (!anyCharacter && fallback >= 0) return fallback;
+            return teams.Count + unassigned;
+        }
+
+        // Ends only on a full clear (last team standing + all coins + all powerups), the step cap, or nobody left
+        // aliveTeamsFromAgents is the count SACTrainer sees, used when no BigCharacter is registered
+        public RoundEndReason Evaluate(int aliveTeamsFromAgents = -1)
         {
             JustReachedLastStanding = false;
             if (!RoundActive) return RoundEndReason.None;
+
+            int aliveTeams = CountAliveTeams(aliveTeamsFromAgents);
+            AliveTeams = aliveTeams;
             if (aliveTeams == 0) return RoundEndReason.NoSurvivors;
 
             bool lastStanding = aliveTeams <= 1;
@@ -137,18 +199,26 @@ namespace AI.Controller
                 metricsLog.Add("reason", (int)reason, "[CURRICULUM] Round");
                 metricsLog.Add("map", currentMap, "[CURRICULUM] Round");
                 metricsLog.Add("stage", currentStage, "[CURRICULUM] Round");
+                metricsLog.Add("kills", roundKills, "[CURRICULUM] Kills");
+                metricsLog.Add("team kills", roundTeamKills, "[CURRICULUM] Kills");
+                metricsLog.Add("first kill step", firstKillStep, "[CURRICULUM] Kills");
+                metricsLog.Add("teams scoring", teamsWithKills.Count, "[CURRICULUM] Kills");
+                metricsLog.Add("alive teams at end", AliveTeams, "[CURRICULUM] Round");
             }
-            Debug.Log($"[CURRICULUM] round {totalRounds} | {reason} after {RoundStep} steps | " +
+            Debug.Log($"[CURRICULUM] round {totalRounds} | {reason} after {RoundStep} steps | {roundKills} kills | " +
                 $"stage {currentStage} ({Active.name}) | map {currentMap} round {roundsOnMap}/{Active.roundsPerMap}");
+            RoundEnded?.Invoke(reason);
 
             bool changeMap = roundsOnMap >= Active.roundsPerMap;
             if (Active.roundsInStage > 0 && roundsInStage >= Active.roundsInStage && currentStage < stages.Count - 1)
             {
+                int previous = currentStage;
                 currentStage++;
                 roundsInStage = 0;
                 mapOrder.Clear();
                 changeMap = true;
                 Debug.Log($"[CURRICULUM] Promoted to stage {currentStage} ({stages[currentStage].name})");
+                StageChanged?.Invoke(previous, currentStage);
             }
 
             // Last stage finished its rounds, stop training (SACTrainer saves weights, buffers, and metrics on the way out)
@@ -176,8 +246,10 @@ namespace AI.Controller
 
             if (changeMap || currentMap < 0)
             {
+                int previousMap = currentMap;
                 currentMap = NextMap(TrainingHost.Instance.MapCount);
                 roundsOnMap = 0;
+                if (previousMap >= 0 && previousMap != currentMap) MapChanged?.Invoke(previousMap, currentMap);
             }
 
             // Always reload, even on the same map, so coins, powerups, and hazards are fresh
@@ -194,6 +266,11 @@ namespace AI.Controller
             RoundStep = 0;
             LastStandingReached = false;
             JustReachedLastStanding = false;
+            roundKills = 0;
+            roundTeamKills = 0;
+            firstKillStep = -1;
+            teamsWithKills.Clear();
+            AliveTeams = CountAliveTeams(AgentsAtRoundStart);
             RoundActive = true;
             if (spawnedAgents.Count > 0) restarts = 0;
         }
