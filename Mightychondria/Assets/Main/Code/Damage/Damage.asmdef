@@ -5,7 +5,9 @@
         "RigidbodyManager",
         "SingletonBehavior",
         "Agent",
-        "Multiplayer"
+        "Multiplayer",
+        "AI",
+        "EnvSignals"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

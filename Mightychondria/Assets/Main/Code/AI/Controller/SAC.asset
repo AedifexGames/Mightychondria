@@ -1,0 +1,213 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 84d53d4e1b42f1b9babb584c7e86aa68, type: 3}
+  m_Name: SAC
+  m_EditorClassIdentifier: AI::AI.Controller.ModelSpecAsset
+  Versioning:
+    Name: SAC
+    Value: 2-0-0
+    ExperimentDescription: Teammate + opponent observations, shared powerup embedding head, CBP + SI + shrink-perturb, recency-biased replay
+  HyperParameters:
+  - SubModelName: actor
+    LearningRate: 0.001
+    BatchSize: 64
+    Epochs: 64000
+    LossType: given
+    Optimizer: adam
+    ReplayBufferSize: 15000
+    NumStepsPerIteration: 1
+    optimizerArgs:
+      tau: 0.5
+      alpha: 1
+      gamma: 0.99
+      epsilon: 0
+      beta: 0
+      delta: 0
+      sigma: 0
+      mu: 0
+      lambda: 1
+  - SubModelName: joystick head
+    LearningRate: 0.001
+    BatchSize: 64
+    Epochs: 64000
+    LossType: given
+    Optimizer: adam
+    ReplayBufferSize: 2048
+    NumStepsPerIteration: 1
+    optimizerArgs:
+      tau: 0.5
+      alpha: 0.8
+      gamma: 0.99
+      epsilon: 0
+      beta: 0
+      delta: 0
+      sigma: 0
+      mu: 0
+      lambda: 1
+  - SubModelName: button head
+    LearningRate: 0.001
+    BatchSize: 64
+    Epochs: 64000
+    LossType: given
+    Optimizer: adam
+    ReplayBufferSize: 2048
+    NumStepsPerIteration: 1
+    optimizerArgs:
+      tau: 0.5
+      alpha: 0.8
+      gamma: 0.99
+      epsilon: 0
+      beta: 0
+      delta: 0
+      sigma: 0
+      mu: 0
+      lambda: 1
+  - SubModelName: critic1
+    LearningRate: 0.001
+    BatchSize: 64
+    Epochs: 64000
+    LossType: given
+    Optimizer: adam
+    ReplayBufferSize: 2048
+    NumStepsPerIteration: 1
+    optimizerArgs:
+      tau: 0.5
+      alpha: 0.8
+      gamma: 0.99
+      epsilon: 0
+      beta: 0
+      delta: 0
+      sigma: 0
+      mu: 0
+      lambda: 1
+  - SubModelName: critic2
+    LearningRate: 0.001
+    BatchSize: 64
+    Epochs: 64000
+    LossType: given
+    Optimizer: adam
+    ReplayBufferSize: 2048
+    NumStepsPerIteration: 1
+    optimizerArgs:
+      tau: 0.5
+      alpha: 0.8
+      gamma: 0.99
+      epsilon: 0
+      beta: 0
+      delta: 0
+      sigma: 0
+      mu: 0
+      lambda: 1
+  - SubModelName: powerup head
+    LearningRate: 0.001
+    BatchSize: 64
+    Epochs: 64000
+    LossType: given
+    Optimizer: adam
+    ReplayBufferSize: 2048
+    NumStepsPerIteration: 1
+    optimizerArgs:
+      tau: 0.5
+      alpha: 0.8
+      gamma: 0.99
+      epsilon: 0
+      beta: 0
+      delta: 0
+      sigma: 0
+      mu: 0
+      lambda: 1
+  Architecture:
+  - SubModelName: actor
+    Layers:
+    - Type: linear
+      Size: 167
+      Activation: relu
+    - Type: linear
+      Size: 256
+      Activation: relu
+    - Type: linear
+      Size: 256
+      Activation: relu
+    Whitsles: []
+  - SubModelName: joystick head
+    Layers:
+    - Type: linear
+      Size: 256
+      Activation: relu
+    - Type: linear
+      Size: 64
+      Activation: relu
+    - Type: linear
+      Size: 4
+      Activation: linear
+    Whitsles: []
+  - SubModelName: button head
+    Layers:
+    - Type: linear
+      Size: 256
+      Activation: relu
+    - Type: linear
+      Size: 64
+      Activation: relu
+    - Type: linear
+      Size: 1
+      Activation: linear
+    Whitsles: []
+  - SubModelName: critic1
+    Layers:
+    - Type: linear
+      Size: 170
+      Activation: relu
+    - Type: linear
+      Size: 256
+      Activation: relu
+    - Type: linear
+      Size: 256
+      Activation: relu
+    - Type: linear
+      Size: 64
+      Activation: relu
+    - Type: linear
+      Size: 1
+      Activation: linear
+    Whitsles: []
+  - SubModelName: critic2
+    Layers:
+    - Type: linear
+      Size: 170
+      Activation: relu
+    - Type: linear
+      Size: 256
+      Activation: relu
+    - Type: linear
+      Size: 256
+      Activation: relu
+    - Type: linear
+      Size: 64
+      Activation: relu
+    - Type: linear
+      Size: 1
+      Activation: linear
+    Whitsles: []
+  - SubModelName: powerup head
+    Layers:
+    - Type: linear
+      Size: 8
+      Activation: relu
+    - Type: linear
+      Size: 8
+      Activation: relu
+    - Type: linear
+      Size: 3
+      Activation: tanh
+    Whitsles: []
+  Observations: []

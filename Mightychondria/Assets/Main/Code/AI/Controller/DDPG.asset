@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: AI::AI.Controller.ModelSpecAsset
   Versioning:
     Name: DDPG
-    Value: 2.0.2
+    Value: 2-2-7
     ExperimentDescription: Initial Testing
   HyperParameters:
   - SubModelName: actor
@@ -23,7 +23,7 @@ MonoBehaviour:
     Epochs: 20000
     LossType: given
     Optimizer: adam
-    ReplayBufferSize: 2048
+    ReplayBufferSize: 1024
     NumStepsPerIteration: 1
     optimizerArgs:
       tau: 0.005
@@ -57,14 +57,20 @@ MonoBehaviour:
   - SubModelName: actor
     Layers:
     - Type: linear
-      Size: 22
+      Size: 132
       Activation: relu
     - Type: linear
       Size: 64
       Activation: relu
     - Type: linear
-      Size: 64
+      Size: 32
       Activation: relu
+    - Type: linear
+      Size: 16
+      Activation: relu
+    - Type: linear
+      Size: 4
+      Activation: tanh
     - Type: linear
       Size: 4
       Activation: tanh
@@ -72,14 +78,20 @@ MonoBehaviour:
   - SubModelName: critic
     Layers:
     - Type: linear
-      Size: 26
+      Size: 136
       Activation: relu
     - Type: linear
       Size: 64
       Activation: relu
     - Type: linear
-      Size: 64
+      Size: 32
       Activation: relu
+    - Type: linear
+      Size: 16
+      Activation: relu
+    - Type: linear
+      Size: 1
+      Activation: linear
     - Type: linear
       Size: 1
       Activation: linear

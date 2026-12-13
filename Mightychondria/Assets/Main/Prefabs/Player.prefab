@@ -204,6 +204,7 @@ GameObject:
   - component: {fileID: 6923601900586283247}
   - component: {fileID: 4386263642828227056}
   - component: {fileID: -1712627369070306042}
+  - component: {fileID: 5131310465544970686}
   m_Layer: 6
   m_Name: Player
   m_TagString: Untagged
@@ -421,7 +422,10 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 128
   respawnPoint: {fileID: 0}
+  eliminateOnDeath: 1
   score: 0
+  kills: 0
+  cellId: -1
 --- !u!114 &2812123405306874733
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -557,7 +561,11 @@ MonoBehaviour:
   collectableMask:
     serializedVersion: 2
     m_Bits: 256
+  powerupMask:
+    serializedVersion: 2
+    m_Bits: 0
   score: 0
+  powerups: 0
 --- !u!114 &-1712627369070306042
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -574,3 +582,16 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 512
   powerups: []
+--- !u!114 &5131310465544970686
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9201465658495670530}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ff051a7202c9b7b459aa2c7b2a99f5ac, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: AI::AI.Observation.Entity_Tracking.BigCharacter
+  killForceName: Jump

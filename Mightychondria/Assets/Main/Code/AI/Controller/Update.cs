@@ -29,7 +29,7 @@ namespace AI.Controller
                     OptimizeBiases = Common.AdamBiasUpdate;
                     break;
                 default:
-                    Debug.LogError("[ERROR] Optimizer type mismatch");
+                    Debug.LogError($"[ERROR] Optimizer type mismatch. Received {optimizer.ToLower()} from {name}");
                     return;
             }
 

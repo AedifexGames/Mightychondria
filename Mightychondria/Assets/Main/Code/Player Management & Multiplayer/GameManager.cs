@@ -4,8 +4,9 @@ using System.Collections.Generic;
 using Unity.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using AI.Controller;
 
-public class GameManager : SingletonBehaviour<GameManager>
+public class GameManager : SingletonBehaviour<GameManager>, ITrainingHost
 {
     public GameState currentGameState;
 
@@ -36,6 +37,10 @@ public class GameManager : SingletonBehaviour<GameManager>
 
     public MapSO[] maps;
     public MapSO currentMap;
+
+    public bool TrainingMode => AITrainingModeOn; // Added by Brandon
+    public int MapCount => maps.Length; // Added by Brandon
+    public bool MapLoading { get; private set; } // Added by Brandon
     
     // TEMP
     private void Start()
@@ -44,6 +49,7 @@ public class GameManager : SingletonBehaviour<GameManager>
     }
     private void OnEnable()
     {
+        TrainingHost.Instance = this; // Added by Brandon
         MultiplayerManager.onPlayerJoin.AddListener(OnCellJoin);
     }
     private void OnDisable()
@@ -57,6 +63,7 @@ public class GameManager : SingletonBehaviour<GameManager>
 
     public void OnPlayerKilled(int victimID, int killerID)
     {
+        if (victimID < 0 || victimID >= livePlayerCounts.Count) return; // Added by Brandon: PlayerDamage/BigCharacter can report cells this round doesn't track
         livePlayerCounts[victimID]--;
         //print(killerID + " killed " + victimID + ", who now has " + livePlayerCounts[victimID] + " cells remaining.");
         if (livePlayerCounts[victimID] <= 0)
@@ -86,15 +93,18 @@ public class GameManager : SingletonBehaviour<GameManager>
     public void OnPlayerSplit(int splitterID, Transform splitterTransform)
     {
         livePlayerCounts[splitterID]++;
+        splitterTransform.BroadcastMessage("OnSplit", SendMessageOptions.DontRequireReceiver); // Added by Brandon: reward for splitting
         var obj = GameObject.Instantiate(clonePlayer);
         obj.transform.parent = splitterTransform.parent;
         obj.transform.position = splitterTransform.position + Vector3.up;
         var pm = obj.GetComponent<PlayerManager>();
         pm.CreatePlayer(splitterID);
+        obj.BroadcastMessage("SetCellId", splitterID, SendMessageOptions.DontRequireReceiver); // Added by Brandon: for tracking teams
     }
 
     public void OnRoundEnd()
     {
+        if (AITrainingModeOn) return; // Added by Brandon: MapCurriculum controls round flow during training.
         _currentRound++;
         ChangeGameState(GameState.RoundEnd);
 
@@ -145,6 +155,7 @@ public class GameManager : SingletonBehaviour<GameManager>
 
     public void BeginNewRound()
     {
+        if (AITrainingModeOn) return; // Added by Brandon: I want MapCurriculum to control for pretraining
         liveCellCount = MultiplayerManager.instance.GetCellCount();
         livePlayerCounts.Clear();
         for (int i = 0; i < liveCellCount; i++) livePlayerCounts.Add(1);
@@ -163,23 +174,69 @@ public class GameManager : SingletonBehaviour<GameManager>
         for (int i = 0; i < numModels; i++) SpawnAIAgent();
     }
 
-    public void SpawnAIAgent()
+    // public void SpawnAIAgent()
+    public GameObject SpawnAIAgent() // Added by Brandon
     {
-        if (liveCellCount >= MultiplayerManager.instance.maxPlayers) return;
+        if (liveCellCount >= MultiplayerManager.instance.maxPlayers) return null;
         int id = liveCellCount;
         //print("lcc: " + liveCellCount);
         liveCellCount++;
         tempLiveTrainingCells++;
         livePlayerCounts.Add(1);
+        var points = RoundManager.instance.spawnPoints; // Added by Brandon
+        Transform point = points[id % points.Count]; // Added by Brandon: fixed count and divide by 0
+        Vector3 spread = Vector3.right * 1.5f * (id / points.Count); // Added by Brandon: prevents spawning agents on top of eachother
         var obj = GameObject.Instantiate(clonePlayer);
-        obj.transform.parent = RoundManager.instance.spawnPoints[id % (RoundManager.instance.spawnPoints.Count - 1)].parent;
-        obj.transform.position = RoundManager.instance.spawnPoints[id % (RoundManager.instance.spawnPoints.Count - 1)].position + Vector3.up;
+        // obj.transform.parent = RoundManager.instance.spawnPoints[id % (RoundManager.instance.spawnPoints.Count - 1)].parent;
+        // obj.transform.position = RoundManager.instance.spawnPoints[id % (RoundManager.instance.spawnPoints.Count - 1)].position + Vector3.up;
+        obj.transform.parent = point.parent; // Added by Brandon
+        obj.transform.position = point.position + Vector3.up + spread; // Added by Brandon
+        
         var pm = obj.GetComponent<PlayerManager>();
         pm.CreatePlayer(id);
+
+        obj.BroadcastMessage("SetCellId", id, SendMessageOptions.DontRequireReceiver); // Added by Brandon: Handed over to DeathManager
+        return obj; // Added by Brandon
     }
+    public List<GameObject> SpawnTrainingAgents(int count)
+    { // Added by Brandon
+        liveCellCount = MultiplayerManager.instance.GetCellCount();
+        livePlayerCounts.Clear();
+        for (int i = 0; i < liveCellCount; i++) livePlayerCounts.Add(1);
+        tempLiveTrainingCells = 0;
+
+        var result = new List<GameObject>();
+        for (int i = 0; i < count; i++)
+        {
+            GameObject go = SpawnAIAgent();
+            if (go != null) result.Add(go);
+        }
+        return result;
+    }
+    public IEnumerator LoadMapRoutine(int mapIndex)
+    { // Added by Brandon
+        MapLoading = true;
+        if (currentMap != null)
+        {
+            Scene loaded = SceneManager.GetSceneByName(currentMap.SceneName);
+            if (loaded.isLoaded)
+            {
+                AsyncOperation unload = SceneManager.UnloadSceneAsync(loaded);
+                while (unload != null && !unload.isDone) yield return null;
+            }
+        }
+
+        currentMap = maps[Mathf.Clamp(mapIndex, 0, maps.Length - 1)];
+        AsyncOperation load = SceneManager.LoadSceneAsync(currentMap.SceneName, LoadSceneMode.Additive);
+        while (!load.isDone) yield return null;
+        yield return new WaitForFixedUpdate();   // map objects (RoundManager, coins, powerups) have run Awake
+        MapLoading = false;
+    }
+
     public void UnloadCurrentMap()
     {
-        SceneManager.UnloadSceneAsync(currentMap.SceneName);
+        if (currentMap != null && SceneManager.GetSceneByName(currentMap.SceneName).isLoaded) // Added by Brandon
+            SceneManager.UnloadSceneAsync(currentMap.SceneName); // Added by Brandon
     }
     public void LoadNewMap()
     {

@@ -8,6 +8,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 4386263642828227056, guid: 4e9af2a3de83cc441b25a18781daa875, type: 3}
+      propertyPath: powerupMask.m_Bits
+      value: 512
+      objectReference: {fileID: 0}
     - target: {fileID: 4705289668874931184, guid: 4e9af2a3de83cc441b25a18781daa875, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
@@ -62,14 +66,17 @@ PrefabInstance:
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 9201465658495670530, guid: 4e9af2a3de83cc441b25a18781daa875, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 7675593774988800980}
+      addedObject: {fileID: 7532526590894068241}
+    - targetCorrespondingSourceObject: {fileID: 9201465658495670530, guid: 4e9af2a3de83cc441b25a18781daa875, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 5625297897184165691}
   m_SourcePrefab: {fileID: 100100000, guid: 4e9af2a3de83cc441b25a18781daa875, type: 3}
 --- !u!1 &6444240525164761121 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 9201465658495670530, guid: 4e9af2a3de83cc441b25a18781daa875, type: 3}
   m_PrefabInstance: {fileID: 2800296542979246371}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &7675593774988800980
+--- !u!114 &7532526590894068241
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -78,18 +85,39 @@ MonoBehaviour:
   m_GameObject: {fileID: 6444240525164761121}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1a4e44d0de6d40a4d99fd6246f433d4d, type: 3}
+  m_Script: {fileID: 11500000, guid: 6ec3109cf4b2b1d499c8e7c9472d43fd, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: AI::AI.Controller.DDPG
-  debug: 0
-  framesPerInference: 1
-  diagnosisMode: 1
-  inferencePerDiagnosis: 5
-  metricsLog: {fileID: 11400000, guid: b762ec8af63336b4e8577d5c760c8828, type: 2}
-  modelSpec: {fileID: 11400000, guid: 737b99035fe38764a8d57b32759e3223, type: 2}
-  rewardScale: 1
-  training: 1
-  bufferFillLevel: 256
-  inputProvider: {fileID: 0}
+  m_EditorClassIdentifier: AI::AI.Controller.SACAgent
+  debug: 1
+  inputProvider: {fileID: 7248988697150831646}
+  inputProviderName: AI Input Provider
   rayCastRadius: 10
-  rayCastCount: 16
+  rayCastCount: 8
+  stage: 2
+  defaultShapingScale: 2
+  defaultExplorationBeta: 0
+  explorationCellSize: 1
+--- !u!114 &5625297897184165691
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6444240525164761121}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ff051a7202c9b7b459aa2c7b2a99f5ac, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: AI::AI.Observation.Entity_Tracking.BigCharacter
+  killForceName: Jump
+--- !u!114 &7248988697150831646 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4775278018634937661, guid: 4e9af2a3de83cc441b25a18781daa875, type: 3}
+  m_PrefabInstance: {fileID: 2800296542979246371}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6444240525164761121}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 135bf57cd3ff1d64fbca9654ef19366e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Agents.Core

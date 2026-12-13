@@ -26,5 +26,23 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Menus/ResultsMenu.unity
     guid: b26a21758b07c4a4ba706e75311e7f9e
+  - enabled: 1
+    path: Assets/Scenes/Master.unity
+    guid: b5f2706c596082041a61d4b616a06dce
+  - enabled: 1
+    path: Assets/Scenes/DevToolsUI.unity
+    guid: 7d914c3e35f6d794aaeea3555b580cbc
+  - enabled: 1
+    path: Assets/Main/Maps/Scenes/Map 3.unity
+    guid: f15c70d8f1f3a6c4aa0cf672c4807699
+  - enabled: 1
+    path: Assets/Main/Maps/Scenes/Map 4.unity
+    guid: 7718b4d6ed8d36c4ab2e48f87fe53565
+  - enabled: 1
+    path: Assets/Main/Maps/Scenes/Map 5.unity
+    guid: 3678a0dfbfe5a7f41904083a951fbef4
+  - enabled: 1
+    path: Assets/Main/Maps/Scenes/Map 6.unity
+    guid: 740fc626a71b5104fa41cd64b3a08196
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0
