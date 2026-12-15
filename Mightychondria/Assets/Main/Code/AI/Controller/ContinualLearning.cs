@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using AI.Calculation;
+using System.IO;
 
 // Note: This file used Generative AI due to time constraint.
 
@@ -483,6 +484,61 @@ namespace AI.Controller
                 model.biases[k] = Initialization.BiasConstant; model.mBiases[k] = 0f; model.vBiases[k] = 0f;
                 ForgetParameter(false, k, Initialization.BiasConstant);
             }
+        }
+
+        #endregion
+
+        #region Checkpoint
+
+        // Synaptic Intelligence importance and anchors plus continual backprop utilities and ages, so a resumed run keeps
+        // its forgetting protection. Per-minibatch and per-window statistics are not saved (they restart empty)
+        public void WriteState(BinaryWriter writer)
+        {
+            writer.Write(numWeights);
+            writer.Write(numNodes);
+            writer.Write(numLayers);
+            writer.Write(siInitialized);
+            writer.Write(updatesSinceConsolidation);
+            writer.Write(Consolidations);
+            writer.Write(ReplacedTotal);
+            foreach (float[] values in new[] { wOmega, wImportance, wAnchor, wStart, bOmega, bImportance, bAnchor, bStart, utility, replaceDebt })
+            {
+                writer.Write(values.Length);
+                foreach (float v in values) writer.Write(v);
+            }
+            writer.Write(age.Length);
+            foreach (int a in age) writer.Write(a);
+        }
+
+        // Returns false, leaving this learner untouched, when the saved network has a different shape
+        public bool ReadState(BinaryReader reader)
+        {
+            if (reader.ReadInt32() != numWeights || reader.ReadInt32() != numNodes || reader.ReadInt32() != numLayers) return false;
+            bool initialized = reader.ReadBoolean();
+            int sinceConsolidation = reader.ReadInt32();
+            int consolidations = reader.ReadInt32();
+            int replacedTotal = reader.ReadInt32();
+            float[][] targets = { wOmega, wImportance, wAnchor, wStart, bOmega, bImportance, bAnchor, bStart, utility, replaceDebt };
+            float[][] loaded = new float[targets.Length][];
+            for (int t = 0; t < targets.Length; t++)
+            {
+                int length = reader.ReadInt32();
+                if (length != targets[t].Length) return false;
+                loaded[t] = new float[length];
+                for (int i = 0; i < length; i++) loaded[t][i] = reader.ReadSingle();
+            }
+            int ageLength = reader.ReadInt32();
+            if (ageLength != age.Length) return false;
+            int[] loadedAge = new int[ageLength];
+            for (int i = 0; i < ageLength; i++) loadedAge[i] = reader.ReadInt32();
+
+            for (int t = 0; t < targets.Length; t++) Array.Copy(loaded[t], targets[t], targets[t].Length);
+            Array.Copy(loadedAge, age, age.Length);
+            siInitialized = initialized;
+            updatesSinceConsolidation = sinceConsolidation;
+            Consolidations = consolidations;
+            ReplacedTotal = replacedTotal;
+            return true;
         }
 
         #endregion

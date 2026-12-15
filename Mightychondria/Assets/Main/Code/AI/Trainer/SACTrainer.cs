@@ -5,6 +5,7 @@ using Unity.Collections;
 using AI.Observation;
 using AI.Saving;
 using System;
+using System.IO;
 
 namespace AI.Controller
 {
@@ -52,9 +53,21 @@ namespace AI.Controller
         private float logAlpha = 0;
         [SerializeField] private float alphaLR = 0.001f;
         [SerializeField] private float targetEntropy = -3f;
+        [SerializeField, Min(0)] private int targetEntropyRampUpdates = 2000;
         [SerializeField] private float minAlpha = 0.02f;
         [SerializeField] private bool learnAlpha = true;
         [SerializeField] private float targetUpdateRate = 0.005f; // Exponential moving average coefficient for the target Q functions
+
+        // Guards against critic divergence (Q values running away from what the rewards allow)
+        [Header("Stability guards")]
+        [Tooltip("Largest alpha can grow. Without a cap, alpha keeps climbing once the policy saturates and can't regain entropy.")]
+        [SerializeField] private float maxAlpha = 1f;
+        [Tooltip("Huber-style clip on the critic's TD error per sample (|Q - target|). 0 = off.")]
+        [SerializeField] private float tdErrorClip = 10f;
+        [Tooltip("Bootstrapped targets are clamped to +/- this. Should sit above any value the rewards can produce (about max |reward| / (1 - gamma)). 0 = off.")]
+        [SerializeField] private float maxAbsValue = 500f;
+        private int tdClipped, valueClipped, guardSamples;
+        private bool divergenceWarned = false;
 
         // Observation (shared by every agent, the networks' input sizes are derived from it)
         [Header("Observation")]
@@ -81,6 +94,10 @@ namespace AI.Controller
         private float logAlphaGradAccum = 0;
         private bool diagnoseNow = false;
         private int updateCount = 0;
+        private float currentTargetEntropy;
+        private float entropyRampFrom, entropyRampTo;
+        private int entropyRampProgress;
+        private bool targetEntropyInitialized = false;
 
         // Replay buffer
         private ReplayBuffer buffer;
@@ -103,6 +120,10 @@ namespace AI.Controller
         [SerializeField] private bool saveMetrics = true;
         [SerializeField] private bool continueMetrics = false;
         [SerializeField] private string metricsDirectory = "Assets/Main/Metrics";
+        [SerializeField] private bool saveTrainerState = true;
+        [SerializeField] private bool loadTrainerState = true;
+        private const int trainerStateMagic = 0x53524E54;
+        private const int trainerStateFormat = 1;
         private const int actionSize = 3; // dir1, dir2, button
 
         // Continual learning
@@ -126,6 +147,7 @@ namespace AI.Controller
         public int RayCastRadius => rayCastRadius;
         public int RayCastCount => rayCastCount;
         public ObservationLayout Layout => layout;
+        public float CurrentTargetEntropy => currentTargetEntropy;
 
         // Awake instead of Start so the models exist before any agent registers
         void Awake()
@@ -222,6 +244,7 @@ namespace AI.Controller
             subBuffer = new ReplayBuffer(replayBufferSize);
             if (loadReplayBuffer) LoadBuffers();
             if (continueMetrics) LoadMetrics(string.IsNullOrEmpty(replayLoadVersion) ? loadedVersion : replayLoadVersion);
+            if (loadTrainerState && loaded) LoadTrainerState(loadedVersion);
 
             modelsReady = true;
         }
@@ -410,6 +433,7 @@ namespace AI.Controller
                 batchCursor = 0;
                 logAlphaGradAccum = 0;
                 diagnoseNow = diagnosisMode && updatesPerDiagnosis > 0 && updateCount % updatesPerDiagnosis == 0;
+                UpdateTargetEntropy();
 
                 Initialization.ZeroOutWeightAndBiasGrads(ref policy);
                 Initialization.ZeroOutWeightAndBiasGrads(ref joystickHead);
@@ -500,6 +524,8 @@ namespace AI.Controller
             float logpi_buttonPress = p * Mathf.Log(p + 1e-6f) + (1f - p) * Mathf.Log(1f - p + 1e-6f);
             float logpi = logpi_dir1 + logpi_dir2 + logpi_buttonPress;
             float value = sample.reward + gamma * doneMask * (Mathf.Min(QTarget1.Output()[0], QTarget2.Output()[0]) - alpha * logpi);
+            guardSamples++;
+            if (maxAbsValue > 0f && Mathf.Abs(value) > maxAbsValue) { value = Mathf.Clamp(value, -maxAbsValue, maxAbsValue); valueClipped++; }
             if (diagnoseNow && diagnosisMode) { metricsLog.Add("[SAC] Target Value", value); }
 
             Check("jacobian1", Jacobian_dir1); Check("jacobian2", Jacobian_dir2);
@@ -518,8 +544,8 @@ namespace AI.Controller
             if (Recording) clQ2.Record(ref QFunction2);
 
             // Update based on estimated value
-            float Q1LossGrad = QFunction1.optimizerArgs.lambda * (QFunction1.Output()[0] - value);
-            float Q2LossGrad = QFunction2.optimizerArgs.lambda * (QFunction2.Output()[0] - value);
+            float Q1LossGrad = QFunction1.optimizerArgs.lambda * ClipTD(QFunction1.Output()[0] - value);
+            float Q2LossGrad = QFunction2.optimizerArgs.lambda * ClipTD(QFunction2.Output()[0] - value);
 
             Check("Q1LossGrad", Q1LossGrad); Check("Q2LossGrad", Q2LossGrad);
 
@@ -582,7 +608,7 @@ namespace AI.Controller
             logpi_buttonPress = p * Mathf.Log(p + 1e-6f) + (1f - p) * Mathf.Log(1f - p + 1e-6f);
             logpi = logpi_dir1 + logpi_dir2 + logpi_buttonPress;
 
-            logAlphaGradAccum += (logpi + targetEntropy);
+            logAlphaGradAccum += (logpi + currentTargetEntropy);
 
             // Get the smaller Q prediction
             criticInput = MSC.CombineLists(stateInput, new List<float> { dir1, dir2, hardPress });
@@ -636,11 +662,13 @@ namespace AI.Controller
 
             // Learn alpha
             if (learnAlpha) logAlpha += alphaLR * (logAlphaGradAccum / numBatches);
-            logAlpha = Mathf.Max(logAlpha, Mathf.Log(minAlpha));
+            logAlpha = Mathf.Clamp(logAlpha, Mathf.Log(minAlpha), Mathf.Log(Mathf.Max(maxAlpha, minAlpha)));
             alpha = Mathf.Exp(logAlpha);
             metricsLog.Add("alpha", alpha);
             metricsLog.Add("log alpha", logAlpha);
-            metricsLog.Add("policy entropy", -(logAlphaGradAccum / numBatches - targetEntropy));
+            metricsLog.Add("policy entropy", -(logAlphaGradAccum / numBatches - currentTargetEntropy));
+            metricsLog.Add("target entropy", currentTargetEntropy);
+            if (diagnoseNow && guardSamples > 0) LogGuards();
 
             UpdateModel(ref QFunction1, clQ1, "Q function 1");
             UpdateModel(ref QFunction2, clQ2, "Q function 2");
@@ -686,6 +714,59 @@ namespace AI.Controller
             updateCount++;
 
             if (checkpointEveryNUpdates > 0 && updateCount % checkpointEveryNUpdates == 0) Save();
+        }
+
+        // Target entropy for the current stage (or the inspector value), moved there linearly over targetEntropyRampUpdates
+        // The first value is taken as is; later changes, from a promotion or an inspector edit, are ramped
+        private float StageTargetEntropy()
+        {
+            MapCurriculum.StageSettings stage = curriculum != null ? curriculum.Active : null;
+            return (stage != null && stage.overrideTargetEntropy) ? stage.targetEntropy : targetEntropy;
+        }
+
+        private void UpdateTargetEntropy()
+        {
+            float desired = StageTargetEntropy();
+            if (!targetEntropyInitialized)
+            {
+                currentTargetEntropy = entropyRampFrom = entropyRampTo = desired;
+                entropyRampProgress = targetEntropyRampUpdates;
+                targetEntropyInitialized = true;
+                return;
+            }
+            if (!Mathf.Approximately(desired, entropyRampTo))
+            {
+                entropyRampFrom = currentTargetEntropy;
+                entropyRampTo = desired;
+                entropyRampProgress = 0;
+                UnityEngine.Debug.Log($"[INFO] Target entropy {entropyRampFrom:F2} -> {desired:F2} over {targetEntropyRampUpdates} updates");
+            }
+            if (targetEntropyRampUpdates <= 0) { currentTargetEntropy = entropyRampTo; return; }
+            entropyRampProgress = Mathf.Min(entropyRampProgress + 1, targetEntropyRampUpdates);
+            currentTargetEntropy = Mathf.Lerp(entropyRampFrom, entropyRampTo, entropyRampProgress / (float)targetEntropyRampUpdates);
+        }
+
+        // Gradient of the Huber loss: linear past tdErrorClip, so one wild target can't drag the critic
+        private float ClipTD(float error)
+        {
+            if (tdErrorClip <= 0f || Mathf.Abs(error) <= tdErrorClip) return error;
+            tdClipped++;
+            return Mathf.Sign(error) * tdErrorClip;
+        }
+
+        // Share of samples clipped since the last diagnosis; a warning once the targets hit the value ceiling
+        private void LogGuards()
+        {
+            float tdShare = tdClipped / (2f * guardSamples); // Two critics per sample
+            float valueShare = valueClipped / (float)guardSamples;
+            metricsLog.Add("TD error clipped", tdShare, "[SAC] Stability Guards");
+            metricsLog.Add("target value clamped", valueShare, "[SAC] Stability Guards");
+            if (!divergenceWarned && valueShare > 0.1f)
+            {
+                UnityEngine.Debug.LogWarning($"[WARNING] {valueShare:P0} of critic targets hit +/-{maxAbsValue} at update {updateCount}: the critic is diverging. Lower the learning rate or roll back.");
+                divergenceWarned = true;
+            }
+            tdClipped = valueClipped = guardSamples = 0;
         }
 
         private void UpdateModel(ref SubModel model, ContinualLearner learner, string label)
@@ -880,6 +961,115 @@ namespace AI.Controller
             catch (System.Exception e) { subBuffer.Clear(); UnityEngine.Debug.LogWarning($"[WARNING] Sub buffer not loaded: {e.Message}"); }
         }
 
+        #region Trainer state
+
+        private string TrainerStatePath(string version) => $"{weightsDirectory}/trainer_state_{version}.bin";
+
+        private ContinualLearner[] Learners() => usePowerupHead
+            ? new[] { clPolicy, clJoystick, clButton, clQ1, clQ2, clPowerup }
+            : new[] { clPolicy, clJoystick, clButton, clQ1, clQ2 };
+
+        // Everything a resumed run needs beyond weights, optimizer state, and replay buffers
+        private void SaveTrainerState()
+        {
+            try
+            {
+                string path = TrainerStatePath(policy.version);
+                string tempPath = path + ".tmp";
+                using (BinaryWriter writer = new BinaryWriter(File.Open(tempPath, FileMode.Create)))
+                {
+                    writer.Write(trainerStateMagic);
+                    writer.Write(trainerStateFormat);
+
+                    writer.Write(logAlpha);
+                    writer.Write(updateCount);
+                    writer.Write(targetEntropyInitialized);
+                    writer.Write(currentTargetEntropy);
+                    writer.Write(entropyRampFrom);
+                    writer.Write(entropyRampTo);
+                    writer.Write(entropyRampProgress);
+
+                    writer.Write(curriculum != null);
+                    if (curriculum != null) WriteBlock(writer, curriculum.WriteState);
+
+                    ContinualLearner[] learners = Learners();
+                    writer.Write(learners.Length);
+                    foreach (ContinualLearner learner in learners)
+                    {
+                        writer.Write(learner.label);
+                        WriteBlock(writer, learner.WriteState);
+                    }
+                }
+                if (File.Exists(path)) File.Delete(path);
+                File.Move(tempPath, path);
+            }
+            catch (System.Exception e) { UnityEngine.Debug.LogError($"[ERROR] Trainer state save failed: {e.Message}"); }
+        }
+
+        private void LoadTrainerState(string version)
+        {
+            string path = TrainerStatePath(version);
+            if (!File.Exists(path)) { UnityEngine.Debug.LogWarning($"[WARNING] No trainer state at {path}, alpha, update count, curriculum progress, and SI importance start fresh."); return; }
+            try
+            {
+                using BinaryReader reader = new BinaryReader(File.OpenRead(path));
+                if (reader.ReadInt32() != trainerStateMagic) throw new InvalidDataException("not a trainer state file");
+                int format = reader.ReadInt32();
+                if (format != trainerStateFormat) throw new InvalidDataException($"unknown format {format}");
+
+                logAlpha = Mathf.Max(reader.ReadSingle(), Mathf.Log(minAlpha));
+                alpha = Mathf.Exp(logAlpha);
+                updateCount = reader.ReadInt32();
+                targetEntropyInitialized = reader.ReadBoolean();
+                currentTargetEntropy = reader.ReadSingle();
+                entropyRampFrom = reader.ReadSingle();
+                entropyRampTo = reader.ReadSingle();
+                entropyRampProgress = reader.ReadInt32();
+
+                bool curriculumRestored = false;
+                if (reader.ReadBoolean())
+                {
+                    byte[] block = ReadBlock(reader);
+                    if (curriculum != null) using (BinaryReader blockReader = new BinaryReader(new MemoryStream(block))) curriculumRestored = curriculum.ReadState(blockReader);
+                }
+
+                int learnerCount = reader.ReadInt32();
+                Dictionary<string, ContinualLearner> byLabel = new();
+                foreach (ContinualLearner learner in Learners()) byLabel[learner.label] = learner;
+                List<string> restoredLearners = new();
+                for (int i = 0; i < learnerCount; i++)
+                {
+                    string label = reader.ReadString();
+                    byte[] block = ReadBlock(reader);
+                    if (!byLabel.TryGetValue(label, out ContinualLearner learner)) continue;
+                    using BinaryReader blockReader = new BinaryReader(new MemoryStream(block));
+                    if (learner.ReadState(blockReader)) restoredLearners.Add(label);
+                    else UnityEngine.Debug.LogWarning($"[WARNING] Continual learning state for {label} doesn't match the network, starting it fresh.");
+                }
+
+                UnityEngine.Debug.Log($"[INFO] Trainer state restored from {path}: alpha {alpha:F3}, update {updateCount}, " +
+                    $"curriculum {(curriculumRestored ? "resumed" : "not resumed")}, continual learning state for {restoredLearners.Count} networks.");
+            }
+            catch (System.Exception e) { UnityEngine.Debug.LogWarning($"[WARNING] Trainer state not loaded: {e.Message}"); }
+        }
+
+        // Length-prefixed sections, so a section that no longer fits can be skipped without breaking the rest of the file
+        private static void WriteBlock(BinaryWriter writer, Action<BinaryWriter> write)
+        {
+            using MemoryStream stream = new MemoryStream();
+            using (BinaryWriter blockWriter = new BinaryWriter(stream, System.Text.Encoding.UTF8, true)) write(blockWriter);
+            writer.Write((int)stream.Length);
+            writer.Write(stream.ToArray());
+        }
+
+        private static byte[] ReadBlock(BinaryReader reader)
+        {
+            int length = reader.ReadInt32();
+            return reader.ReadBytes(length);
+        }
+
+        #endregion
+
         private void SaveMetrics()
         {
             try
@@ -935,6 +1125,7 @@ namespace AI.Controller
             catch (System.Exception e) { UnityEngine.Debug.LogError($"[ERROR] Powerup vocabulary save failed: {e.Message}"); }
 
             if (saveMetrics) SaveMetrics();
+            if (saveTrainerState) SaveTrainerState();
 
             if (!saveReplayBuffer) return;
             try

@@ -2,6 +2,7 @@ using UnityEngine;
 using System.Collections;
 using System.Collections.Generic;
 using AI.Observation.Entity_Tracking;
+using System.IO;
 
 namespace AI.Controller
 {
@@ -39,6 +40,11 @@ namespace AI.Controller
             public float shapingScale = 2f;
             [Tooltip("Count-based exploration bonus weight: beta / sqrt(visits to this cell).")]
             public float explorationBeta = 0.05f;
+            [Header("Entropy")]
+            [Tooltip("Use this stage's target entropy instead of the one on SACTrainer.")]
+            public bool overrideTargetEntropy = false;
+            [Tooltip("SAC target entropy while this stage runs. Higher = more random policy. Roughly 0.25 early, -0.5 mid, -1 late.")]
+            public float targetEntropy = 0.25f;
 
             [Header("Round")]
             public int maxRoundSteps = 350;
@@ -61,6 +67,9 @@ namespace AI.Controller
         private int currentMap = -1;
         private List<GameObject> spawnedAgents = new();
         private int restarts = 0;
+        [Tooltip("Continue from the stage, map, and round counts in SACTrainer's checkpoint when it loads one. Off = start at Current Stage.")]
+        [SerializeField] private bool resumeFromCheckpoint = true;
+        private bool restored = false;
         [SerializeField] private int maxRestarts = 5;
 
         // Kill bookkeeping from PlayerDamage
@@ -109,7 +118,46 @@ namespace AI.Controller
                 enabled = false;
                 return;
             }
-            StartCoroutine(BeginRound(true));
+            StartCoroutine(BeginRound(!restored)); // A restored run reloads the map it was on
+        }
+
+        // Saved with SACTrainer's checkpoint
+        public void WriteState(BinaryWriter writer)
+        {
+            writer.Write(currentStage);
+            writer.Write(roundsInStage);
+            writer.Write(roundsOnMap);
+            writer.Write(totalRounds);
+            writer.Write(currentMap);
+            writer.Write(mapCursor);
+            writer.Write(mapOrder.Count);
+            foreach (int map in mapOrder) writer.Write(map);
+        }
+
+        // Always reads the whole block; applies it only when resumeFromCheckpoint is on. Must run before Start (SACTrainer.Awake)
+        public bool ReadState(BinaryReader reader)
+        {
+            int stage = reader.ReadInt32();
+            int inStage = reader.ReadInt32();
+            int onMap = reader.ReadInt32();
+            int total = reader.ReadInt32();
+            int map = reader.ReadInt32();
+            int cursor = reader.ReadInt32();
+            int orderCount = reader.ReadInt32();
+            List<int> order = new(orderCount);
+            for (int i = 0; i < orderCount; i++) order.Add(reader.ReadInt32());
+
+            if (!resumeFromCheckpoint) return false;
+            currentStage = Mathf.Max(0, stage);
+            roundsInStage = inStage;
+            roundsOnMap = onMap;
+            totalRounds = total;
+            currentMap = map;
+            mapCursor = cursor;
+            mapOrder = order;
+            restored = true;
+            Debug.Log($"[CURRICULUM] Resumed at stage {currentStage}, map {currentMap}, round {roundsInStage} of the stage ({totalRounds} total).");
+            return true;
         }
 
         void Update()
