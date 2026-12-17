@@ -1,0 +1,64 @@
+{
+    "name": "critic1",
+    "version": "2-6-9",
+    "description": "Teammate + opponent observations, shared powerup embedding head, CBP + SI + shrink-perturb, recency-biased replay",
+    "learningRate": 0.0003000000142492354,
+    "batchSize": 64,
+    "epochs": 64000,
+    "lossType": "given",
+    "optimizer": "adam",
+    "optimizerArgs": {
+        "tau": 0.5,
+        "alpha": 0.800000011920929,
+        "gamma": 0.9900000095367432,
+        "epsilon": 0.0,
+        "beta": 0.0,
+        "delta": 0.0,
+        "sigma": 0.0,
+        "mu": 0.0,
+        "lambda": 1.0
+    },
+    "layerSizes": [
+        170,
+        256,
+        256,
+        64,
+        1
+    ],
+    "replayBufferSize": 2048,
+    "numSteps": 1,
+    "layerStartIndices": [
+        0,
+        170,
+        426,
+        682,
+        746
+    ],
+    "weightSizes": [
+        43520,
+        65536,
+        16384,
+        64
+    ],
+    "weightStartIndices": [
+        0,
+        43520,
+        109056,
+        125440
+    ],
+    "layerTypes": [
+        "linear",
+        "linear",
+        "linear",
+        "linear",
+        "linear"
+    ],
+    "layerActivations": [
+        "relu",
+        "relu",
+        "relu",
+        "relu",
+        "linear"
+    ],
+    "adamStep": 114872
+}

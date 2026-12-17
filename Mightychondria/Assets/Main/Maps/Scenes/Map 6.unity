@@ -367,8 +367,12 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7904645131993205486, guid: 2de5e37587ece9447a6e5736403f00c1, type: 3}
       propertyPath: m_Name
-      value: Powerup (1)
+      value: Ricochet
       objectReference: {fileID: 0}
+    - target: {fileID: 9056461580603041436, guid: 2de5e37587ece9447a6e5736403f00c1, type: 3}
+      propertyPath: powerup
+      value: 
+      objectReference: {fileID: 11400000, guid: 05642c6aa16a3b648add9339bc233c59, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -769,6 +773,112 @@ MonoBehaviour:
     m_Bits: 0
   clearance: 0.5
   maxAttempts: 30
+--- !u!1001 &567417650
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1675987228}
+    m_Modifications:
+    - target: {fileID: 5192987140733935264, guid: 2de5e37587ece9447a6e5736403f00c1, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 10.53
+      objectReference: {fileID: 0}
+    - target: {fileID: 5192987140733935264, guid: 2de5e37587ece9447a6e5736403f00c1, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 1.6468
+      objectReference: {fileID: 0}
+    - target: {fileID: 5192987140733935264, guid: 2de5e37587ece9447a6e5736403f00c1, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -8.42746
+      objectReference: {fileID: 0}
+    - target: {fileID: 5192987140733935264, guid: 2de5e37587ece9447a6e5736403f00c1, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.8535535
+      objectReference: {fileID: 0}
+    - target: {fileID: 5192987140733935264, guid: 2de5e37587ece9447a6e5736403f00c1, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0.35355338
+      objectReference: {fileID: 0}
+    - target: {fileID: 5192987140733935264, guid: 2de5e37587ece9447a6e5736403f00c1, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.35355338
+      objectReference: {fileID: 0}
+    - target: {fileID: 5192987140733935264, guid: 2de5e37587ece9447a6e5736403f00c1, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0.1464466
+      objectReference: {fileID: 0}
+    - target: {fileID: 5192987140733935264, guid: 2de5e37587ece9447a6e5736403f00c1, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 45
+      objectReference: {fileID: 0}
+    - target: {fileID: 5192987140733935264, guid: 2de5e37587ece9447a6e5736403f00c1, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 45
+      objectReference: {fileID: 0}
+    - target: {fileID: 5192987140733935264, guid: 2de5e37587ece9447a6e5736403f00c1, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7904645131993205486, guid: 2de5e37587ece9447a6e5736403f00c1, type: 3}
+      propertyPath: m_Name
+      value: Speedup
+      objectReference: {fileID: 0}
+    - target: {fileID: 9056461580603041436, guid: 2de5e37587ece9447a6e5736403f00c1, type: 3}
+      propertyPath: powerup
+      value: 
+      objectReference: {fileID: 11400000, guid: 395eea57a0b19264cb19675e9f348ab0, type: 2}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 7904645131993205486, guid: 2de5e37587ece9447a6e5736403f00c1, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 567417653}
+  m_SourcePrefab: {fileID: 100100000, guid: 2de5e37587ece9447a6e5736403f00c1, type: 3}
+--- !u!4 &567417651 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 5192987140733935264, guid: 2de5e37587ece9447a6e5736403f00c1, type: 3}
+  m_PrefabInstance: {fileID: 567417650}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &567417652 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 7904645131993205486, guid: 2de5e37587ece9447a6e5736403f00c1, type: 3}
+  m_PrefabInstance: {fileID: 567417650}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &567417653
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 567417652}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a27f47ef05788bf43b17b5cd45b828eb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: AI::RandomSpawnPosition
+  spawnArea: {fileID: 1944202924}
+  minX: -10
+  maxX: 10
+  minZ: -4
+  maxZ: 8
+  placeOnSurfaces: 1
+  yPosition: 1.4
+  hoverHeight: 0.6
+  rayStartHeight: 50
+  blockingLayers:
+    serializedVersion: 2
+    m_Bits: 136
+  surfaceLayers:
+    serializedVersion: 2
+    m_Bits: 136
+  forbiddenSurfaceLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  clearance: 0.5
+  maxAttempts: 30
 --- !u!1001 &570768337
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -819,7 +929,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7904645131993205486, guid: 2de5e37587ece9447a6e5736403f00c1, type: 3}
       propertyPath: m_Name
-      value: Powerup
+      value: Hopdash
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -1666,6 +1776,7 @@ Transform:
   - {fileID: 1334186683}
   - {fileID: 570768338}
   - {fileID: 320613409}
+  - {fileID: 567417651}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1729502946

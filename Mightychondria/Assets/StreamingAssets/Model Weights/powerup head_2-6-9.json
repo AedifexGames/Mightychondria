@@ -1,0 +1,52 @@
+{
+    "name": "powerup head",
+    "version": "2-6-9",
+    "description": "Teammate + opponent observations, shared powerup embedding head, CBP + SI + shrink-perturb, recency-biased replay",
+    "learningRate": 0.0003000000142492354,
+    "batchSize": 64,
+    "epochs": 64000,
+    "lossType": "given",
+    "optimizer": "adam",
+    "optimizerArgs": {
+        "tau": 0.5,
+        "alpha": 0.800000011920929,
+        "gamma": 0.9900000095367432,
+        "epsilon": 0.0,
+        "beta": 0.0,
+        "delta": 0.0,
+        "sigma": 0.0,
+        "mu": 0.0,
+        "lambda": 1.0
+    },
+    "layerSizes": [
+        3,
+        8,
+        3
+    ],
+    "replayBufferSize": 2048,
+    "numSteps": 1,
+    "layerStartIndices": [
+        0,
+        3,
+        11
+    ],
+    "weightSizes": [
+        24,
+        24
+    ],
+    "weightStartIndices": [
+        0,
+        24
+    ],
+    "layerTypes": [
+        "linear",
+        "linear",
+        "linear"
+    ],
+    "layerActivations": [
+        "relu",
+        "relu",
+        "tanh"
+    ],
+    "adamStep": 114872
+}

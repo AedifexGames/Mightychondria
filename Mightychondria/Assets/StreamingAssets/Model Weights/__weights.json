@@ -1,0 +1,14 @@
+{
+    "weightsList": [],
+    "mWeightsList": [],
+    "vWeightsList": [],
+    "biasesList": [],
+    "mBiasesList": [],
+    "vBiasesList": [],
+    "preActivationsList": [],
+    "activationsList": [],
+    "activationGradsList": [],
+    "preActivationGradsList": [],
+    "weightGradsList": [],
+    "biasGradsList": []
+}

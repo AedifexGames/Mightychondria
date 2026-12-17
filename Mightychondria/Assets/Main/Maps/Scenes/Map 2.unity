@@ -1146,7 +1146,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7904645131993205486, guid: 2de5e37587ece9447a6e5736403f00c1, type: 3}
       propertyPath: m_Name
-      value: Powerup
+      value: Hopdash
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

@@ -83,3 +83,5 @@ Mightychondria/Assets/Main/Code/AI/Calculation/Common.cs
 *.slnx
 *.csproj
 *.unityproj
+Mightychondria/Assets/StreamingAssets/Model Weights/metrics_2-6-9.json
+Mightychondria/Assets/StreamingAssets/Model Weights/replay_main_2-6-9.rpb

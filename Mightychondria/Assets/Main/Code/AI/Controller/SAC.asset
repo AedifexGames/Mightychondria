@@ -14,16 +14,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: AI::AI.Controller.ModelSpecAsset
   Versioning:
     Name: SAC
-    Value: 2-0-0
-    ExperimentDescription: Teammate + opponent observations, shared powerup embedding head, CBP + SI + shrink-perturb, recency-biased replay
+    Value: 2-6-9
+    ExperimentDescription: Teammate + opponent observations, shared powerup embedding
+      head, CBP + SI + shrink-perturb, recency-biased replay
   HyperParameters:
   - SubModelName: actor
-    LearningRate: 0.001
-    BatchSize: 64
+    LearningRate: 0.0003
+    BatchSize: 256
     Epochs: 64000
     LossType: given
     Optimizer: adam
-    ReplayBufferSize: 15000
+    ReplayBufferSize: 25000
     NumStepsPerIteration: 1
     optimizerArgs:
       tau: 0.5
@@ -36,7 +37,7 @@ MonoBehaviour:
       mu: 0
       lambda: 1
   - SubModelName: joystick head
-    LearningRate: 0.001
+    LearningRate: 0.0003
     BatchSize: 64
     Epochs: 64000
     LossType: given
@@ -54,7 +55,7 @@ MonoBehaviour:
       mu: 0
       lambda: 1
   - SubModelName: button head
-    LearningRate: 0.001
+    LearningRate: 0.0003
     BatchSize: 64
     Epochs: 64000
     LossType: given
@@ -72,7 +73,7 @@ MonoBehaviour:
       mu: 0
       lambda: 1
   - SubModelName: critic1
-    LearningRate: 0.001
+    LearningRate: 0.0003
     BatchSize: 64
     Epochs: 64000
     LossType: given
@@ -90,7 +91,7 @@ MonoBehaviour:
       mu: 0
       lambda: 1
   - SubModelName: critic2
-    LearningRate: 0.001
+    LearningRate: 0.0003
     BatchSize: 64
     Epochs: 64000
     LossType: given
@@ -108,7 +109,7 @@ MonoBehaviour:
       mu: 0
       lambda: 1
   - SubModelName: powerup head
-    LearningRate: 0.001
+    LearningRate: 0.0003
     BatchSize: 64
     Epochs: 64000
     LossType: given

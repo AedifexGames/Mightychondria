@@ -1,0 +1,30 @@
+{
+    "name": "",
+    "version": "",
+    "description": "",
+    "learningRate": 0.0,
+    "batchSize": 0,
+    "epochs": 0,
+    "lossType": "",
+    "optimizer": "",
+    "optimizerArgs": {
+        "tau": 0.0,
+        "alpha": 0.0,
+        "gamma": 0.0,
+        "epsilon": 0.0,
+        "beta": 0.0,
+        "delta": 0.0,
+        "sigma": 0.0,
+        "mu": 0.0,
+        "lambda": 0.0
+    },
+    "layerSizes": [],
+    "replayBufferSize": 0,
+    "numSteps": 0,
+    "layerStartIndices": [],
+    "weightSizes": [],
+    "weightStartIndices": [],
+    "layerTypes": [],
+    "layerActivations": [],
+    "adamStep": 0
+}

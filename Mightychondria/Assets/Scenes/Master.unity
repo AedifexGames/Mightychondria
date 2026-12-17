@@ -437,6 +437,71 @@ MonoBehaviour:
   m_EditorClassIdentifier: Multiplayer::MultiplayerManager
   playerPrefab: {fileID: 8393755789295625163, guid: b1ccdd3f8b6b00a4ebf27e2b5acaaa26, type: 3}
   maxPlayers: 4
+--- !u!1 &1654956908
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1654956910}
+  - component: {fileID: 1654956909}
+  m_Layer: 0
+  m_Name: OnlineLearning
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1654956909
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1654956908}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20639ef95e03502dfb0f649926e518cb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: AI::AI.Controller.OnlineLearning
+  learnDuringPlay: 1
+  learningRateScale: 0.1
+  maxUpdatesPerSecond: 4
+  anchorStrength: 0.001
+  deterministicCPUs: 1
+  checkEveryUpdates: 1500
+  maxTDClipShare: 0.01
+  maxValueClampShare: 0
+  targetValueBand: 1.5
+  maxEntropyDrop: 1
+  maxCriticWeightGrowth: 1.5
+  maxActorDrift: 0.15
+  baselineEpisodes: 20
+  probationEpisodes: 12
+  rollbackSigmas: 2
+  minEpisodeSteps: 50
+  failuresBeforeReset: 3
+  maxResets: 3
+  resumeLearnedWeights: 1
+  saveFolder: AI
+  trimMetrics: 1
+--- !u!4 &1654956910
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1654956908}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 4.46638, y: 2.87326, z: -5.26}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1726770869
 GameObject:
   m_ObjectHideFlags: 0
@@ -453,7 +518,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &1726770870
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -467,81 +532,98 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: AI::AI.Controller.MapCurriculum
   stages:
-  - name: Learn to chase
-    mapIndices: 05000000
+  - name: Buildup
+    variants:
+    - name: Flat
+      map: 5
+      numAgents: 1
+      weight: 20
+    - name: Simple
+      map: 0
+      numAgents: 1
+      weight: 20
+    - name: Walls
+      map: 2
+      numAgents: 1
+      weight: 5
+    - name: Pillars
+      map: 1
+      numAgents: 1
+      weight: 15
+    - name: Flat Mad
+      map: 5
+      numAgents: 2
+      weight: 15
+    - name: Simple Mad
+      map: 0
+      numAgents: 2
+      weight: 15
+    - name: Walls Mad
+      map: 2
+      numAgents: 2
+      weight: 10
+    mapIndices: 
     shuffleMaps: 0
     roundsPerMap: 1
-    numAgents: 1
-    rayStage: 2
-    shapingScale: 2
-    explorationBeta: 0
-    maxRoundSteps: 1024
-    roundsInStage: 300
-  - name: Learn to balance
-    mapIndices: 03000000
-    shuffleMaps: 0
-    roundsPerMap: 1
-    numAgents: 1
-    rayStage: 2
-    shapingScale: 1
-    explorationBeta: 0
-    maxRoundSteps: 512
-    roundsInStage: 300
-  - name: Learn to jump
-    mapIndices: 04000000
-    shuffleMaps: 0
-    roundsPerMap: 1
-    numAgents: 1
+    numAgents: 0
     rayStage: 2
     shapingScale: 3
-    explorationBeta: 0
-    maxRoundSteps: 2046
-    roundsInStage: 400
-  - name: Learn to climb
-    mapIndices: 01000000
+    explorationBeta: 0.005
+    overrideTargetEntropy: 1
+    targetEntropy: 0.5
+    maxRoundSteps: 1024
+    roundsInStage: 300
+  - name: Final
+    variants:
+    - name: Flat
+      map: 5
+      numAgents: 1
+      weight: 4
+    - name: Simple
+      map: 0
+      numAgents: 1
+      weight: 5
+    - name: Walls
+      map: 2
+      numAgents: 1
+      weight: 4
+    - name: Pillars
+      map: 1
+      numAgents: 1
+      weight: 7
+    - name: Flat Mad
+      map: 5
+      numAgents: 4
+      weight: 17
+    - name: Simple Mad
+      map: 0
+      numAgents: 4
+      weight: 19
+    - name: Walls Mad
+      map: 2
+      numAgents: 4
+      weight: 19
+    - name: Pillars Mad
+      map: 1
+      numAgents: 4
+      weight: 25
+    mapIndices: 
     shuffleMaps: 0
     roundsPerMap: 1
-    numAgents: 1
+    numAgents: 0
     rayStage: 2
-    shapingScale: 1
-    explorationBeta: 0.25
-    maxRoundSteps: 4096
-    roundsInStage: 500
-  - name: Learn to kill
-    mapIndices: 00000000
-    shuffleMaps: 0
-    roundsPerMap: 1
-    numAgents: 4
-    rayStage: 2
-    shapingScale: 0
-    explorationBeta: 0
-    maxRoundSteps: 2046
-    roundsInStage: 500
-  - name: Learn to compete
-    mapIndices: 01000000
-    shuffleMaps: 0
-    roundsPerMap: 1
-    numAgents: 4
-    rayStage: 2
-    shapingScale: 0
-    explorationBeta: 0
-    maxRoundSteps: 4096
-    roundsInStage: 600
-  - name: Learn to compete
-    mapIndices: 000000000100000002000000
-    shuffleMaps: 0
-    roundsPerMap: 1
-    numAgents: 4
-    rayStage: 2
-    shapingScale: 0
-    explorationBeta: 0
-    maxRoundSteps: 2048
-    roundsInStage: 600
-  currentStage: 0
+    shapingScale: 2
+    explorationBeta: 0.002
+    overrideTargetEntropy: 1
+    targetEntropy: 0.3
+    maxRoundSteps: 1024
+    roundsInStage: 0
+  currentStage: 1
   delayBetweenRounds: 0
   stopAfterFinalStage: 0
   metricsLog: {fileID: 11400000, guid: b762ec8af63336b4e8577d5c760c8828, type: 2}
   countTeamsFromCharacters: 1
+  resumeFromCheckpoint: 1
   maxRestarts: 5
 --- !u!4 &1726770871
 Transform:
@@ -553,6 +635,64 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 3.51086, y: 0, z: 1.7124}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1885669404
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1885669406}
+  - component: {fileID: 1885669405}
+  m_Layer: 0
+  m_Name: GameplayRounds
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1885669405
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1885669404}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5ee455fea4c48b68829c9faaef0d9dc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: AI::AI.Controller.GameplayRounds
+  settings:
+    name: game
+    variants: []
+    mapIndices: 
+    shuffleMaps: 1
+    roundsPerMap: 10
+    numAgents: 4
+    rayStage: 2
+    shapingScale: 1.5
+    explorationBeta: 0
+    overrideTargetEntropy: 0
+    targetEntropy: 0.25
+    maxRoundSteps: 350
+    roundsInStage: 0
+--- !u!4 &1885669406
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1885669404}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 4.46638, y: 2.87326, z: -5.26}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -596,64 +736,74 @@ MonoBehaviour:
   weightsDirectory: Assets/Main/Model Weights
   rewardScale: 1
   training: 1
-  alphaLR: 0.001
+  alphaLR: 0.003
   targetEntropy: 0.25
-  minAlpha: 0.05
+  targetEntropyRampUpdates: 2000
+  minAlpha: 0.005
   learnAlpha: 1
   targetUpdateRate: 0.005
-  rayCastRadius: 10
+  maxAlpha: 1
+  tdErrorClip: 30
+  maxAbsValue: 500
+  rayCastRadius: 25
   rayCastCount: 8
-  powerupSlots: 8
-  knownPowerups: []
+  powerupSlots: 3
+  knownPowerups:
+  - Hopdash
+  - Ricochet
+  - Speedup
   actorTrainsPowerupHead: 0
-  framesPerUpdate: 16
+  framesPerUpdate: 8
   bufferFillLevel: 2048
   subBufferProportion: 0.18
-  recencyMix: 0.5
+  recencyMix: 0.25
   recencyHalfLife: 10000
   loadReplayBuffer: 1
   saveReplayBuffer: 1
   replayDirectory: Assets/Main/Replay Buffers
   replayLoadVersion: 
-  checkpointEveryNUpdates: 1000
+  checkpointEveryNUpdates: 5000
   saveMetrics: 1
   continueMetrics: 1
   metricsDirectory: Assets/Main/Metrics
+  saveTrainerState: 1
+  loadTrainerState: 1
   continual:
     continualBackprop: 1
     replacementRate: 0.0001
     utilityDecay: 0.99
     maturityThreshold: 1000
     weightDecay: 0.00001
-    shrinkPerturbEvery: 20000
+    shrinkPerturbEvery: 0
     shrinkFactor: 0.98
     perturbScale: 0.02
     resetLastLayersEvery: 0
-    resetWarmup: 10000
+    resetWarmup: 5000
     synapticIntelligence: 1
     siStrengthActor: 0.1
-    siStrengthCritic: 0.01
+    siStrengthCritic: 0
     siDamping: 0.1
     siImportanceDecay: 0.9
-    consolidateOn: 0
+    consolidateOn: 2
     consolidateEveryNUpdates: 5000
-    minUpdatesBetweenConsolidations: 200
+    minUpdatesBetweenConsolidations: 100
     dormantThreshold: 0.025
     rankSamples: 256
   trackPlasticity: 1
   rewardWeights:
-    coin: 2
-    powerup: 5
-    kill: 5
-    death: -5
+    coin: 1
+    powerup: 3
+    kill: 25
+    death: -3
     completion: 30
-    lastStanding: 10
-    stepPenalty: -0.01
-    split: 5
+    lastStanding: 15
+    stepPenalty: -0.02
+    split: 3
     elevationGain: 2
-    elevationHold: 0.002
+    elevationHold: 0.0001
     elevationRange: 5
   curriculum: {fileID: 1726770870}
+  gameplayMode: 1
 --- !u!4 &1928831674
 Transform:
   m_ObjectHideFlags: 0
@@ -661,6 +811,58 @@ Transform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1928831672}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 3.51086, y: 0, z: 1.7124}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1935385845
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1935385847}
+  - component: {fileID: 1935385846}
+  m_Layer: 0
+  m_Name: MapCurriculum (1)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1935385846
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1935385845}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9fe41536469bc34989a818ee62d2535, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: AI::AI.Controller.MapCurriculum
+  stages: []
+  currentStage: 0
+  delayBetweenRounds: 0
+  stopAfterFinalStage: 0
+  metricsLog: {fileID: 11400000, guid: b762ec8af63336b4e8577d5c760c8828, type: 2}
+  countTeamsFromCharacters: 1
+  resumeFromCheckpoint: 1
+  maxRestarts: 5
+--- !u!4 &1935385847
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1935385845}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 3.51086, y: 0, z: 1.7124}
@@ -750,4 +952,7 @@ SceneRoots:
   - {fileID: 1439747225}
   - {fileID: 1948312621}
   - {fileID: 1726770871}
+  - {fileID: 1935385847}
   - {fileID: 1928831674}
+  - {fileID: 1654956910}
+  - {fileID: 1885669406}

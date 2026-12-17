@@ -7,10 +7,15 @@ namespace AI.Controller
 {
     // Per-character half of the shared SAC learner, goes on the clonePlayer prefab
     // Holds no model, SACTrainer calls Observe -> Commit -> Act on every agent once per frame
+    // Ray radius / count come from SACTrainer so every agent's observation matches the shared networks
     [RequireComponent(typeof(Rigidbody))]
-    public class SACAgent : MonoBehaviour
+    public class SACAgent : MonoBehaviour, IControllerInputReceiver
     {
         [SerializeField] private bool debug = false;
+        [Tooltip("On for a human player's character in the real game: it records what the player does as training data and never moves the character itself. " +
+            "Its input arrives through InputControls (add this component as a receiver of the player's input provider) or RecordHumanInput.")]
+        [SerializeField] private bool humanControlled = false;
+        private ControllerInput humanInput;
 
         // Input handling and state translation
         [SerializeField] private MonoBehaviour inputProvider;
@@ -18,11 +23,24 @@ namespace AI.Controller
         private IControllerInputReceiver inputReceiver => inputProvider as IControllerInputReceiver;
         private ControllerInput lastControllerInput;
         private bool missingReceiverLogged = false;
+        private bool providerSetInCode = false; // SetInputProvider was called, so Start doesn't search for one
         private bool sizeMismatchLogged = false;
         [SerializeField] private int stage = 2; // Used when no curriculum stage is active
         [SerializeField] private float defaultShapingScale = 2f;
         [SerializeField] private float defaultExplorationBeta = 0f;
         [SerializeField] private float explorationCellSize = 1f;
+        // Forced jumps while huddling next to an enemy with nothing happening. Stored as the action taken, so learning stays correct
+        [Header("Huddle jumps")]
+        [Tooltip("Chance per step of a forced jump while huddling, in training. 0 = off.")]
+        [SerializeField, Range(0f, 0.2f)] private float huddleJumpChance = 0.03f;
+        [Tooltip("Same, in the real game (SACTrainer's Gameplay Mode). Keep it low and don't change it after shipping; 0 = off.")]
+        [SerializeField, Range(0f, 0.2f)] private float huddleJumpChanceInGame = 0.01f;
+        [Tooltip("An enemy closer than this counts as huddling.")]
+        [SerializeField] private float huddleDistance = 2f;
+        [Tooltip("Steps without a coin, kill, or powerup before forced jumps can happen.")]
+        [SerializeField] private int huddleQuietSteps = 100;
+        private int stepsSinceEvent = 0;
+
         private StateParameters stateParameters;
         private RewardBuffer rewardBuffer;
         private ExplorationBonus exploration;
@@ -54,6 +72,7 @@ namespace AI.Controller
         public bool IsDead => deathManager != null && deathManager.IsDead;
         public int CellId => deathManager != null ? deathManager.cellId : -1;
         public int EpisodeCoins => episodeCoins;
+        public bool IsHuman => humanControlled;
 
         // Start is called once before the first execution of Update after the MonoBehaviour is created
         void Start()
@@ -65,7 +84,7 @@ namespace AI.Controller
             collectableManager = GetComponent<CollectableManager>();
             deathManager = GetComponent<DeathManager>();
             if (collectableManager == null || deathManager == null) { UnityEngine.Debug.LogError($"[ERROR] {name} needs a CollectableManager and a DeathManager for rewards."); enabled = false; return; }
-            FindInputProvider();
+            if (!humanControlled) FindInputProvider();
 
             // Get initial state parameters
             stateParameters = new StateParameters
@@ -93,6 +112,7 @@ namespace AI.Controller
         // Walks up from this character's parent to the AI Input Provider object and takes its input receiver
         private void FindInputProvider()
         {
+            if (providerSetInCode && inputProvider != null) return;
             bool presetIsCorrect = inputProvider != null && (string.IsNullOrEmpty(inputProviderName) || inputProvider.name.StartsWith(inputProviderName));
             if (presetIsCorrect) return;
             inputProvider = null;
@@ -108,7 +128,6 @@ namespace AI.Controller
                         if (component is IControllerInputReceiver)
                         {
                             inputProvider = component;
-                            // UnityEngine.Debug.Log($"[INFO] {name} input provider set to {component.GetType().Name} on {current.name}");
                             return;
                         }
                     }
@@ -143,14 +162,48 @@ namespace AI.Controller
             UnityEngine.Debug.Log(report);
         }
 
+        // For code that spawns characters itself (e.g. RoundManager): call right after Instantiate, before Start runs
         public void SetInputProvider(MonoBehaviour provider)
         {
             inputProvider = provider;
+            providerSetInCode = provider != null;
+        }
+
+        public void SetHumanControlled(bool human)
+        {
+            humanControlled = human;
         }
 
         public void OnDestroy()
         {
-            if (trainer != null) trainer.Unregister(this);
+            if (trainer == null) return;
+            // In the real game a round ends by unloading the map, so survivors are destroyed mid-episode: report what they did
+            if (!Finished && elapsedSteps > 0 && trainer.Ready) trainer.ReportEpisode(episodeReward, elapsedSteps, episodeCoins, episodeKills, IsDead, RoundEndReason.StepCap, humanControlled);
+            trainer.Unregister(this);
+        }
+
+        // A human player's input, as their input provider sends it to the character
+        public void InputControls(ref ControllerInput input, ref ControllerDelta delta)
+        {
+            if (humanControlled) humanInput = input;
+        }
+
+        public void RecordHumanInput(ControllerInput input)
+        {
+            humanInput = input;
+        }
+
+        // The player's stick and jump in the agent's action format. The stick is kept inside (-1, 1) because the policy's
+        // actions come out of a tanh, which never reaches +-1 exactly
+        private float[] HumanAction()
+        {
+            const float limit = 0.999f;
+            return new float[]
+            {
+                Mathf.Clamp(humanInput.movement.x, -limit, limit),
+                Mathf.Clamp(humanInput.movement.y, -limit, limit),
+                humanInput.buttonA ? 1f : 0f
+            };
         }
 
         public void BeginEpisode(MapCurriculum.StageSettings settings)
@@ -161,6 +214,7 @@ namespace AI.Controller
             stepReady = false;
             Finished = false;
             elapsedSteps = 0;
+            stepsSinceEvent = 0;
             episodeCoins = 0;
             episodeKills = 0;
             episodeReward = 0;
@@ -181,7 +235,6 @@ namespace AI.Controller
             // Observe current state
             State currentState = ObservationManager.GetState(stateParameters);
             obs = ObservationManager.TranslateState(currentState);
-
             if (!sizeMismatchLogged && obs.Count != trainer.Layout.RawSize)
             {
                 UnityEngine.Debug.LogError($"[ERROR] {name} observation has {obs.Count} values, SACTrainer's layout expects {trainer.Layout.RawSize} ({trainer.Layout}).");
@@ -214,13 +267,13 @@ namespace AI.Controller
             if (coinCollected) // TODO: Make more dynamic/fix in general
             {
                 episodeCoins++;
-                for (int k = 5; k <= 8 && k < obs.Count; k++) obs[k] = 0;
                 // The collected coin can still show this frame, blank the high-coin features
                 int coinEnd = ObservationLayout.CoinStart + ObservationLayout.CoinFeatures;
                 for (int k = ObservationLayout.CoinStart; k < coinEnd && k < obs.Count; k++) obs[k] = 0;
             }
             episodeKills += kills;
 
+            stepsSinceEvent = (coinCollected || powerupCollected || kills > 0) ? 0 : stepsSinceEvent + 1;
             stepReward = reward + bonus;
             stepDied = died || IsDead;
             stepToSubBuffer = coinCollected || powerupCollected || kills > 0 || splits > 0 || stepDied;
@@ -261,7 +314,7 @@ namespace AI.Controller
             else if (stepReady && stepDied)
             {
                 // Respawn mode (DeathManager.eliminateOnDeath off), close the episode and keep playing
-                trainer.ReportEpisode(episodeReward, elapsedSteps, episodeCoins, episodeKills, true, reason);
+                trainer.ReportEpisode(episodeReward, elapsedSteps, episodeCoins, episodeKills, true, reason, humanControlled);
                 BeginEpisode(stageSettings);
             }
         }
@@ -271,8 +324,25 @@ namespace AI.Controller
         {
             if (Finished) return;
 
+            // A human plays this character: record what they did, don't touch the controls
+            if (humanControlled)
+            {
+                pendingState = obs;
+                pendingAction = HumanAction();
+                hasPending = true;
+                return;
+            }
+
             // Run Inference
             float[] action = trainer.SampleAction(obs);
+
+            // Huddling next to an enemy with nothing happening: sometimes force a jump. It's stored below as the action taken
+            float huddleChance = trainer.GameplayMode ? huddleJumpChanceInGame : huddleJumpChance;
+            if (huddleChance > 0f && stepsSinceEvent >= huddleQuietSteps && UnityEngine.Random.value < huddleChance)
+            {
+                float enemy = ExoInterface.GetRawDistanceToClosestEnemy(stateParameters.player);
+                if (enemy > 0f && enemy < huddleDistance) action[2] = 1f;
+            }
 
             // Connect to Input Provider
             ControllerInput input = Mediator.GetControllerInputVerbose(action[0], action[1], action[2] > 0.5f);
@@ -302,7 +372,8 @@ namespace AI.Controller
         private void Finish(RoundEndReason reason)
         {
             Finished = true;
-            trainer.ReportEpisode(episodeReward, elapsedSteps, episodeCoins, episodeKills, IsDead, reason);
+            trainer.ReportEpisode(episodeReward, elapsedSteps, episodeCoins, episodeKills, IsDead, reason, humanControlled);
+            if (humanControlled) return; // Never touch a player's controls
 
             // Release the controls so survivors stand still while the next map loads
             ControllerInput input = new ControllerInput() {movement = Vector2.zero, buttonA = false};

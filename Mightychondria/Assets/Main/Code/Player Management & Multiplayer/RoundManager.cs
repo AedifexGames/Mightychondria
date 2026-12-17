@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using AI.Controller;
 
 public class RoundManager : SingletonBehaviour<RoundManager>
 {
@@ -22,6 +23,7 @@ public class RoundManager : SingletonBehaviour<RoundManager>
             obj.transform.position = spawnPoints[i].transform.position;
             obj.transform.parent = transform;
 
+            // ConnectLearning(obj, ips[i]); // Record human input
             ips[i].AddReceipient(obj.GetComponent<Core>());
             ips[i].RemoveNullReceipients();
             ips[i].GetComponent<PlayerManager>().CreatePlayer(ips[i].GetCellNumber());
@@ -56,6 +58,7 @@ public class RoundManager : SingletonBehaviour<RoundManager>
             obj.transform.position = spawnPoints[playerNum].transform.position;
             obj.transform.parent = transform;
 
+            // ConnectLearning(obj, ips[^1]); // Record human input
             ips[^1].AddReceipient(obj.GetComponent<Core>());
             ips[^1].RemoveNullReceipients();
             ips[^1].GetComponent<PlayerManager>().CreatePlayer(playerNum);
@@ -63,5 +66,17 @@ public class RoundManager : SingletonBehaviour<RoundManager>
             //GameManager.instance.OnCellJoin(playerNum);
         }
     }
+
+    // private void ConnectLearning(GameObject character, InputProvider provider)
+    // {
+    //     SACAgent agent = character.GetComponentInChildren<SACAgent>();
+    //     if (agent == null) return;
+    //     if (TrainingHost.Instance != null && TrainingHost.Instance.TrainingMode) { agent.enabled = false; return; }
+ 
+    //     bool human = provider is PlayerInputProvider;
+    //     agent.SetHumanControlled(human);
+    //     if (human) provider.AddReceipient(agent); // The player's input reaches the agent as well as the Core
+    //     else agent.SetInputProvider(provider);    // The CPU's actions go out through this provider to the Core
+    // }
 
 }

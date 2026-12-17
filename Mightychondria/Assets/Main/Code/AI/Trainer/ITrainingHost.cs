@@ -18,6 +18,24 @@ namespace AI.Controller
         public static ITrainingHost Instance; // Set by GameManager in OnEnable
     }
 
+    // Optional, for GameManager: lets GameplayRounds know exactly when a real round is being played
+    // Without it, GameplayRounds treats "time is running and agents exist" as a round in progress
+    public interface IGameplayHost
+    {
+        bool RoundInProgress { get; }
+    }
+
+    // What SACTrainer needs from whatever runs the rounds: MapCurriculum in training, GameplayRounds in the real game
+    public interface IRoundDriver
+    {
+        bool RoundActive { get; }
+        bool JustReachedLastStanding { get; }
+        MapCurriculum.StageSettings Active { get; }
+        RoundEndReason Evaluate(int aliveTeamsFromAgents = -1);
+        void EndRound(RoundEndReason reason);
+        void Tick();
+    }
+
     // One player-vs-player kill, as decided by PlayerDamage
     public readonly struct KillEvent
     {

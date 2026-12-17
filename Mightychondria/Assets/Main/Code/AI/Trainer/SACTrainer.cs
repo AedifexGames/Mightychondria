@@ -52,7 +52,9 @@ namespace AI.Controller
         [SerializeField] private bool training = true;
         private float logAlpha = 0;
         [SerializeField] private float alphaLR = 0.001f;
+        [Tooltip("Used whenever the current curriculum stage doesn't override it.")]
         [SerializeField] private float targetEntropy = -3f;
+        [Tooltip("Updates over which the target entropy moves to a new stage's value. 0 = switch at once.")]
         [SerializeField, Min(0)] private int targetEntropyRampUpdates = 2000;
         [SerializeField] private float minAlpha = 0.02f;
         [SerializeField] private bool learnAlpha = true;
@@ -120,7 +122,9 @@ namespace AI.Controller
         [SerializeField] private bool saveMetrics = true;
         [SerializeField] private bool continueMetrics = false;
         [SerializeField] private string metricsDirectory = "Assets/Main/Metrics";
+        [Tooltip("Save alpha, the update count, the target entropy ramp, the curriculum's progress, and the continual learning state with each checkpoint.")]
         [SerializeField] private bool saveTrainerState = true;
+        [Tooltip("Restore that state when the weights load. Off = alpha from SAC.asset, update count 0, empty SI importance.")]
         [SerializeField] private bool loadTrainerState = true;
         private const int trainerStateMagic = 0x53524E54;
         private const int trainerStateFormat = 1;
@@ -136,8 +140,29 @@ namespace AI.Controller
         // Agents and rounds
         [SerializeField] private RewardWeights rewardWeights = new();
         [SerializeField] private MapCurriculum curriculum;
+        private IRoundDriver rounds; // The curriculum in training, GameplayRounds in the real game
         private List<SACAgent> agents = new();
         private List<SACAgent> stepAgents = new();
+
+        // Real game: shipped weights are read from StreamingAssets, nothing is written back there, and the CPUs act
+        // with a separate "live" copy of the actor while OnlineLearning trains and checks the main one
+        [Header("Real game")]
+        [Tooltip("On in the game scene. Weights load from StreamingAssets/<Weights Directory's last folder>, and replay buffers, metrics, " +
+            "trainer state, and weights are never saved there. OnlineLearning keeps what is learned in the player's save folder.")]
+        [SerializeField] private bool gameplayMode = false;
+        private bool useLiveModels = false;
+        private bool actDeterministic = false;
+        private SubModel livePolicy, liveJoystick, liveButton, livePowerup;
+        private readonly Dictionary<string, float> baseLearningRates = new();
+        private float baseAlphaLR;
+
+        // OnlineLearning hooks
+        public Func<bool> UpdateGate;          // Asked before each new minibatch; false = wait
+        public event Action UpdateApplied;     // After each gradient update
+        public event Action<EpisodeReport> EpisodeReported;
+        public event Action ShuttingDown;      // Before the networks are freed
+        private int healthSamples, healthTDClipped, healthValueClipped, healthUpdates;
+        private double healthValueSum, healthEntropySum;
 
         public RewardWeights Rewards => rewardWeights;
         public MetricsLog Metrics => metricsLog;
@@ -148,6 +173,13 @@ namespace AI.Controller
         public int RayCastCount => rayCastCount;
         public ObservationLayout Layout => layout;
         public float CurrentTargetEntropy => currentTargetEntropy;
+        public bool Ready => modelsReady && !shutDown;
+        public bool GameplayMode => gameplayMode;
+        public bool Training { get => training; set => training = value; }
+        public float Alpha => alpha;
+        public float MaxAlpha => maxAlpha;
+        public string Version => policy.version;
+        public string LoadedVersion => loadedVersion;
 
         // Awake instead of Start so the models exist before any agent registers
         void Awake()
@@ -157,16 +189,34 @@ namespace AI.Controller
 
             GetParameters();
             logAlpha = Mathf.Log(Mathf.Max(alpha, 1e-6f));
-            if (metricsLog != null) metricsLog.metrics.Clear();
-            else UnityEngine.Debug.LogError("[ERROR] SACTrainer has no MetricsLog assigned.");
+            if (metricsLog == null) metricsLog = ScriptableObject.CreateInstance<MetricsLog>(); // Never null, the agents log into it
+            metricsLog.metrics.Clear();
 
-            if (curriculum == null) curriculum = FindFirstObjectByType<MapCurriculum>();
-            if (curriculum == null) UnityEngine.Debug.LogError("[ERROR] No MapCurriculum found, rounds will never start.");
-            else
+            if (gameplayMode)
             {
+                // The shipped files are read-only: no buffers, metrics, checkpoints, or weights get written back
+                string folder = System.IO.Path.GetFileName(weightsDirectory.TrimEnd('/', '\\'));
+                weightsDirectory = $"{Application.streamingAssetsPath}/{folder}";
+                loadReplayBuffer = saveReplayBuffer = false;
+                saveMetrics = continueMetrics = false;
+                saveTrainerState = false;
+                checkpointEveryNUpdates = 0;
+                UnityEngine.Debug.Log($"[INFO] Gameplay mode: loading the shipped model from {weightsDirectory}");
+            }
+
+            if (curriculum == null && !gameplayMode) curriculum = FindFirstObjectByType<MapCurriculum>();
+            if (curriculum != null)
+            {
+                rounds = curriculum;
                 curriculum.MapChanged += OnMapChanged;
                 curriculum.StageChanged += OnStageChanged;
             }
+            else
+            {
+                foreach (MonoBehaviour behaviour in FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None))
+                    if (behaviour is IRoundDriver driver) { rounds = driver; break; }
+            }
+            if (rounds == null) UnityEngine.Debug.LogError("[ERROR] No MapCurriculum (training) or GameplayRounds (real game) found, agents will never act.");
 
             // Observation layout decides every input size
             string specVersion = modelSpec.Versioning.Value;
@@ -244,7 +294,16 @@ namespace AI.Controller
             subBuffer = new ReplayBuffer(replayBufferSize);
             if (loadReplayBuffer) LoadBuffers();
             if (continueMetrics) LoadMetrics(string.IsNullOrEmpty(replayLoadVersion) ? loadedVersion : replayLoadVersion);
-            if (loadTrainerState && loaded) LoadTrainerState(loadedVersion);
+            if (loadTrainerState && loaded) LoadTrainerState(loadedVersion); // The state belongs to the weights it was saved with
+
+            baseLearningRates["policy"] = policy.learningRate;
+            baseLearningRates["joystick"] = joystickHead.learningRate;
+            baseLearningRates["button"] = buttonHead.learningRate;
+            baseLearningRates["q1"] = QFunction1.learningRate;
+            baseLearningRates["q2"] = QFunction2.learningRate;
+            if (usePowerupHead) baseLearningRates["powerup"] = powerupHead.learningRate;
+            baseAlphaLR = alphaLR;
+            if (gameplayMode && !loaded) UnityEngine.Debug.LogError($"[ERROR] Gameplay mode, but the shipped model wasn't found in {weightsDirectory}: the CPUs are untrained.");
 
             modelsReady = true;
         }
@@ -269,7 +328,7 @@ namespace AI.Controller
         {
             if (!modelsReady || shutDown) return;
 
-            if (curriculum != null && curriculum.RoundActive) StepAgents();
+            if (rounds != null && rounds.RoundActive) StepAgents();
             if (training) TrainStep();
         }
 
@@ -277,8 +336,10 @@ namespace AI.Controller
         {
             if (agents.Contains(agent)) return;
             agents.Add(agent);
-            agent.BeginEpisode(curriculum != null ? curriculum.Active : null);
+            agent.BeginEpisode(rounds != null ? rounds.Active : null);
         }
+
+        public IReadOnlyList<SACAgent> Agents => agents;
 
         public void Unregister(SACAgent agent)
         {
@@ -302,22 +363,22 @@ namespace AI.Controller
                 if (agent.IsDead) continue;
                 if (agent.CellId >= 0) aliveCells.Add(agent.CellId); else aliveUnassigned++;
             }
-            RoundEndReason reason = curriculum.Evaluate(aliveCells.Count + aliveUnassigned);
-            bool lastStandingNow = curriculum.JustReachedLastStanding;
+            RoundEndReason reason = rounds.Evaluate(aliveCells.Count + aliveUnassigned);
+            bool lastStandingNow = rounds.JustReachedLastStanding;
 
             // Save to buffer
             foreach (SACAgent agent in stepAgents) agent.Commit(reason, lastStandingNow);
 
             if (reason != RoundEndReason.None)
             {
-                curriculum.EndRound(reason);
+                rounds.EndRound(reason);
                 return;
             }
 
             // Run Inference (N forward passes of the same model)
             foreach (SACAgent agent in stepAgents) if (!agent.Finished) agent.Act();
 
-            curriculum.Tick();
+            rounds.Tick();
         }
 
         #region Model input
@@ -334,6 +395,21 @@ namespace AI.Controller
             }
             for (int i = 0; i < layout.BaseSize; i++) input.Add(raw[i]);
             for (int group = 0; group < ObservationLayout.PowerupGroups; group++) AppendEmbedding(raw, group, useTarget, input);
+            return input;
+        }
+
+        // Same input, built with the live copy of the powerup head (what the CPUs act with in the real game)
+        private List<float> LiveModelInput(List<float> raw)
+        {
+            if (!usePowerupHead || raw == null || raw.Count != layout.RawSize) return ModelInput(raw, false);
+            List<float> input = new(layout.ModelInputSize);
+            for (int i = 0; i < layout.BaseSize; i++) input.Add(raw[i]);
+            for (int group = 0; group < ObservationLayout.PowerupGroups; group++)
+            {
+                livePowerup.ForwardPass(raw.GetRange(layout.PowerupStart(group), layout.PowerupSlots), debug, metricsLog);
+                NativeSlice<float> embedding = livePowerup.Output();
+                for (int i = 0; i < embedding.Length; i++) input.Add(embedding[i]);
+            }
             return input;
         }
 
@@ -384,14 +460,29 @@ namespace AI.Controller
 
         public float[] SampleAction(List<float> obs)
         {
-            // Run Inference
-            policy.ForwardPass(ModelInput(obs, false), debug, metricsLog);
-            List<float> policyOutput = MSC.NativeArrayToList(policy.Output());
-            joystickHead.ForwardPass(policyOutput, debug, metricsLog);
-            buttonHead.ForwardPass(policyOutput, debug, metricsLog);
-            float[] modelOutput = MSC.CombineLists(joystickHead.Output(), buttonHead.Output()).ToArray();
+            // Run Inference, with the live copy when OnlineLearning is checking the trained one before it plays
+            float[] modelOutput;
+            if (useLiveModels)
+            {
+                livePolicy.ForwardPass(LiveModelInput(obs), debug, metricsLog);
+                List<float> liveOutput = MSC.NativeArrayToList(livePolicy.Output());
+                liveJoystick.ForwardPass(liveOutput, debug, metricsLog);
+                liveButton.ForwardPass(liveOutput, debug, metricsLog);
+                modelOutput = MSC.CombineLists(liveJoystick.Output(), liveButton.Output()).ToArray();
+            }
+            else
+            {
+                policy.ForwardPass(ModelInput(obs, false), debug, metricsLog);
+                List<float> policyOutput = MSC.NativeArrayToList(policy.Output());
+                joystickHead.ForwardPass(policyOutput, debug, metricsLog);
+                buttonHead.ForwardPass(policyOutput, debug, metricsLog);
+                modelOutput = MSC.CombineLists(joystickHead.Output(), buttonHead.Output()).ToArray();
+            }
 
-            // Sample action
+            // Mean action for play (no jitter), a random draw for training
+            if (actDeterministic)
+                return new float[] { MathF.Tanh(modelOutput[0]), MathF.Tanh(modelOutput[2]), modelOutput[4] > 0f ? 1f : 0f };
+
             float dir1 = MathF.Tanh(MSC.RandomGaussian(modelOutput[0], Mathf.Exp(Mathf.Clamp(modelOutput[1], -20, 2))));
             float dir2 = MathF.Tanh(MSC.RandomGaussian(modelOutput[2], Mathf.Exp(Mathf.Clamp(modelOutput[3], -20, 2))));
             bool buttonPress = MSC.RandomBernoulli(1f / (1f + Mathf.Exp(-modelOutput[4])));
@@ -405,14 +496,16 @@ namespace AI.Controller
             if (addToSubBuffer) subBuffer.Add(sample);
         }
 
-        public void ReportEpisode(float totalReward, int episodeLength, int coins, int kills, bool died, RoundEndReason reason)
+        public void ReportEpisode(float totalReward, int episodeLength, int coins, int kills, bool died, RoundEndReason reason, bool human = false)
         {
-            metricsLog.Add("length", episodeLength, "[SAC] Episode Lengths");
-            metricsLog.Add("total reward", totalReward, "[SAC] Episode Metrics");
-            metricsLog.Add("coins", coins, "[SAC] Episode Outcomes");
-            metricsLog.Add("kills", kills, "[SAC] Episode Outcomes");
-            metricsLog.Add("died", died ? 1f : 0f, "[SAC] Episode Outcomes");
-            metricsLog.Add("won", (!died && reason == RoundEndReason.Complete) ? 1f : 0f, "[SAC] Episode Outcomes");
+            string who = human ? " (players)" : "";
+            metricsLog.Add("length", episodeLength, "[SAC] Episode Lengths" + who);
+            metricsLog.Add("total reward", totalReward, "[SAC] Episode Metrics" + who);
+            metricsLog.Add("coins", coins, "[SAC] Episode Outcomes" + who);
+            metricsLog.Add("kills", kills, "[SAC] Episode Outcomes" + who);
+            metricsLog.Add("died", died ? 1f : 0f, "[SAC] Episode Outcomes" + who);
+            metricsLog.Add("won", (!died && reason == RoundEndReason.Complete) ? 1f : 0f, "[SAC] Episode Outcomes" + who);
+            EpisodeReported?.Invoke(new EpisodeReport(totalReward, episodeLength, coins, kills, died, human));
         }
 
         private void TrainStep()
@@ -427,6 +520,7 @@ namespace AI.Controller
             if (miniBatch == null)
             {
                 if (buffer.Count() < Mathf.Max(bufferFillLevel, 1)) return;
+                if (UpdateGate != null && !UpdateGate()) return;
                 miniBatch = GetMiniBatch(subBuffer, subBufferProportion);
                 if (miniBatch.Count == 0) {miniBatch = null; return;}
 
@@ -525,7 +619,9 @@ namespace AI.Controller
             float logpi = logpi_dir1 + logpi_dir2 + logpi_buttonPress;
             float value = sample.reward + gamma * doneMask * (Mathf.Min(QTarget1.Output()[0], QTarget2.Output()[0]) - alpha * logpi);
             guardSamples++;
-            if (maxAbsValue > 0f && Mathf.Abs(value) > maxAbsValue) { value = Mathf.Clamp(value, -maxAbsValue, maxAbsValue); valueClipped++; }
+            healthSamples++;
+            if (maxAbsValue > 0f && Mathf.Abs(value) > maxAbsValue) { value = Mathf.Clamp(value, -maxAbsValue, maxAbsValue); valueClipped++; healthValueClipped++; }
+            healthValueSum += value;
             if (diagnoseNow && diagnosisMode) { metricsLog.Add("[SAC] Target Value", value); }
 
             Check("jacobian1", Jacobian_dir1); Check("jacobian2", Jacobian_dir2);
@@ -666,7 +762,10 @@ namespace AI.Controller
             alpha = Mathf.Exp(logAlpha);
             metricsLog.Add("alpha", alpha);
             metricsLog.Add("log alpha", logAlpha);
-            metricsLog.Add("policy entropy", -(logAlphaGradAccum / numBatches - currentTargetEntropy));
+            float entropy = -(logAlphaGradAccum / numBatches - currentTargetEntropy);
+            metricsLog.Add("policy entropy", entropy);
+            healthEntropySum += entropy;
+            healthUpdates++;
             metricsLog.Add("target entropy", currentTargetEntropy);
             if (diagnoseNow && guardSamples > 0) LogGuards();
 
@@ -714,13 +813,14 @@ namespace AI.Controller
             updateCount++;
 
             if (checkpointEveryNUpdates > 0 && updateCount % checkpointEveryNUpdates == 0) Save();
+            UpdateApplied?.Invoke();
         }
 
         // Target entropy for the current stage (or the inspector value), moved there linearly over targetEntropyRampUpdates
         // The first value is taken as is; later changes, from a promotion or an inspector edit, are ramped
         private float StageTargetEntropy()
         {
-            MapCurriculum.StageSettings stage = curriculum != null ? curriculum.Active : null;
+            MapCurriculum.StageSettings stage = rounds != null ? rounds.Active : null;
             return (stage != null && stage.overrideTargetEntropy) ? stage.targetEntropy : targetEntropy;
         }
 
@@ -751,6 +851,7 @@ namespace AI.Controller
         {
             if (tdErrorClip <= 0f || Mathf.Abs(error) <= tdErrorClip) return error;
             tdClipped++;
+            healthTDClipped++;
             return Mathf.Sign(error) * tdErrorClip;
         }
 
@@ -780,6 +881,178 @@ namespace AI.Controller
                 RecordLayerGradActivity(ref model, $"{label} Grad", "SAC", metricsLog);
             }
         }
+
+        #region Online learning support (used by OnlineLearning in the real game)
+
+        // Every network with its weights, targets included. SubModel copies share the NativeArrays, so writes reach the real ones
+        private List<(string name, SubModel model, bool trained)> Networks()
+        {
+            var list = new List<(string, SubModel, bool)>
+            {
+                ("policy", policy, true), ("joystick", joystickHead, true), ("button", buttonHead, true),
+                ("q1", QFunction1, true), ("q2", QFunction2, true), ("q1 target", QTarget1, false), ("q2 target", QTarget2, false)
+            };
+            if (usePowerupHead) { list.Add(("powerup", powerupHead, true)); list.Add(("powerup target", powerupTarget, false)); }
+            return list;
+        }
+
+        // The CPUs act with a separate copy of the actor (and powerup head) from here on; PublishToLive refreshes it
+        public void EnableLiveModels(bool deterministic)
+        {
+            actDeterministic = deterministic;
+            if (useLiveModels) { PublishToLive(); return; }
+            livePolicy = new SubModel(modelSpec, "actor", Allocator.Persistent, layout.ModelInputSize);
+            liveJoystick = new SubModel(modelSpec, "joystick head", Allocator.Persistent, -1);
+            liveButton = new SubModel(modelSpec, "button head", Allocator.Persistent, -1);
+            if (usePowerupHead) livePowerup = new SubModel(modelSpec, powerupHeadName, Allocator.Persistent, powerupSlots);
+            useLiveModels = true;
+            PublishToLive();
+        }
+
+        // Copies the trained actor into the one the CPUs play with
+        public void PublishToLive()
+        {
+            if (!useLiveModels) return;
+            Initialization.CopyWeightsAndBiases(ref livePolicy, ref policy);
+            Initialization.CopyWeightsAndBiases(ref liveJoystick, ref joystickHead);
+            Initialization.CopyWeightsAndBiases(ref liveButton, ref buttonHead);
+            if (usePowerupHead) Initialization.CopyWeightsAndBiases(ref livePowerup, ref powerupHead);
+        }
+
+        public TrainerSnapshot CaptureSnapshot()
+        {
+            TrainerSnapshot snapshot = new() { logAlpha = logAlpha };
+            foreach (var (name, model, _) in Networks())
+            {
+                snapshot.weights[name] = model.weights.ToArray();
+                snapshot.biases[name] = model.biases.ToArray();
+            }
+            return snapshot;
+        }
+
+        // Puts every network (targets too) and alpha back, clears Adam's moments and any half-built minibatch
+        public bool RestoreSnapshot(TrainerSnapshot snapshot)
+        {
+            if (snapshot == null || !snapshot.Fits(this)) return false;
+            foreach (var (name, model, trained) in Networks())
+            {
+                SubModel m = model;
+                snapshot.weights[name].CopyTo(m.weights);
+                snapshot.biases[name].CopyTo(m.biases);
+                if (trained) Initialization.ResetOptimizerState(ref m);
+            }
+            // adamStep is a plain struct field, so setting it on the copies above doesn't reach the real models
+            policy.adamStep = joystickHead.adamStep = buttonHead.adamStep = QFunction1.adamStep = QFunction2.adamStep = 0;
+            if (usePowerupHead) powerupHead.adamStep = 0;
+            logAlpha = Mathf.Clamp(snapshot.logAlpha, Mathf.Log(minAlpha), Mathf.Log(Mathf.Max(maxAlpha, minAlpha)));
+            alpha = Mathf.Exp(logAlpha);
+            miniBatch = null;
+            updatePending = false;
+            batchCursor = 0;
+            TakeHealth(); // Discard stats that belong to the weights just replaced
+            return true;
+        }
+
+        // Network sizes, so a saved snapshot can be checked against this model before it is used
+        public int ParameterCount(string network, bool weights)
+        {
+            foreach (var (name, model, _) in Networks()) if (name == network) return weights ? model.weights.Length : model.biases.Length;
+            return -1;
+        }
+
+        public IEnumerable<string> NetworkNames()
+        {
+            foreach (var (name, _, _) in Networks()) yield return name;
+        }
+
+        // Decoupled pull toward an anchor (the shipped weights): w += strength * (anchor - w), trained networks only
+        public void PullToward(TrainerSnapshot anchor, float strength)
+        {
+            if (anchor == null || strength <= 0f) return;
+            foreach (var (name, model, trained) in Networks())
+            {
+                if (!trained) continue;
+                NativeArray<float> w = model.weights, b = model.biases;
+                float[] aw = anchor.weights[name], ab = anchor.biases[name];
+                for (int i = 0; i < w.Length; i++) w[i] += strength * (aw[i] - w[i]);
+                for (int i = 0; i < b.Length; i++) b[i] += strength * (ab[i] - b[i]);
+            }
+        }
+
+        // Learning rates (and alpha's) as a fraction of the SAC.asset values
+        public void SetLearningRateScale(float scale)
+        {
+            policy.learningRate = baseLearningRates["policy"] * scale;
+            joystickHead.learningRate = baseLearningRates["joystick"] * scale;
+            buttonHead.learningRate = baseLearningRates["button"] * scale;
+            QFunction1.learningRate = baseLearningRates["q1"] * scale;
+            QFunction2.learningRate = baseLearningRates["q2"] * scale;
+            if (usePowerupHead) powerupHead.learningRate = baseLearningRates["powerup"] * scale;
+            alphaLR = baseAlphaLR * scale;
+        }
+
+        // Turns off everything that deliberately changes weights in big steps: unit replacement, resets, new consolidations
+        // SI stays on, still anchored to the importance and weights it was shipped with
+        public void UseSafeContinualSettings()
+        {
+            continual.continualBackprop = false;
+            continual.shrinkPerturbEvery = 0;
+            continual.resetLastLayersEvery = 0;
+            continual.weightDecay = 0f; // OnlineLearning pulls toward the shipped weights instead of toward zero
+            continual.consolidateOn = ConsolidationTrigger.Manual;
+        }
+
+        // Stats since the last call: guards, mean target value, mean entropy, alpha
+        public TrainerHealth TakeHealth()
+        {
+            TrainerHealth health = new()
+            {
+                updates = healthUpdates,
+                samples = healthSamples,
+                tdClipShare = healthSamples > 0 ? healthTDClipped / (2f * healthSamples) : 0f,
+                valueClampShare = healthSamples > 0 ? healthValueClipped / (float)healthSamples : 0f,
+                meanTargetValue = healthSamples > 0 ? (float)(healthValueSum / healthSamples) : 0f,
+                meanEntropy = healthUpdates > 0 ? (float)(healthEntropySum / healthUpdates) : 0f,
+                alpha = alpha,
+                alphaAtCap = logAlpha >= Mathf.Log(Mathf.Max(maxAlpha, minAlpha)) - 1e-3f,
+                criticMeanAbsWeight = MeanAbs(QFunction1.weights) * 0.5f + MeanAbs(QFunction2.weights) * 0.5f,
+                nonFinite = !IsFinite(policy.weights) || !IsFinite(QFunction1.weights) || !IsFinite(QFunction2.weights)
+            };
+            healthSamples = healthTDClipped = healthValueClipped = healthUpdates = 0;
+            healthValueSum = healthEntropySum = 0;
+            return health;
+        }
+
+        // ||w - anchor|| / ||anchor|| over the actor's networks: how far the policy has moved from the shipped one
+        public float RelativeDrift(TrainerSnapshot anchor, bool actorOnly = true)
+        {
+            if (anchor == null) return 0f;
+            double diff = 0, norm = 0;
+            foreach (var (name, model, trained) in Networks())
+            {
+                if (!trained || (actorOnly && (name == "q1" || name == "q2"))) continue;
+                float[] aw = anchor.weights[name];
+                for (int i = 0; i < aw.Length; i++) { double d = model.weights[i] - aw[i]; diff += d * d; norm += (double)aw[i] * aw[i]; }
+            }
+            return norm > 0 ? (float)Math.Sqrt(diff / norm) : 0f;
+        }
+
+        private static float MeanAbs(NativeArray<float> values)
+        {
+            if (!values.IsCreated || values.Length == 0) return 0f;
+            double sum = 0;
+            for (int i = 0; i < values.Length; i++) sum += Math.Abs(values[i]);
+            return (float)(sum / values.Length);
+        }
+
+        private static bool IsFinite(NativeArray<float> values)
+        {
+            if (!values.IsCreated) return true;
+            for (int i = 0; i < values.Length; i++) if (float.IsNaN(values[i]) || float.IsInfinity(values[i])) return false;
+            return true;
+        }
+
+        #endregion
 
         #region Continual learning
 
@@ -1140,13 +1413,22 @@ namespace AI.Controller
         public void Dispose()
         {
             if (shutDown || !modelsReady) return;
+            try { ShuttingDown?.Invoke(); } // Last chance to read the weights (OnlineLearning saves here)
+            catch (System.Exception e) { UnityEngine.Debug.LogError($"[ERROR] Shutdown handler failed: {e.Message}"); }
             shutDown = true;
             if (curriculum != null)
             {
                 curriculum.MapChanged -= OnMapChanged;
                 curriculum.StageChanged -= OnStageChanged;
             }
-            if (training) Save();
+            if (training && !gameplayMode) Save(); // The shipped files are never written over
+            if (useLiveModels)
+            {
+                livePolicy.Dispose();
+                liveJoystick.Dispose();
+                liveButton.Dispose();
+                if (usePowerupHead) livePowerup.Dispose();
+            }
             policy.Dispose();
             joystickHead.Dispose();
             buttonHead.Dispose();

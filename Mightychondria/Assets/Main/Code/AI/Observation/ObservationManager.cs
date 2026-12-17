@@ -15,8 +15,9 @@ namespace AI.Observation
         public int numKills;
         public int numSplits;
         public float elevation;
-        public float potentialCoin;
-        public float potentialPowerup;
+        public float potentialTarget;
+        public float potentialKill; // for tracking
+        public float enemyDistance;
         public int elapsedSteps;
     }
     [System.Serializable]
@@ -209,8 +210,9 @@ namespace AI.Observation
                 numKills = stateParameters.deathManager.kills,
                 numSplits = stateParameters.collectableManager.splits,
                 elevation = GetGroundHeight(stateParameters),
-                potentialCoin = PhiCoin(stateParameters),
-                potentialPowerup = PhiPowerup(stateParameters),
+                potentialTarget = PhiTarget(stateParameters),
+                potentialKill = PhiKill(stateParameters),
+                enemyDistance = ExoInterface.GetRawDistanceToClosestEnemy(stateParameters.player),
                 elapsedSteps = elapsedSteps
             };
         }
@@ -236,13 +238,10 @@ namespace AI.Observation
             float elevationNext = NormalizedElevation(newRewardBuffer.elevation, stateParameters, rewardWeights);
             float elevationBonus = deathFlag ? 0f : rewardWeights.elevationGain * (elevationNext - elevationPrev) + rewardWeights.elevationHold * elevationNext;
 
-            float phiNextCoin = (coinReward > 0) ? 0f : newRewardBuffer.potentialCoin;
-            float shapingCoin = phiNextCoin - rewardBuffer.potentialCoin;
+            float phiNext = (coinReward > 0 || powerupReward > 0 || killReward > 0) ? 0f : newRewardBuffer.potentialTarget;
+            float shaping = deathFlag ? 0f : phiNext - rewardBuffer.potentialTarget;
 
-            float phiNextPowerup = (powerupReward > 0) ? 0f : newRewardBuffer.potentialPowerup;
-            float shapingPowerup = phiNextPowerup - rewardBuffer.potentialPowerup;
-
-            float totalReward = baseReward + killBonus + splitBonus + elevationBonus + rewardWeights.stepPenalty + shapingCoin + shapingPowerup;
+            float totalReward = baseReward + killBonus + splitBonus + elevationBonus + rewardWeights.stepPenalty + shaping;
             return (totalReward, newRewardBuffer, deathFlag, coinReward > 0, killReward, powerupReward > 0, splitReward);
         }
 
@@ -269,16 +268,41 @@ namespace AI.Observation
 
         static float PhiCoin(StateParameters p)
         {
-            const float maxDist = 10f; // TODO: set maxDist to level size
+            float maxDist = p.radius;
             float d = ExoInterface.GetRawDistanceToClosestCoin(p.player);
             return -p.shapingScale * Mathf.Clamp01(d / maxDist);
         }
 
         static float PhiPowerup(StateParameters p)
         {
-            const float maxDist = 10f; // TODO: set maxDist to level size
+            float maxDist = p.radius;
             float d = ExoInterface.GetRawDistanceToClosestPowerup(p.player);
             return -p.shapingScale * Mathf.Clamp01(d / maxDist);
+        }
+
+        static float PhiKill(StateParameters p)
+        {
+            float maxDist = p.radius;
+            float d = ExoInterface.GetRawDistanceToClosestEnemy(p.player);
+            return -p.shapingScale * Mathf.Clamp01(d / maxDist);
+        }
+
+        static float PhiTarget(StateParameters p)
+        {
+             float maxDist = p.radius;           
+            const float powerupPreference = 0.7f;
+            const float enemyPreference = 0.5f;
+
+            float best = float.PositiveInfinity;
+            foreach (BigCoin coin in BigCoin.Instance)
+                if (coin.gameObject.activeInHierarchy) best = Mathf.Min(best, Vector3.Distance(coin.transform.position, p.player.position));
+            foreach (BigUps powerup in BigUps.Instance)
+                if (powerup.IsAvailable) best = Mathf.Min(best, powerupPreference * Vector3.Distance(powerup.transform.position, p.player.position));
+
+            float enemy = ExoInterface.GetRawDistanceToClosestEnemy(p.player);
+            if (enemy > 0f) best = Mathf.Min(best, enemyPreference * enemy); // 0 means no live enemy
+
+            return float.IsInfinity(best) ? 0f : -p.shapingScale * Mathf.Clamp01(best / maxDist);
         }
     }
 }

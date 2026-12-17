@@ -675,8 +675,12 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7904645131993205486, guid: 2de5e37587ece9447a6e5736403f00c1, type: 3}
       propertyPath: m_Name
-      value: Powerup
+      value: Speedup
       objectReference: {fileID: 0}
+    - target: {fileID: 9056461580603041436, guid: 2de5e37587ece9447a6e5736403f00c1, type: 3}
+      propertyPath: powerup
+      value: 
+      objectReference: {fileID: 11400000, guid: 395eea57a0b19264cb19675e9f348ab0, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

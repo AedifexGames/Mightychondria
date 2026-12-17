@@ -160,6 +160,21 @@ namespace AI.Observation
             return minSqr == float.MaxValue ? 0f : Mathf.Sqrt(minSqr);
         }
 
+        public static float GetRawDistanceToClosestEnemy(Rigidbody player)
+        {
+            int selfTeam = GetTeam(player);
+            float minSqr = float.MaxValue;
+            foreach (BigCharacter character in BigCharacter.Instance)
+            {
+                if (character == null || !character.IsAlive || IsSelf(character, player)) continue;
+                int team = character.Death != null ? character.Death.cellId : -1;
+                if (selfTeam >= 0 && team == selfTeam) continue; // Teammate or own split clone
+                Vector3 target = character.Body != null ? character.Body.position : character.transform.position;
+                minSqr = Mathf.Min(minSqr, (target - player.position).sqrMagnitude);
+            }
+            return minSqr == float.MaxValue ? 0f : Mathf.Sqrt(minSqr);
+        }
+
         private static Vector3 NormalizeVectorToRadius(Vector3 vector, float radius)
         {
             return new Vector3(
