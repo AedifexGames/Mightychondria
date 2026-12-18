@@ -1,6 +1,7 @@
 using UnityEngine;
 using System.Collections.Generic;
 using AI.Observation;
+using AI.Observation.Entity_Tracking;
 using AI.Saving;
 
 namespace AI.Controller
@@ -29,6 +30,7 @@ namespace AI.Controller
         [SerializeField] private float defaultShapingScale = 2f;
         [SerializeField] private float defaultExplorationBeta = 0f;
         [SerializeField] private float explorationCellSize = 1f;
+
         // Forced jumps while huddling next to an enemy with nothing happening. Stored as the action taken, so learning stays correct
         [Header("Huddle jumps")]
         [Tooltip("Chance per step of a forced jump while huddling, in training. 0 = off.")]
@@ -41,6 +43,24 @@ namespace AI.Controller
         [SerializeField] private int huddleQuietSteps = 100;
         private int stepsSinceEvent = 0;
 
+        // Real game only: a scripted layer on top of the model's output, for habits that training didn't fix
+        // The adjusted action is what gets stored, so in-game learning learns from what the CPU really did
+        [Header("Gameplay assist (real game only)")]
+        [SerializeField] private bool gameplayAssist = true;
+        [Tooltip("The model's direction is kept, but the stick is pushed to at least this far. Fixes timid, tiny movements. 0 = off.")]
+        [SerializeField, Range(0f, 1f)] private float minStick = 0.6f;
+        [Tooltip("Below this speed (units per second) the CPU counts as idle.")]
+        [SerializeField] private float idleSpeed = 0.5f;
+        [Tooltip("Idle steps before the assist steers toward the nearest enemy (or coin when there is none).")]
+        [SerializeField] private int idleStepsBeforeAssist = 45;
+        [Tooltip("How much of the stick the assist takes over while it steers: 0 = none, 1 = all.")]
+        [SerializeField, Range(0f, 1f)] private float assistBlend = 0.7f;
+        [Tooltip("Chance per step of a jump while steering and an enemy is within Assist Jump Range.")]
+        [SerializeField, Range(0f, 0.3f)] private float assistJumpChance = 0.05f;
+        [SerializeField] private float assistJumpRange = 2.5f;
+        private int idleSteps = 0;
+        private Vector3 lastPosition;
+        private bool hasLastPosition = false;
         private StateParameters stateParameters;
         private RewardBuffer rewardBuffer;
         private ExplorationBonus exploration;
@@ -215,6 +235,8 @@ namespace AI.Controller
             Finished = false;
             elapsedSteps = 0;
             stepsSinceEvent = 0;
+            idleSteps = 0;
+            hasLastPosition = false;
             episodeCoins = 0;
             episodeKills = 0;
             episodeReward = 0;
@@ -344,6 +366,8 @@ namespace AI.Controller
                 if (enemy > 0f && enemy < huddleDistance) action[2] = 1f;
             }
 
+            if (gameplayAssist && trainer.GameplayMode) ApplyGameplayAssist(action);
+
             // Connect to Input Provider
             ControllerInput input = Mediator.GetControllerInputVerbose(action[0], action[1], action[2] > 0.5f);
             ControllerDelta delta = Mediator.GetInputDelta(ref lastControllerInput, ref input);
@@ -367,6 +391,72 @@ namespace AI.Controller
             pendingState = obs;
             pendingAction = action;
             hasPending = true;
+        }
+
+        // 1. Keep the model's direction but move with intent (no creeping)
+        // 2. Idle for a while (standing still, or sitting in a corner): steer toward the nearest enemy, or the nearest coin
+        //    when no enemy is alive, and sometimes jump once close to an enemy
+        private void ApplyGameplayAssist(float[] action)
+        {
+            Vector2 stick = new Vector2(action[0], action[1]);
+            float magnitude = stick.magnitude;
+            if (minStick > 0f && magnitude > 0.05f && magnitude < minStick) stick = stick / magnitude * minStick;
+
+            Vector3 position = transform.position;
+            float speed = 0f;
+            if (hasLastPosition && Time.deltaTime > 0f)
+            {
+                Vector3 moved = position - lastPosition;
+                moved.y = 0f;
+                speed = moved.magnitude / Time.deltaTime;
+            }
+            lastPosition = position;
+            hasLastPosition = true;
+            idleSteps = speed < idleSpeed ? idleSteps + 1 : 0;
+
+            if (idleSteps >= idleStepsBeforeAssist && TryGetAssistTarget(position, out Vector3 target, out bool targetIsEnemy))
+            {
+                Vector3 toTarget = target - position;
+                Vector2 direction = new Vector2(toTarget.x, toTarget.z);
+                float distance = direction.magnitude;
+                if (distance > 0.01f)
+                {
+                    stick = Vector2.Lerp(stick, direction / distance, assistBlend);
+                    if (stick.sqrMagnitude > 0.0001f && stick.magnitude < minStick) stick = stick.normalized * minStick;
+                }
+                if (targetIsEnemy && distance < assistJumpRange && UnityEngine.Random.value < assistJumpChance) action[2] = 1f;
+            }
+
+            const float limit = 0.999f; // Same range as the policy's tanh output
+            action[0] = Mathf.Clamp(stick.x, -limit, limit);
+            action[1] = Mathf.Clamp(stick.y, -limit, limit);
+        }
+
+        // Nearest live enemy (another team or unassigned), else the nearest coin still in play
+        private bool TryGetAssistTarget(Vector3 from, out Vector3 target, out bool isEnemy)
+        {
+            target = from;
+            isEnemy = false;
+            int ownTeam = CellId;
+            Rigidbody ownBody = stateParameters.player;
+            float best = float.MaxValue;
+            foreach (BigCharacter character in BigCharacter.Instance)
+            {
+                if (character == null || !character.IsAlive || character.Body == ownBody || character.gameObject == gameObject) continue;
+                int team = character.Death != null ? character.Death.cellId : -1;
+                if (ownTeam >= 0 && team == ownTeam) continue; // Teammate or own split clone
+                float d = (character.transform.position - from).sqrMagnitude;
+                if (d < best) { best = d; target = character.transform.position; isEnemy = true; }
+            }
+            if (isEnemy) return true;
+
+            foreach (BigCoin coin in BigCoin.Instance)
+            {
+                if (coin == null || !coin.gameObject.activeInHierarchy) continue;
+                float d = (coin.transform.position - from).sqrMagnitude;
+                if (d < best) { best = d; target = coin.transform.position; }
+            }
+            return best < float.MaxValue;
         }
 
         private void Finish(RoundEndReason reason)
