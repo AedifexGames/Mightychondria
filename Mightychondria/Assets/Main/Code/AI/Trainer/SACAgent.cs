@@ -59,6 +59,13 @@ namespace AI.Controller
         [SerializeField, Range(0f, 0.3f)] private float assistJumpChance = 0.05f;
         [SerializeField] private float assistJumpRange = 2.5f;
         private int idleSteps = 0;
+
+        // Forced jumps hold the button for the whole charge, then release; a one-step tap would only dash
+        [Header("Charged jump")]
+        [Tooltip("How long the jump button has to be held for a jump (not a dash). Set it a little above the game's charge time.")]
+        [SerializeField, Min(0f)] private float jumpChargeSeconds = 0.5f;
+        private float chargeLeft = 0f;
+        private bool releaseNext = false;
         private Vector3 lastPosition;
         private bool hasLastPosition = false;
         private StateParameters stateParameters;
@@ -237,6 +244,8 @@ namespace AI.Controller
             stepsSinceEvent = 0;
             idleSteps = 0;
             hasLastPosition = false;
+            chargeLeft = 0f;
+            releaseNext = false;
             episodeCoins = 0;
             episodeKills = 0;
             episodeReward = 0;
@@ -363,10 +372,11 @@ namespace AI.Controller
             if (huddleChance > 0f && stepsSinceEvent >= huddleQuietSteps && UnityEngine.Random.value < huddleChance)
             {
                 float enemy = ExoInterface.GetRawDistanceToClosestEnemy(stateParameters.player);
-                if (enemy > 0f && enemy < huddleDistance) action[2] = 1f;
+                if (enemy > 0f && enemy < huddleDistance) StartChargedJump();
             }
 
             if (gameplayAssist && trainer.GameplayMode) ApplyGameplayAssist(action);
+            ApplyChargedJump(action);
 
             // Connect to Input Provider
             ControllerInput input = Mediator.GetControllerInputVerbose(action[0], action[1], action[2] > 0.5f);
@@ -424,12 +434,35 @@ namespace AI.Controller
                     stick = Vector2.Lerp(stick, direction / distance, assistBlend);
                     if (stick.sqrMagnitude > 0.0001f && stick.magnitude < minStick) stick = stick.normalized * minStick;
                 }
-                if (targetIsEnemy && distance < assistJumpRange && UnityEngine.Random.value < assistJumpChance) action[2] = 1f;
+                if (targetIsEnemy && distance < assistJumpRange && UnityEngine.Random.value < assistJumpChance) StartChargedJump();
             }
 
             const float limit = 0.999f; // Same range as the policy's tanh output
             action[0] = Mathf.Clamp(stick.x, -limit, limit);
             action[1] = Mathf.Clamp(stick.y, -limit, limit);
+        }
+
+        private void StartChargedJump()
+        {
+            if (chargeLeft > 0f || releaseNext) return; // One jump at a time
+            chargeLeft = jumpChargeSeconds;
+        }
+
+        // While a forced jump charges, the button stays down (and the assist keeps steering at the target); then one released step
+        // The action stored for learning is this held or released button, i.e. what the character really did
+        private void ApplyChargedJump(float[] action)
+        {
+            if (chargeLeft > 0f)
+            {
+                action[2] = 1f;
+                chargeLeft -= Mathf.Max(Time.deltaTime, 1e-4f);
+                if (chargeLeft <= 0f) releaseNext = true;
+            }
+            else if (releaseNext)
+            {
+                action[2] = 0f;
+                releaseNext = false;
+            }
         }
 
         // Nearest live enemy (another team or unassigned), else the nearest coin still in play
