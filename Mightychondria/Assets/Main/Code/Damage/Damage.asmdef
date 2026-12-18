@@ -7,7 +7,8 @@
         "Agent",
         "Multiplayer",
         "AI",
-        "EnvSignals"
+        "EnvSignals",
+        "PlayerGrowandSplit"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

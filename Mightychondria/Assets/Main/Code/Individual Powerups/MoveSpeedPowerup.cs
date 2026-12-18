@@ -12,11 +12,11 @@ public class MoveSpeedPowerup : BasePowerup
     public override void ActivatePowerup()
     {
         Start();
-        movementModule.SetMovementMultiplier(movementModule.GetMovementMultiplier() * multiplier);
+        movementModule.SetMoveSpeed(movementModule.GetMoveSpeed() * multiplier);
     }
 
     public override void DeactivatePowerup()
     {
-        movementModule.SetMovementMultiplier(movementModule.GetMovementMultiplier() / multiplier);
+        movementModule.SetMoveSpeed(movementModule.GetMoveSpeed() / multiplier);
     }
 }

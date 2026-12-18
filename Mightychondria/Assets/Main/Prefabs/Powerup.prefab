@@ -140,7 +140,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 41849360e009e9c41b6d63af79bb2db2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Powerup::PowerupContainer
-  powerup: {fileID: 11400000, guid: 34fb5346eea0e1f45a19215ebbd1c067, type: 2}
+  powerup: {fileID: 0}
 --- !u!114 &7870275757979536901
 MonoBehaviour:
   m_ObjectHideFlags: 0

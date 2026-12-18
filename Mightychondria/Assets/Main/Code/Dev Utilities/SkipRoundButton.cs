@@ -4,6 +4,6 @@ public class SkipRoundButton : MonoBehaviour
 {
     public void SkipRound()
     {
-        GameManager.instance.BeginNewRound();
+        GameManager.instance.ChangeGameState(GameState.Round);
     }
 }

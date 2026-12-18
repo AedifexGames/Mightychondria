@@ -1,10 +1,15 @@
+using Agents;
+using Agents.Input;
+using AI.Controller;
+using GluonGui;
 using NUnit.Framework;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using Unity.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using AI.Controller;
+using static UnityEditor.PlayerSettings;
 
 public class GameManager : SingletonBehaviour<GameManager>, ITrainingHost
 {
@@ -22,6 +27,8 @@ public class GameManager : SingletonBehaviour<GameManager>, ITrainingHost
 
     [SerializeField] private bool AITrainingModeOn;
     [SerializeField] private int numModels;
+
+    public List<PowerupSO> possiblePowerups = new List<PowerupSO>();
 
     /// <summary>
     /// How many different cell species are alive in the current round
@@ -83,6 +90,41 @@ public class GameManager : SingletonBehaviour<GameManager>, ITrainingHost
         }
     }
 
+    public void SwapPlayer(int id)
+    {
+        var aips = FindObjectsByType<AIInputProvider>(FindObjectsSortMode.None).ToList<AIInputProvider>();
+        Core newHost = null;
+        AIInputProvider aip = null;
+        for (int i = 0; i < aips.Count; i++)
+        {
+            if (aips[i].cellNumber == id && aips[i].transform.GetChild(0).gameObject.activeInHierarchy)
+            {
+                newHost = aips[i].transform.GetChild(0).GetComponent<Core>();
+                aip = aips[i];
+                break;
+            }
+        }
+
+        var pips = FindObjectsByType<PlayerInputProvider>(FindObjectsSortMode.None).ToList<PlayerInputProvider>();
+        PlayerInputProvider pip = null;
+        for (int i = 0; i < pips.Count; i++)
+        {
+            if (pips[i].cellNumber == id)
+            {
+                pip = pips[i];
+                break;
+            }
+        }
+
+        if (pip != null && aip != null && newHost != null)
+        {
+            pip.AddReceipient(newHost);
+            Destroy(newHost.GetComponent<SACAgent>());
+            newHost.transform.parent = RoundManager.instance.transform;
+            aip.gameObject.SetActive(false);
+        }
+    }
+
     public int GetNumberOfPlayersByCell(int cellID)
     {
         if (cellID < 0) return 0;
@@ -104,7 +146,7 @@ public class GameManager : SingletonBehaviour<GameManager>, ITrainingHost
 
     public void OnRoundEnd()
     {
-        if (AITrainingModeOn) return; // Added by Brandon: MapCurriculum controls round flow during training.
+        //if (AITrainingModeOn) return; // Added by Brandon: MapCurriculum controls round flow during training.
         _currentRound++;
         ChangeGameState(GameState.RoundEnd);
 
@@ -153,9 +195,23 @@ public class GameManager : SingletonBehaviour<GameManager>, ITrainingHost
             SceneManager.UnloadSceneAsync(interroundMenuName);
     }
 
+    public void BeginFirstRound()
+    {
+        //print(SceneManager.GetSceneByName("CharacterSelectMenu").isLoaded + " its loaded");
+        
+
+        liveCellCount = MultiplayerManager.instance.GetCellCount();
+        livePlayerCounts.Clear();
+        for (int i = 0; i < liveCellCount; i++) livePlayerCounts.Add(1);
+        tempLiveTrainingCells = 0;
+
+        LoadNewMap();
+        SceneManager.UnloadSceneAsync("CharacterSelectMenu");
+    }
+
     public void BeginNewRound()
     {
-        if (AITrainingModeOn) return; // Added by Brandon: I want MapCurriculum to control for pretraining
+        //if (AITrainingModeOn) return; // Added by Brandon: I want MapCurriculum to control for pretraining
         liveCellCount = MultiplayerManager.instance.GetCellCount();
         livePlayerCounts.Clear();
         for (int i = 0; i < liveCellCount; i++) livePlayerCounts.Add(1);

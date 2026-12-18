@@ -41,7 +41,7 @@ public class RicochetPowerup : BasePowerup
     private void Awake()
     {
         _rb = GetComponent<RigidbodyManager>();
-        wallLayers = LayerMask.NameToLayer("Ground");
+        wallLayers = LayerMask.GetMask("Ground");
         maxSurfaceNormalY = 0.3f;
         bounceMultiplier = 1f;
         bounceCooldown = 0.1f;

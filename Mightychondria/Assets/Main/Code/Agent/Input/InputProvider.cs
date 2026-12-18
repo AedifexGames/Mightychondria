@@ -12,7 +12,7 @@ namespace Agents.Input
         /// </summary>
         [SerializeField] protected List<Core> recipients = new List<Core>();
 
-        private int cellNumber;
+        public int cellNumber;
         public void SetCellNumber(int i)
         {
             cellNumber = i;
@@ -46,7 +46,7 @@ namespace Agents.Input
             return recipients[^1].gameObject;
         }
 
-        public void AddReceipient(Core c)
+        public virtual void AddReceipient(Core c)
         {
             recipients.Add(c);
         }

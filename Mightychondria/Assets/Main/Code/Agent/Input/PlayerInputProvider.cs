@@ -36,6 +36,12 @@ namespace Agents.Input
         }
         #endregion
 
+        public override void AddReceipient(Core c)
+        {
+            base.AddReceipient(c);
+            c.playerControlled = true;
+        }
+
         /// <summary>
         /// Initialize our input provider with the player controls.
         /// </summary>

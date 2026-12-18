@@ -18,6 +18,14 @@ public class CharacterSelectMenuManager : SingletonBehaviour<CharacterSelectMenu
     public GameObject readyToPlayPromptGroup;
 
     CharacterButton GetFirstVacantCharacterButton() { foreach (CharacterButton characterButton in characterButtons) if (!characterButton.occupied) return characterButton; return null; }
+    private void Start()
+    {
+        int n = MultiplayerManager.instance.GetCellCount();
+        for (int i = 0; i < n; i++)
+        {
+            JoinPlayer(i);
+        }
+    }
     private void OnEnable()
     {
         MultiplayerManager.onPlayerJoin.AddListener(JoinPlayer);
@@ -108,5 +116,10 @@ public class CharacterSelectMenuManager : SingletonBehaviour<CharacterSelectMenu
             if (!characterSelectionIndicators[i].transform.parent.GetComponent<CharacterButton>().selected) return false;
         }
         return true;
+    }
+
+    public void BeginFirstRound()
+    {
+        GameManager.instance.BeginFirstRound();
     }
 }

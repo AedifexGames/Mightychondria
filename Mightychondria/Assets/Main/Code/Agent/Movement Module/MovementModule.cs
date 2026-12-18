@@ -33,6 +33,13 @@ namespace Agents.Modules
         {
             movementMultiplier = f;
         }
+
+        public float GetMoveSpeed() => moveSpeed;
+
+        public void SetMoveSpeed(float f)
+        {
+            moveSpeed = f;
+        }
         /// <summary>
         /// Our current movement input.
         /// </summary>

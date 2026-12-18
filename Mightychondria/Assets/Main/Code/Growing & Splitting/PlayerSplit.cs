@@ -17,7 +17,7 @@ public class PlayerSplit : MonoBehaviour
         UpdateModelSize();
     }
 
-    private void CollectFood()
+    public void CollectFood()
     {
         currentFood++;
         UpdateModelSize();

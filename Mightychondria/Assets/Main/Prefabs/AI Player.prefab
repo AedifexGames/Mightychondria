@@ -89,14 +89,24 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: AI::AI.Controller.SACAgent
   debug: 1
+  humanControlled: 0
   inputProvider: {fileID: 7248988697150831646}
   inputProviderName: AI Input Provider
-  rayCastRadius: 10
-  rayCastCount: 8
   stage: 2
   defaultShapingScale: 2
   defaultExplorationBeta: 0
   explorationCellSize: 1
+  huddleJumpChance: 0.03
+  huddleJumpChanceInGame: 0.01
+  huddleDistance: 2
+  huddleQuietSteps: 100
+  gameplayAssist: 1
+  minStick: 0.6
+  idleSpeed: 0.6
+  idleStepsBeforeAssist: 10
+  assistBlend: 0.7
+  assistJumpChance: 0.2
+  assistJumpRange: 6
 --- !u!114 &5625297897184165691
 MonoBehaviour:
   m_ObjectHideFlags: 0

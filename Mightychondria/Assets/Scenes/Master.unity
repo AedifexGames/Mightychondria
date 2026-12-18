@@ -220,7 +220,7 @@ AudioSource:
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
-  m_Resource: {fileID: 8300000, guid: cea9d7813a12b704e925c32a3f155de4, type: 3}
+  m_Resource: {fileID: 8300000, guid: d27e13ba4e53c91499cf2787fce60dee, type: 3}
   m_PlayOnAwake: 1
   m_Volume: 1
   m_Pitch: 1
@@ -447,6 +447,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1654956910}
   - component: {fileID: 1654956909}
+  - component: {fileID: 1654956911}
   m_Layer: 0
   m_Name: OnlineLearning
   m_TagString: Untagged
@@ -470,7 +471,7 @@ MonoBehaviour:
   learningRateScale: 0.1
   maxUpdatesPerSecond: 4
   anchorStrength: 0.001
-  deterministicCPUs: 1
+  deterministicCPUs: 0
   checkEveryUpdates: 1500
   maxTDClipShare: 0.01
   maxValueClampShare: 0
@@ -502,6 +503,18 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1654956911
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1654956908}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6bdaf4e888b2c4948bc9caf6ce921d8e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Candelum.AXGlobal
 --- !u!1 &1726770869
 GameObject:
   m_ObjectHideFlags: 0
@@ -650,6 +663,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1885669406}
   - component: {fileID: 1885669405}
+  - component: {fileID: 1885669407}
   m_Layer: 0
   m_Name: GameplayRounds
   m_TagString: Untagged
@@ -698,6 +712,18 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1885669407
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1885669404}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6bdaf4e888b2c4948bc9caf6ce921d8e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Candelum.AXGlobal
 --- !u!1 &1928831672
 GameObject:
   m_ObjectHideFlags: 0
@@ -708,6 +734,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1928831674}
   - component: {fileID: 1928831673}
+  - component: {fileID: 1928831675}
   m_Layer: 0
   m_Name: SACTrainer
   m_TagString: Untagged
@@ -728,7 +755,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: AI::AI.Controller.SACTrainer
   debug: 0
-  diagnosisMode: 1
+  diagnosisMode: 0
   basicTracking: 0
   updatesPerDiagnosis: 100
   metricsLog: {fileID: 11400000, guid: b762ec8af63336b4e8577d5c760c8828, type: 2}
@@ -789,7 +816,7 @@ MonoBehaviour:
     minUpdatesBetweenConsolidations: 100
     dormantThreshold: 0.025
     rankSamples: 256
-  trackPlasticity: 1
+  trackPlasticity: 0
   rewardWeights:
     coin: 1
     powerup: 3
@@ -802,7 +829,7 @@ MonoBehaviour:
     elevationGain: 2
     elevationHold: 0.0001
     elevationRange: 5
-  curriculum: {fileID: 1726770870}
+  curriculum: {fileID: 0}
   gameplayMode: 1
 --- !u!4 &1928831674
 Transform:
@@ -819,58 +846,18 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1935385845
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1935385847}
-  - component: {fileID: 1935385846}
-  m_Layer: 0
-  m_Name: MapCurriculum (1)
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &1935385846
+--- !u!114 &1928831675
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1935385845}
+  m_GameObject: {fileID: 1928831672}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f9fe41536469bc34989a818ee62d2535, type: 3}
+  m_Script: {fileID: 11500000, guid: 6bdaf4e888b2c4948bc9caf6ce921d8e, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: AI::AI.Controller.MapCurriculum
-  stages: []
-  currentStage: 0
-  delayBetweenRounds: 0
-  stopAfterFinalStage: 0
-  metricsLog: {fileID: 11400000, guid: b762ec8af63336b4e8577d5c760c8828, type: 2}
-  countTeamsFromCharacters: 1
-  resumeFromCheckpoint: 1
-  maxRestarts: 5
---- !u!4 &1935385847
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1935385845}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 3.51086, y: 0, z: 1.7124}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_EditorClassIdentifier: Assembly-CSharp::Candelum.AXGlobal
 --- !u!1 &1948312620
 GameObject:
   m_ObjectHideFlags: 0
@@ -930,8 +917,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GameManager
   currentGameState: 0
   clonePlayer: {fileID: 3309103697952856456, guid: 574f348dad90b594f8119aeaaaa61e08, type: 3}
-  AITrainingModeOn: 1
+  AITrainingModeOn: 0
   numModels: 4
+  possiblePowerups:
+  - {fileID: 11400000, guid: 34fb5346eea0e1f45a19215ebbd1c067, type: 2}
+  - {fileID: 11400000, guid: 395eea57a0b19264cb19675e9f348ab0, type: 2}
+  - {fileID: 11400000, guid: 05642c6aa16a3b648add9339bc233c59, type: 2}
   liveCellCount: 0
   livePlayerCounts: 
   interroundMenuName: InterroundMenu
@@ -939,10 +930,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 531afac155b1d344fa4b8ade7ec0fbaf, type: 2}
   - {fileID: 11400000, guid: 87102fa1d8fddd041a16c620f6ce0c9e, type: 2}
   - {fileID: 11400000, guid: 7ce6b7142b967e244a61d79f6f4de109, type: 2}
-  - {fileID: 11400000, guid: 6621250b32fb0bf4ca80d3d470b8a488, type: 2}
-  - {fileID: 11400000, guid: b74b10ba765fc4e489a28162c5730f37, type: 2}
-  - {fileID: 11400000, guid: b2b4a12913d170743a859d1433aba065, type: 2}
-  currentMap: {fileID: 11400000, guid: 7ce6b7142b967e244a61d79f6f4de109, type: 2}
+  currentMap: {fileID: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -952,7 +940,6 @@ SceneRoots:
   - {fileID: 1439747225}
   - {fileID: 1948312621}
   - {fileID: 1726770871}
-  - {fileID: 1935385847}
   - {fileID: 1928831674}
   - {fileID: 1654956910}
   - {fileID: 1885669406}

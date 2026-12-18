@@ -8,4 +8,6 @@ public class PowerupSO : ScriptableObject
     public System.Type powerupType => string.IsNullOrEmpty(powerupScriptName)
         ? null
         : System.Type.GetType(powerupScriptName);
+
+    public Color color;
 }

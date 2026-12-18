@@ -15,6 +15,7 @@ namespace Agents
         /// </summary>
         private readonly List<BaseModule> _modules = new List<BaseModule>();
         private int cellNumber;
+        public bool playerControlled = false;
         public int GetCellNumber()
         {
             return cellNumber;

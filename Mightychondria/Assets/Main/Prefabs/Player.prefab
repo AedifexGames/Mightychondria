@@ -422,6 +422,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 128
   respawnPoint: {fileID: 0}
+  deferPlayerKillsToPlayerDamage: 1
   eliminateOnDeath: 1
   score: 0
   kills: 0
@@ -526,6 +527,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b5ae666c65fee9f40a84b2ed70701c82, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Damage::PlayerDamage
+  killForceName: Jump
+  playerLayerName: Player
 --- !u!114 &6923601900586283247
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -566,6 +569,8 @@ MonoBehaviour:
     m_Bits: 0
   score: 0
   powerups: 0
+  splits: 0
+  maxHeldPowerups: 3
 --- !u!114 &-1712627369070306042
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -582,6 +587,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 512
   powerups: []
+  powerupIndicator: {fileID: 3339482002885107983, guid: f84d0c8fb6e9aaa4b989b39a839c3157, type: 3}
 --- !u!114 &5131310465544970686
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -1,3 +1,4 @@
+using Agents.Input;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.InputSystem;
@@ -21,6 +22,7 @@ public class MultiplayerManager : SingletonBehaviour<MultiplayerManager>
     {
         if (_currentCellCount >= maxPlayers) return;
         int playerIndex = playerInput.playerIndex;
+        playerInput.GetComponent<InputProvider>().SetCellNumber(playerIndex);
         Debug.Log($"Player {playerIndex} joined!");
         _currentCellCount++;
         print("Current cells: " + _currentCellCount);

@@ -50,6 +50,8 @@ public class PowerupSOEditor : Editor
                 powerupTypes[selectedIndex].AssemblyQualifiedName;
         }
 
+        DrawPropertiesExcluding(serializedObject, "m_Script", "powerupScriptName");
+
         serializedObject.ApplyModifiedProperties();
     }
 }
